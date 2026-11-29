@@ -6398,7 +6398,7 @@
     };
   }
   const HOW_TO = {
-    saw: ['Dad drew the pipe on the block. The block feeds into the blade by itself.', 'Hold ↑↓ to slide the block and keep the blade right ON the pencil line.', 'The pipe is ABOVE the line: cut into it and the block is ruined. Below the line just leaves extra wood.', 'Two cuts: the bottom, then the block turns for the back of the bowl. Knots make it jump.'],
+    saw: ['Dad drew the pipe on the block. Press Z to push it into the blade. Then it feeds by itself.', 'Hold ↑↓ to slide the block and keep the blade right ON the pencil line.', 'The pipe is ABOVE the line: cut into it and the block is ruined. Below the line just leaves extra wood.', 'Two cuts: the bottom, then the block turns for the back of the bowl. Knots make it jump.'],
     lathe: ['The briar spins and the gouge rides along it by itself. Hold ↓ to cut in, ↑ to back off.', 'Cut down to the white line, a little each pass. It turns green where it\'s right; red is too deep.', 'Watch the BITE bar: in the red, it CATCHES. Too many catches and it SNAPS.'],
     sand: ['Sand off the tool marks, one grit at a time: rough paper first, then finer.', '↑↓ moves the sandpaper to a spot on the pipe. Tap ← → ← → to sand it until its scratches are gone.', 'Then move on! Keep sanding a smooth spot and it goes flat. Too many flat spots and it\'s ruined.'],
     panels: ['Eight panels, sanded flat on the wheel. One grit at a time.', '← → picks a panel. Tap ↑ ↓ ↑ ↓ to sand it until its scratches are gone.', 'Then move on! Keep going on a smooth panel and its edges go round. Too many and it\'s ruined.'],
@@ -6580,7 +6580,8 @@
   // slides the block to keep the blade on his pencil line. Above the line is the pipe (cut far
   // enough into it and the block's ruined); below is waste (staying low just leaves extra wood).
   // Two cuts: the bottom, then the block turned around for the back of the bowl. Knots jolt the
-  // block. Each cut starts a little low, in the waste. Sawdust sprays off the blade while it cuts,
+  // block. Each cut waits at the blade until Nate presses Z (he can line it up with ↑↓ first), and
+  // starts a little low, in the waste. Sawdust sprays off the blade while it cuts,
   // and when a cut's done the waste drops away from the pipe. Result: { score, ruined } (or 'quit').
   const BLADE_X = 66, BLADE_Y = 70, BLOCK_H = 80;
   function sawCmd(pipe, talk) {
@@ -6622,7 +6623,7 @@
       start() { Object.assign(this, { cut: 0, t: 0, pen: 0, frames: 0, endT: 0, ruined: null, msg: null, msgT: 0, w, lineAt, v: 0, dust: [], dropT: 0 }); this.begin(); talk.nowT = 0; G.play.overlay = this; },
       begin() {
         const pts = w.cuts[this.cut];
-        Object.assign(this, { pts, len: pts[pts.length - 1][0], p: -36, kerf: [], shoveT: 0, v: 0, knots: w.knots.filter((u) => u < pts[pts.length - 1][0]) });
+        Object.assign(this, { pts, len: pts[pts.length - 1][0], p: -36, kerf: [], shoveT: 0, v: 0, waiting: true, waitT: 0, knots: w.knots.filter((u) => u < pts[pts.length - 1][0]) });
         // (it starts a little LOW, down in the waste, so the first thing to do is ease up onto the line)
         this.o = BLADE_Y - lineAt(pts, 0) - 10;
       },
@@ -6647,6 +6648,12 @@
         this.v += (want * 0.85 - this.v) * 0.35;
         if (Math.abs(this.v) < 0.02) this.v = 0;
         this.o = Math.max(-20, Math.min(100, this.o + this.v));
+        // (the saw's running, but the block sits still until Nate pushes it in)
+        if (this.waiting) {
+          // (not the same Z press that closed the HOW TO card: give it a moment)
+          if (++this.waitT > 12 && inp.hit('a')) { inp.eat('a'); this.waiting = false; G.audio.sfx('select'); }
+          return false;
+        }
         this.p += w.feed;
         // a knot in the briar: the blade grabs it and shoves the block for a moment (fight it!)
         if (this.knots.length && this.p >= this.knots[0]) { this.knots.shift(); this.shove = (G.hash(this.cut, Math.round(this.p), 3) < 0.5 ? -1 : 1) * 0.45; this.shoveT = 16; G.audio.sfx('bump'); G.play.shake(6, 2); this.pop('KNOT!'); }
@@ -6719,7 +6726,10 @@
         // how on the line it's been, so far
         if (this.frames > 0 && !this.ruined) { const sc = this.score(), st = 'ON THE LINE ' + G.sayable(sc) + '%'; FT().draw(ctx, st, G.W - 4 - FT().width(st), 108, sc >= 85 ? '#78e070' : sc >= 65 ? '#f8d850' : '#f86858', { shadow: '#000' }); }
         if (this.msgT > 0) { const tw = FT().width(this.msg); FT().draw(ctx, this.msg, 150 - Math.round(tw / 2), 40, this.msg === 'INTO THE PIPE!' || this.msg === 'TOO HIGH!' ? '#f86858' : '#f8d850', { shadow: '#000' }); }
-        FT().draw(ctx, '↑↓ keep the blade on the line', 100, 120, '#c8c0d8', { shadow: '#000' });
+        if (this.waiting && !this.dropT) {
+          if ((this.t >> 4) % 2 === 0) { const st = 'Z: push the block in'; FT().draw(ctx, st, 172 - Math.round(FT().width(st) / 2), 26, '#f8d850', { shadow: '#000' }); }
+          FT().draw(ctx, '↑↓ line it up first', 100, 120, '#c8c0d8', { shadow: '#000' });
+        } else FT().draw(ctx, '↑↓ keep the blade on the line', 100, 120, '#c8c0d8', { shadow: '#000' });
         talk.draw(ctx);
       },
     };
