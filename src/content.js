@@ -6399,6 +6399,11 @@
   }
   const HOW_TO = {
     saw: ['Dad drew the pipe on the block. Press Z to push it into the blade. Then it feeds by itself.', 'Hold ↑↓ to slide the block and keep the blade right ON the pencil line.', 'The pipe is ABOVE the line: cut into it and the block is ruined. Below the line just leaves extra wood.', 'Two cuts: the bottom, then the block turns for the back of the bowl. Knots make it jump.'],
+    block: ['Dad sets out three blocks of briar. ← → looks them over, Z picks one.', 'The prettier the grain, the prettier the stain comes out. But pretty briar has knots, and every knot makes the bandsaw jump.'],
+    chamber: ['← → puts the bit over Dad\'s pencil mark. Once it\'s in, it can\'t move.', 'HOLD Z to drill. It speeds up the longer you hold. When Dad\'s blue tape reaches the top of the bowl, press X.', 'Let go now and then to clear the chips, or it binds. Too deep goes through the bottom!'],
+    airhole: ['The air hole runs from the end of the shank to the very BOTTOM of the chamber.', '↑↓ aims the drill, before it goes in. Then HOLD Z.', 'In too high and it gurgles. Under the chamber, or out the side of the shank, and the pipe\'s ruined.'],
+    buff: ['The buffing wheel. Arrows move the pipe across it. HOLD Z to press it on and bring up the shine: Tripoli first, then the white.', 'The wheel pulls the pipe down while it\'s on. Keep it moving: a spot held there too long heats up and the finish burns.'],
+    wax: ['The buffing wheel. A sandblasted pipe gets no compound, just wax. Arrows move the pipe across the wheel. HOLD Z to press it on.', 'The wheel pulls the pipe down while it\'s on. Keep it moving: a spot held there too long heats up and the finish burns.'],
     lathe: ['The briar spins and the gouge rides along it by itself. Hold ↓ to cut in, ↑ to back off.', 'Cut down to the white line, a little each pass. It turns green where it\'s right; red is too deep.', 'Watch the BITE bar: in the red, it CATCHES. Too many catches and it SNAPS.'],
     sand: ['Sand off the tool marks, one grit at a time: rough paper first, then finer.', '↑↓ moves the sandpaper to a spot on the pipe. Tap ← → ← → to sand it until its scratches are gone.', 'Then move on! Keep sanding a smooth spot and it goes flat. Too many flat spots and it\'s ruined.'],
     panels: ['Eight panels, sanded flat on the wheel. One grit at a time.', '← → picks a panel. Tap ↑ ↓ ↑ ↓ to sand it until its scratches are gone.', 'Then move on! Keep going on a smooth panel and its edges go round. Too many and it\'s ruined.'],
@@ -6574,6 +6579,10 @@
     gouged: 'Too much off. You can always take more off. You can\'t put it back.',
     lopsided: 'Lopsided. Too many flat spots.',
     tape: 'You blew through the tape. The rim\'s ruined.',
+    deep: 'Right through the bottom of the bowl. That\'s a funnel now, not a pipe.',
+    wall: 'You went through the side of the bowl. The bit has to go in right on the mark.',
+    airside: 'The air hole came out the side of the shank. That one\'s done.',
+    under: 'The air hole went under the chamber. It doesn\'t go anywhere.',
   };
 
   // ---- THE BANDSAW: Dad drew the pipe on the block. It feeds into the blade by itself, and ↑↓
@@ -6584,8 +6593,10 @@
   // starts a little low, in the waste. Sawdust sprays off the blade while it cuts,
   // and when a cut's done the waste drops away from the pipe. Result: { score, ruined } (or 'quit').
   const BLADE_X = 66, BLADE_Y = 70, BLOCK_H = 80;
-  function sawCmd(pipe, talk) {
-    const w = WORK[pipe.id].saw;
+  function sawCmd(pipe, talk, block) {
+    const w = WORK[pipe.id].saw, bk = block || { id: 'plain', sawKnots: [], seed: 0 };
+    // every knot on each cut: the pipe's own, and the block's
+    const knotsOf = (ci) => w.knots.filter((u) => u < w.cuts[ci][w.cuts[ci].length - 1][0]).concat(bk.sawKnots.filter((k) => k[0] === ci).map((k) => k[1])).sort((a, b) => a - b);
     // the pencil line at any point along a cut (smooth curves; the Minecraft pipe's are straight facets)
     const lineAt = (pts, u) => {
       if (u <= pts[0][0]) return pts[0][1];
@@ -6597,13 +6608,13 @@
     };
     // the block for a cut, drawn once, in two pieces that come apart at the end: the pipe's side
     // (lighter briar, with grain) and the waste (darker, hatched in pencil), and Dad's line
-    const blockArt = (pts) => {
+    const blockArt = (pts, ci) => {
       const len = pts[pts.length - 1][0], W = len + 40;
       const top = G.canvas(W, BLOCK_H), tx = top.getContext('2d'), bot = G.canvas(W, BLOCK_H), wx = bot.getContext('2d');
       for (let u = 0; u < W; u++) {
         const ly = Math.round(lineAt(pts, u - 20));
         for (let y = 0; y < BLOCK_H; y++) {
-          const g = G.hash(u >> 1, y, 4) < 0.08 ? -0.12 : Math.sin(y * 0.5 + u * 0.03) > 0.85 ? -0.06 : 0;
+          const g = grainAt(bk.id, u, y, bk.seed);
           if (y < ly) { tx.fillStyle = G.art.shade('#d8a670', g); tx.fillRect(u, y, 1, 1); }
           else { wx.fillStyle = G.art.shade((u + y) % 7 === 0 ? '#9a6a3c' : '#b07a48', g); wx.fillRect(u, y, 1, 1); }
         }
@@ -6612,18 +6623,20 @@
         tx.fillStyle = '#e8bc88'; tx.fillRect(u, 0, 1, 1);
         wx.fillStyle = '#5a3a20'; wx.fillRect(u, BLOCK_H - 1, 1, 1);
       }
+      // the knots, right on the line where the blade will hit them
+      for (const k of knotsOf(ci)) { const ly = Math.round(lineAt(pts, k)); drawKnot(tx, k + 20, ly - 3); drawKnot(wx, k + 20, ly + 2); }
       // the two words, once, at the near end, on little pencil tags
       const tag = (x, text, y, ink) => { const tw = FT().width(text); x.fillStyle = 'rgba(255,248,230,0.55)'; x.fillRect(26, y - 1, tw + 4, 9); FT().draw(x, text, 28, y, ink); };
       tag(tx, 'PIPE', Math.max(3, Math.round(lineAt(pts, 6)) - 13), '#6a3a18');
       tag(wx, 'waste', Math.min(BLOCK_H - 11, Math.round(lineAt(pts, 6)) + 4), '#4a2a14');
       return { top, bot };
     };
-    const arts = w.cuts.map(blockArt);
+    const arts = w.cuts.map((pts, ci) => blockArt(pts, ci));
     return {
       start() { Object.assign(this, { cut: 0, t: 0, pen: 0, frames: 0, endT: 0, ruined: null, msg: null, msgT: 0, w, lineAt, v: 0, dust: [], dropT: 0 }); this.begin(); talk.nowT = 0; G.play.overlay = this; },
       begin() {
         const pts = w.cuts[this.cut];
-        Object.assign(this, { pts, len: pts[pts.length - 1][0], p: -36, kerf: [], shoveT: 0, v: 0, waiting: true, waitT: 0, knots: w.knots.filter((u) => u < pts[pts.length - 1][0]) });
+        Object.assign(this, { pts, len: pts[pts.length - 1][0], p: -36, kerf: [], shoveT: 0, v: 0, waiting: true, waitT: 0, knots: knotsOf(this.cut) });
         // (it starts a little LOW, down in the waste, so the first thing to do is ease up onto the line)
         this.o = BLADE_Y - lineAt(pts, 0) - 10;
       },
@@ -7497,6 +7510,373 @@
     };
   }
 
+  // ---- PICK A BLOCK: before the bandsaw, Dad sets out three blocks of briar. The plain one cuts
+  // clean; the prettier the grain, the more knots (and every knot jolts the block on the bandsaw).
+  // Pretty grain makes the stain come out prettier: it adds to the stain's score.
+  // Result: the block, with where its knots fall on the bandsaw cuts (or 'quit').
+  const BLOCKS = [
+    { id: 'plain', name: 'Plain grain', grain: 1, knots: 0, bonus: 0, say: 'Plain. Not much to look at, but it\'ll cut clean.', after: null },
+    { id: 'straight', name: 'Straight grain', grain: 2, knots: 1, bonus: 5, say: 'Nice straight grain on that one. One knot. See it?', after: 'See the straight grain come up through the stain? That\'s why you pick the good block.' },
+    { id: 'flame', name: 'Flame grain', grain: 3, knots: 3, bonus: 10, say: 'Flame grain. That one will be gorgeous. Look at all those knots, though.', after: 'Look at that flame grain come through. Worth every knot.' },
+  ];
+  // a block's grain, at a point on it (a shade: darker is negative)
+  const grainAt = (id, u, y, seed) => {
+    const speck = G.hash((u >> 1) + seed, y, 4) < 0.08 ? -0.12 : 0;
+    if (id === 'flame') return speck + (Math.sin(u * 0.32 + Math.sin(y * 0.16 + seed) * 2.4) > 0.55 ? -0.13 : Math.sin(u * 0.32 + Math.sin(y * 0.16 + seed) * 2.4) < -0.8 ? 0.06 : 0);
+    if (id === 'straight') return speck + (Math.sin(u * 0.55 + Math.sin(y * 0.05) * 0.8) > 0.7 ? -0.09 : 0);
+    return speck + (Math.sin(y * 0.5 + u * 0.03) > 0.85 ? -0.06 : 0);
+  };
+  // a knot: a dark eye with a ring around it
+  function drawKnot(x, cx, cy) {
+    x.fillStyle = '#7a4a26'; x.fillRect(cx - 3, cy - 1, 7, 3); x.fillRect(cx - 2, cy - 2, 5, 5);
+    x.fillStyle = '#3a2010'; x.fillRect(cx - 2, cy, 5, 1); x.fillRect(cx - 1, cy - 1, 3, 3);
+  }
+  function blockLook(b, seed) {
+    const W = 56, H = 38, cv = G.canvas(W, H), x = cv.getContext('2d');
+    for (let u = 0; u < W; u++) for (let y = 0; y < H; y++) {
+      x.fillStyle = G.art.shade('#d8a670', grainAt(b.id, u, y, seed) - (y > H - 4 ? 0.18 : u > W - 4 ? 0.1 : 0));
+      x.fillRect(u, y, 1, 1);
+    }
+    x.fillStyle = '#ecc492'; x.fillRect(0, 0, W, 1);
+    for (let k = 0; k < b.knots; k++) drawKnot(x, 9 + Math.round(G.hash(seed, k, 7) * 38), 7 + Math.round(G.hash(k, seed, 8) * 22));
+    return cv;
+  }
+  function blockCmd(pipe, talk) {
+    const order = BLOCKS.slice().sort(() => Math.random() - 0.5), seeds = order.map(() => Math.floor(Math.random() * 200));
+    const looks = order.map((b, i) => blockLook(b, seeds[i])), cuts = WORK[pipe.id].saw.cuts;
+    return {
+      start() { Object.assign(this, { t: 0, sel: 1 }); talk.nowT = 0; talk.say(order[1].say); G.play.overlay = this; },
+      update() {
+        const inp = G.input;
+        this.t++; talk.update();
+        const go = (d) => { this.sel += d; G.audio.sfx('menu'); talk.say(order[this.sel].say); };
+        if (inp.hit('left') && this.sel > 0) go(-1);
+        if (inp.hit('right') && this.sel < 2) go(1);
+        if (this.t > 12 && inp.hit('a')) {
+          inp.eat('a'); G.audio.sfx('select');
+          // (its knots, spread over the bandsaw cuts, somewhere in the middle of each)
+          const b = order[this.sel], sawKnots = [];
+          for (let k = 0; k < b.knots; k++) { const ci = k % cuts.length, len = cuts[ci][cuts[ci].length - 1][0]; sawKnots.push([ci, Math.round(30 + Math.random() * (len - 60))]); }
+          this.result = Object.assign({}, b, { sawKnots, seed: seeds[this.sel] });
+          return true;
+        }
+        if (inp.hit('b') || quitHit()) { inp.eat('b'); G.audio.sfx('cancel'); this.result = 'quit'; return true; }
+        return false;
+      },
+      draw(ctx) {
+        benchBack(ctx, 'PICK A BLOCK', pipe.name);
+        // the bench top
+        ctx.fillStyle = '#6a4a30'; ctx.fillRect(0, 30, G.W, 74); ctx.fillStyle = '#7e5a3a'; ctx.fillRect(0, 30, G.W, 2);
+        ctx.fillStyle = '#5a3e28'; for (let y = 44; y < 104; y += 14) ctx.fillRect(0, y, G.W, 1);
+        order.forEach((b, i) => {
+          const x = 14 + i * 76, on = i === this.sel, y = on ? 44 : 48;
+          ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 3, 88, 56, 4);
+          ctx.drawImage(looks[i], x, y);
+          if (on) corners(ctx, x - 3, y - 3, 62, 44, '#f8d850');
+          const nm = on ? b.name : '';
+          if (nm) FT().draw(ctx, nm, x + 28 - Math.round(FT().width(nm) / 2), 18, '#f8d850', { shadow: '#000' });
+        });
+        // the one Nate's looking at
+        const b = order[this.sel];
+        FT().draw(ctx, 'Grain', 14, 108, '#c8b898', { shadow: '#000' });
+        FT().draw(ctx, '{y}' + '★'.repeat(b.grain) + '{d}' + '★'.repeat(3 - b.grain), 46, 108, '#f8d850', { shadow: '#000' });
+        FT().draw(ctx, 'Knots', 98, 108, '#c8b898', { shadow: '#000' });
+        FT().draw(ctx, b.knots ? G.sayable(b.knots) : 'none', 130, 108, b.knots ? '#f86858' : '#78e070', { shadow: '#000' });
+        FT().draw(ctx, '← → look   Z: this one', 14, 120, '#c8c0d8', { shadow: '#000' });
+        talk.draw(ctx);
+      },
+    };
+  }
+
+  // ---- THE CHAMBER and THE AIR HOLE: a cutaway of the turned pipe (the stem's off for now).
+  // First the drill press: ← → puts the bit over Dad's pencil mark (once it's in, it's in), holding
+  // Z drills down (faster the longer it's held), and Dad's tape on the bit shows how deep: X when
+  // the tape reaches the rim. Chips build up while it drills; let go to clear them, or it binds.
+  // Too deep goes through the bottom of the bowl, and too far off center through the side. Then the
+  // air hole, from the end of the shank: ↑↓ aims it (only before it's in) and holding Z drills. It
+  // has to break into the very bottom of the chamber: in high, it gurgles; under the chamber, or
+  // out the side of the shank, and the pipe's ruined. Result: { score, ruined, ... } (or 'quit').
+  const DK = 3, DOX = 44, DOY = 44;
+  const dsx = (X) => DOX + Math.round(X * DK), dsy = (Y) => DOY + Math.round(Y * DK);
+  function drillGeo(pipe) {
+    const g = G.art.PIPE_GEO[pipe.id], b = g.bowl, HW = G.art.bowlHW;
+    const raw = G.art.pipeArt(pipe.id, DK, { wood: RAW_BRIAR, shankWood: RAW_BRIAR });
+    // (the rim, before it's drilled: solid briar, not the chamber the finished pipe shows)
+    const solid = G.canvas(raw.width, raw.height), x = solid.getContext('2d');
+    x.drawImage(raw, 0, 0); x.fillStyle = G.art.shade(RAW_BRIAR, 0.1);
+    for (let i = 0; i < raw.parts.length; i++) if (raw.parts[i] === 5) x.fillRect(i % raw.width, Math.floor(i / raw.width), 1, 1);
+    // (and the stem's off: it goes on after)
+    for (let i = 0; i < raw.parts.length; i++) if (raw.parts[i] === 3 || raw.parts[i] === 4) x.clearRect(i % raw.width, Math.floor(i / raw.width), 1, 1);
+    return { g, b, HW, raw, solid, cw: HW(b, b.top + 0.01) * 0.68, bottom: b.top + b.h, target: b.h * 0.74, tol: 0.7 + (5 - pipe.d) * 0.2 };
+  }
+  // how wide the chamber is at Y (it rounds off at the floor), or -1 below it
+  const chamberHW = (D, floor, Y) => { const d = floor - Y; return d < 0 ? -1 : d >= 2 ? D.cw : D.cw * Math.sqrt(d / 2); };
+  // the pipe in cutaway: the briar (no stem), the chamber so far and the air hole so far
+  function drawCut(ctx, D, cut) {
+    const { b, g } = D;
+    ctx.save(); ctx.beginPath(); ctx.rect(dsx(g.shank[2]) - 1, 12, G.W, 120); ctx.clip();
+    ctx.drawImage(D.solid, DOX, DOY);
+    ctx.restore();
+    ctx.fillStyle = '#1c120e';
+    if (cut.floor != null && cut.floor > b.top) for (let py = dsy(b.top) - 2; py <= DOY + Math.ceil(cut.floor * DK); py++) {
+      const Y = Math.max(b.top, (py - DOY + 0.5) / DK), hw = chamberHW(D, cut.floor, Y);
+      if (hw < 0) continue;
+      const xl = dsx(b.cx + cut.xoff - hw), xr = dsx(b.cx + cut.xoff + hw);
+      ctx.fillRect(xl, py, Math.max(1, xr - xl), 1);
+    }
+    if (cut.len > 0) {
+      const [, , x1, y1] = g.shank;
+      for (let s = 0; s <= cut.len; s += 0.25) ctx.fillRect(dsx(x1 + Math.cos(cut.a) * s), dsy(y1 + Math.sin(cut.a) * s) - 1, 2, 2);
+    }
+  }
+  // the CHIPS bar, on the left
+  function chipsBar(ctx, chips, y) {
+    FT().draw(ctx, 'CHIPS', 6, y, '#f8f8f0', { shadow: '#000' });
+    ctx.fillStyle = '#0c0814'; ctx.fillRect(38, y + 1, 52, 7);
+    ctx.fillStyle = chips > 75 ? '#f86858' : chips > 50 ? '#f8d850' : '#78e070'; ctx.fillRect(39, y + 2, Math.round(50 * Math.min(1, chips / 100)), 5);
+  }
+  // drilling: shared by both holes (holding Z speeds it up; chips build, and a full bar binds it)
+  function drillStep(cmd, pipe, talk) {
+    if (cmd.bindT > 0) { cmd.bindT--; return 0; }
+    if (!zHeld(cmd)) { cmd.holdT = 0; cmd.chips = Math.max(0, cmd.chips - 2.2); return 0; }
+    cmd.holdT++;
+    cmd.chips += 0.85 + pipe.d * 0.12;
+    if (cmd.t % 5 === 0) G.audio.sfx('blip');
+    if (cmd.chips >= 100) {
+      cmd.binds++; cmd.chips = 45; cmd.bindT = 30; cmd.holdT = 0; cmd.zReady = false;
+      G.audio.sfx('bump'); G.play.shake(6, 2); cmd.pop('IT BINDS!'); talk.say('Back it out! Let the chips clear, then go again.');
+      return 0;
+    }
+    return 1 + Math.min(1.4, cmd.holdT / 50);
+  }
+  function chamberCmd(pipe, talk) {
+    const D = drillGeo(pipe), { b } = D;
+    return {
+      start() { Object.assign(this, { t: 0, xoff: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random()), depth: 0, holdT: 0, chips: 0, bindT: 0, binds: 0, endT: 0, ruined: null, msg: null, msgT: 0, zReady: false }); talk.nowT = 0; G.play.overlay = this; },
+      pop(m) { this.msg = m; this.msgT = 50; },
+      floor() { return b.top + this.depth; },
+      score() {
+        const off = Math.max(0, Math.abs(this.depth - D.target) - D.tol);
+        return Math.max(0, Math.min(100, Math.round(100 - off * 16 - Math.max(0, Math.abs(this.xoff) - 0.3) * 18 - this.binds * 8)));
+      },
+      // the bowl's wall all the way down, either side of the chamber
+      wallOk() {
+        const f = this.floor();
+        for (let Y = b.top + 0.5; Y <= f; Y += 0.5) { const hw = chamberHW(D, f, Y); if (hw >= 0 && D.HW(b, Y) - Math.abs(this.xoff) - hw < 0.5) return false; }
+        return true;
+      },
+      ruin(why, m, line) { this.ruined = why; this.endT = 60; G.audio.sfx('crack'); G.play.shake(10, 3); this.pop(m); talk.say(line); },
+      update() {
+        const inp = G.input;
+        this.t++; talk.update();
+        if (this.msgT > 0) this.msgT--;
+        if (this.endT > 0) { if (--this.endT === 0) { this.result = { score: this.score(), ruined: this.ruined, xoff: this.xoff, floor: this.floor(), depth: this.depth }; return true; } return false; }
+        if (quitHit()) { this.result = 'quit'; return true; }
+        if (this.depth === 0) { this.xoff = Math.max(-3, Math.min(3, this.xoff + (inp.down('right') ? 0.05 : 0) - (inp.down('left') ? 0.05 : 0))); }
+        const go = drillStep(this, pipe, talk);
+        if (go) {
+          this.depth += 0.035 * go * (0.8 + pipe.d * 0.1);
+          if (this.floor() > D.bottom - 1.2) { this.ruin('deep', 'THROUGH THE BOTTOM!', 'Stop! That came out the bottom.'); return false; }
+          if (!this.wallOk()) { this.ruin('wall', 'THROUGH THE SIDE!', 'Stop! You\'re through the side of the bowl.'); return false; }
+        }
+        if (inp.hit('b') && this.depth > 2) {
+          inp.eat('b'); this.endT = 40; G.audio.sfx('select'); this.pop('DONE');
+          const e = this.depth - D.target;
+          talk.say(Math.abs(e) <= D.tol ? 'Right to the tape. Good.' : e < 0 ? 'Shallow. You stopped short of the tape.' : 'Past the tape. The bottom\'s getting thin.');
+        }
+        return false;
+      },
+      draw(ctx) {
+        benchBack(ctx, 'THE CHAMBER', pipe.name);
+        drawCut(ctx, D, { floor: this.floor(), xoff: this.xoff, len: 0 });
+        // the bit, its flutes turning while it drills, Dad's blue tape, and the chuck
+        const bx = dsx(b.cx + this.xoff), hw = Math.max(2, Math.round((D.cw - 0.4) * DK)), tip = dsy(this.floor()), tape = dsy(this.floor() - D.target), spin = this.zReady && G.input.down('a') && !this.bindT && !this.endT;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 12, G.W, 120); ctx.clip();
+        const topY = tape - 16;
+        // (down inside the chamber too: it's a cutaway)
+        ctx.fillStyle = '#b8bcc4'; ctx.fillRect(bx - hw, topY, hw * 2, tip - topY);
+        ctx.fillStyle = '#7a7e88';
+        for (let y = topY + ((spin ? this.t : 0) % 6); y < tip - 5; y += 6) for (let k = 0; k < hw * 2; k++) ctx.fillRect(bx - hw + k, y + Math.floor(k / 3) % 6, 1, 1);
+        ctx.fillStyle = '#d8dce4'; ctx.fillRect(bx - hw + 2, tip - 2, hw * 2 - 4, 2);
+        ctx.fillStyle = '#3a78d8'; ctx.fillRect(bx - hw - 1, tape - 1, hw * 2 + 2, 3);
+        ctx.fillStyle = '#4a4e58'; ctx.fillRect(bx - 8, topY - 30, 16, 30); ctx.fillStyle = '#5e626c'; ctx.fillRect(bx - 8, topY - 30, 3, 30);
+        ctx.restore();
+        // lining it up: the middle of the bit (red) over Dad's pencil mark on the rim
+        if (this.depth === 0) {
+          const mx = dsx(b.cx), my = dsy(b.top), ok = Math.abs(this.xoff) <= 0.3;
+          ctx.fillStyle = '#2a2a32'; ctx.fillRect(mx - 4, my + 2, 9, 1); ctx.fillRect(mx, my - 2, 1, 9);
+          ctx.fillStyle = ok ? '#78e070' : '#f86858'; ctx.fillRect(bx - 1, my - 4, 2, 3); ctx.fillRect(bx - 1, my + 7, 2, 3);
+        }
+        if (this.msgT > 0) FT().draw(ctx, this.msg, 6, 60, /THROUGH|BINDS/.test(this.msg) ? '#f86858' : '#f8d850', { shadow: '#000' });
+        chipsBar(ctx, this.chips, 20);
+        const e = this.depth - D.target;
+        FT().draw(ctx, this.depth === 0 ? 'Line it up' : Math.abs(e) <= D.tol ? 'At the tape!' : e < 0 ? 'Deeper...' : 'Too deep!', 6, 34, this.depth === 0 ? '#c8c0d8' : Math.abs(e) <= D.tol ? '#78e070' : e < 0 ? '#f8f8f0' : '#f86858', { shadow: '#000' });
+        FT().draw(ctx, this.depth === 0 ? '← → over the mark' : '', 6, 100, '#c8c0d8', { shadow: '#000' });
+        FT().draw(ctx, 'Z drill  X done', 6, 112, '#c8c0d8', { shadow: '#000' });
+        talk.draw(ctx);
+      },
+    };
+  }
+  function airholeCmd(pipe, talk, ch) {
+    const D = drillGeo(pipe), { b, g } = D, [x0, y0, x1, y1] = g.shank;
+    const axis = Math.atan2(y0 - y1, x0 - x1), GUIDE = 20 - pipe.d * 2.5;
+    const inChamber = (X, Y) => { const hw = chamberHW(D, ch.floor, Y); return Y >= b.top && hw >= 0 && Math.abs(X - b.cx - ch.xoff) <= hw; };
+    const inWood = (X, Y) => {
+      const px = Math.floor(X * DK), py = Math.floor(Y * DK), r = D.raw;
+      if (px < 0 || py < 0 || px >= r.width || py >= r.height) return false;
+      const p = r.parts[py * r.width + px];
+      return p === 1 || p === 2 || p === 5;
+    };
+    return {
+      start() { Object.assign(this, { t: 0, a: axis + (Math.random() < 0.5 ? -1 : 1) * (0.1 + Math.random() * 0.08), len: 0, holdT: 0, chips: 0, bindT: 0, binds: 0, endT: 0, ruined: null, hitY: null, msg: null, msgT: 0, zReady: false }); talk.nowT = 0; G.play.overlay = this; },
+      pop(m) { this.msg = m; this.msgT = 50; },
+      tip() { return [x1 + Math.cos(this.a) * this.len, y1 + Math.sin(this.a) * this.len]; },
+      // how far above the bottom of the chamber it broke in
+      high() { return this.hitY == null ? 0 : Math.max(0, ch.floor - 2 - this.hitY); },
+      score() { return this.hitY == null ? 0 : Math.max(0, Math.min(100, Math.round(100 - this.high() * 14 - this.binds * 8))); },
+      ruin(why, m, line) { this.ruined = why; this.endT = 60; G.audio.sfx('crack'); G.play.shake(10, 3); this.pop(m); talk.say(line); },
+      update() {
+        const inp = G.input;
+        this.t++; talk.update();
+        if (this.msgT > 0) this.msgT--;
+        if (this.endT > 0) { if (--this.endT === 0) { this.result = { score: this.score(), ruined: this.ruined }; return true; } return false; }
+        if (quitHit()) { this.result = 'quit'; return true; }
+        if (this.len < 0.6) this.a = Math.max(axis - 0.45, Math.min(axis + 0.45, this.a + (inp.down('down') ? 0.005 : 0) - (inp.down('up') ? 0.005 : 0)));
+        const go = drillStep(this, pipe, talk);
+        if (go) {
+          this.len += 0.045 * go;
+          const [X, Y] = this.tip();
+          if (inChamber(X, Y)) {
+            this.hitY = Y; this.endT = 50; G.audio.sfx('select'); this.pop('THROUGH!');
+            talk.say(this.high() < 0.5 ? 'Right at the bottom. Perfect.' : this.high() < 2 ? 'A little high. It\'ll do.' : 'Way up the side. That\'s going to gurgle.');
+            return false;
+          }
+          if (this.len > 1.2 && !inWood(X, Y)) { this.ruin('airside', 'OUT THE SIDE!', 'Stop! It came out the side.'); return false; }
+          if (X > b.cx + ch.xoff && Y > ch.floor) { this.ruin('under', 'MISSED IT!', 'That went right under the chamber.'); return false; }
+        }
+        return false;
+      },
+      draw(ctx) {
+        benchBack(ctx, 'THE AIR HOLE', pipe.name);
+        drawCut(ctx, D, { floor: ch.floor, xoff: ch.xoff, len: this.len, a: this.a });
+        // the drill: the bit sticking out of the shank (or lined up with it), back to the motor
+        const [tx, ty] = this.tip(), ca = Math.cos(this.a), sa = Math.sin(this.a), back = this.len + 16;
+        ctx.fillStyle = '#b8bcc4';
+        for (let s = Math.max(0, this.len - 0.2); s <= back; s += 0.25) ctx.fillRect(dsx(tx - ca * s), dsy(ty - sa * s) - 1, 2, 2);
+        const mx = dsx(tx - ca * back), my = dsy(ty - sa * back);
+        ctx.fillStyle = '#4a4e58'; ctx.fillRect(mx - 22, my - 6, 22, 12); ctx.fillStyle = '#5e626c'; ctx.fillRect(mx - 22, my - 6, 22, 3);
+        ctx.fillStyle = '#c83838'; ctx.fillRect(mx - 14, my + 6, 6, 10);
+        // the aim, before it's in: a short dotted line ahead of the bit
+        if (this.len < 0.6) { ctx.fillStyle = '#f8d850'; for (let s = 1; s <= GUIDE; s += 1.2) ctx.fillRect(dsx(tx + ca * s), dsy(ty + sa * s), 1, 1); }
+        if (this.msgT > 0) FT().draw(ctx, this.msg, 6, 50, /SIDE|MISSED|BINDS/.test(this.msg) ? '#f86858' : '#f8d850', { shadow: '#000' });
+        chipsBar(ctx, this.chips, 20);
+        FT().draw(ctx, this.len < 0.6 ? 'Aim for the bottom' : 'Drilling...', 6, 34, '#c8c0d8', { shadow: '#000' });
+        FT().draw(ctx, this.len < 0.6 ? '↑↓ aim  Z drill' : 'Z drill', 6, 120, '#c8c0d8', { shadow: '#000' });
+        talk.draw(ctx);
+      },
+    };
+  }
+
+  // ---- THE BUFF: the stained pipe against the buffing wheel. The arrows move the pipe across the
+  // wheel and holding Z presses it on: everything under the wheel comes up shiny. Tripoli first,
+  // then the white (a sandblasted pipe gets no compound, just wax). The wheel pulls the pipe down
+  // while it's pressed on, and a spot held there too long heats up and the finish burns (dark and
+  // dull for good). It stops on its own once it all shines (or X). Result: { score, burnt } (or 'quit').
+  function buffCmd(pipe, talk, stain) {
+    const c = woodCells(pipe), blasted = WORK[pipe.id].finish === 'blast', PASSES = blasted ? ['WAX'] : ['TRIPOLI', 'WHITE'], N = PASSES.length;
+    const WHEEL = { TRIPOLI: '#b87840', WHITE: '#f4f0e8', WAX: '#f0e0a0' };
+    const shine = new Float32Array(c.cols * c.rows), heat = new Float32Array(c.cols * c.rows), burnt = new Uint8Array(c.cols * c.rows);
+    const R = 8, RATE = 0.065 - pipe.d * 0.005, HEAT = 0.022 + pipe.d * 0.003, COOL = 0.012;
+    const col = pipeColors(pipe, stain), fin = G.art.pipeArt(pipe.id, 2, col);
+    const gloss = G.art.pipeArt(pipe.id, 2, { wood: G.art.shade(col.wood, 0.2), shankWood: G.art.shade(col.shankWood, 0.2) });
+    const g = G.art.PIPE_GEO[pipe.id];
+    return {
+      start() { Object.assign(this, { t: 0, k: 0, bx: g.bowl.cx * 2, by: (g.bowl.top + 3) * 2, endT: 0, warnT: 0, burnT: 0, pressed: false, zReady: false, hot: 0 }); talk.nowT = 0; G.play.overlay = this; },
+      // the share of the wood (not burnt) that's done this pass
+      done(level) { let k = 0; for (let i = 0; i < shine.length; i++) if (c.wood[i] && !burnt[i] && shine[i] >= level) k++; return k / c.count; },
+      burntShare() { let k = 0; for (let i = 0; i < burnt.length; i++) k += burnt[i]; return k / c.count; },
+      score() { return Math.max(0, Math.min(100, Math.round(this.done(N) * 100 - this.burntShare() * 100))); },
+      finish(line) { this.endT = 40; G.audio.sfx('secret'); talk.say(line); },
+      update() {
+        const inp = G.input;
+        this.t++; talk.update();
+        if (this.warnT > 0) this.warnT--;
+        if (this.burnT > 0) this.burnT--;
+        if (this.endT > 0) { if (--this.endT === 0) { this.result = { score: this.score(), burnt: this.burntShare() }; return true; } return false; }
+        if (quitHit()) { this.result = 'quit'; return true; }
+        const sp = 1.6, on = zHeld(this);
+        if (inp.down('left')) this.bx -= sp;
+        if (inp.down('right')) this.bx += sp;
+        if (inp.down('up')) this.by -= sp;
+        if (inp.down('down')) this.by += sp;
+        if (on) this.by += 0.45;   // (the wheel drags it down)
+        this.bx = Math.max(0, Math.min(c.W - 1, this.bx)); this.by = Math.max(0, Math.min(c.H - 1, this.by));
+        for (let i = 0; i < heat.length; i++) if (heat[i] > 0) heat[i] = Math.max(0, heat[i] - COOL);
+        this.hot = 0;
+        if (on) {
+          this.pressed = true;
+          let burned = false;
+          for (let cy = Math.floor((this.by - R) / CS); cy <= Math.floor((this.by + R) / CS); cy++) for (let cx = Math.floor((this.bx - R) / CS); cx <= Math.floor((this.bx + R) / CS); cx++) {
+            if (cx < 0 || cy < 0 || cx >= c.cols || cy >= c.rows) continue;
+            const i = cy * c.cols + cx;
+            if (!c.wood[i] || Math.hypot(cx * CS + CS / 2 - this.bx, cy * CS + CS / 2 - this.by) > R) continue;
+            heat[i] = Math.min(1.2, heat[i] + HEAT + COOL);
+            this.hot = Math.max(this.hot, heat[i]);
+            if (burnt[i]) continue;
+            if (heat[i] >= 1) { burnt[i] = 1; burned = true; continue; }
+            shine[i] = Math.min(this.k + 1, shine[i] + RATE);
+          }
+          if (burned) { G.audio.sfx('no'); if (!this.burnT) { this.burnT = 120; this.warnT = 90; talk.say('Too long! You burned it. Keep it moving.'); } }
+          else if (this.hot > 0.7 && !this.warnT) { this.warnT = 90; talk.say('Getting hot! Move it along.'); }
+          if (this.t % 10 === 0) G.audio.sfx('spray');
+        }
+        if (this.pressed && this.t % 10 === 0) {
+          const d = this.done(this.k + 1);
+          if (this.k + 1 < N && d >= 0.92) { this.k++; G.audio.sfx('select'); talk.say('Good. Now the white. Same thing, all over.'); }
+          else if (this.k + 1 === N && d >= 0.95) { this.finish(this.burntShare() > 0.04 ? 'All shiny. Except the burnt bits.' : 'Look at that shine. That\'s it, you can stop.'); return false; }
+        }
+        if (inp.hit('b') && this.pressed) { inp.eat('b'); this.endT = 40; G.audio.sfx('select'); }
+        return false;
+      },
+      draw(ctx) {
+        benchBack(ctx, blasted ? 'THE WAX' : 'THE BUFF', pipe.name);
+        // the pipe: dull and hazy until it's buffed; burnt spots go dark
+        ctx.drawImage(fin, PIPE_X, PIPE_Y);
+        for (let cy = 0; cy < c.rows; cy++) for (let cx = 0; cx < c.cols; cx++) {
+          const i = cy * c.cols + cx, x = PIPE_X + cx * CS, y = PIPE_Y + cy * CS;
+          if (!c.wood[i]) continue;
+          if (burnt[i]) { ctx.fillStyle = 'rgba(34,14,6,0.65)'; ctx.fillRect(x, y, CS, CS); continue; }
+          const s = Math.min(1, shine[i] / N);
+          if (s < 1) { ctx.fillStyle = 'rgba(150,140,128,' + (0.42 * (1 - s)).toFixed(3) + ')'; ctx.fillRect(x, y, CS, CS); }
+          if (shine[i] >= N) { ctx.globalAlpha = 0.5; ctx.drawImage(gloss, cx * CS, cy * CS, CS, CS, x, y, CS, CS); ctx.globalAlpha = 1; if (G.hash(cx, cy, this.t >> 3) < 0.03) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 1, y + 1, 1, 1); } }
+          if (heat[i] > 0.45) { ctx.fillStyle = 'rgba(248,104,56,' + Math.min(0.5, (heat[i] - 0.45) * 0.9).toFixed(3) + ')'; ctx.fillRect(x, y, CS, CS); }
+        }
+        // the wheel: a cloth disc, spinning, on its arbor up to the motor
+        const wx = PIPE_X + Math.round(this.bx), wy = PIPE_Y + Math.round(this.by), on = this.zReady && G.input.down('a') && !this.endT, wc = WHEEL[PASSES[this.k]];
+        ctx.fillStyle = '#4a4e58'; ctx.fillRect(wx - 1, 12, 3, Math.max(0, wy - R - 12));
+        ctx.globalAlpha = on ? 0.5 : 0.3; ctx.fillStyle = wc; ctx.beginPath(); ctx.arc(wx + 0.5, wy + 0.5, R, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = G.art.shade(wc, -0.3);
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + this.t * (on ? 0.5 : 0.25); ctx.fillRect(Math.round(wx + Math.cos(a) * (R - 3)), Math.round(wy + Math.sin(a) * (R - 3)), 2, 2); }
+        ctx.strokeStyle = this.hot > 0.7 ? '#f86858' : on ? '#f8d850' : '#f8f8f0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(wx + 0.5, wy + 0.5, R, 0, Math.PI * 2); ctx.stroke();
+        // which compound, the SHINE bar and the HEAT bar
+        G.box(ctx, 4, 16, 88, 112);
+        PASSES.forEach((p, i) => {
+          const y = 24 + i * 14;
+          ctx.fillStyle = WHEEL[p]; ctx.fillRect(12, y, 9, 9);
+          FT().draw(ctx, p, 26, y + 1, i === this.k ? '#f8d850' : i < this.k ? '#78e070' : '#9890a8');
+          if (i === this.k) FT().draw(ctx, '→', 1, y + 1, '#f8d850');
+        });
+        const d = this.done(this.k + 1);
+        FT().draw(ctx, 'SHINE', 12, 66, '#f8f8f0');
+        ctx.fillStyle = '#0c0814'; ctx.fillRect(12, 77, 72, 7); ctx.fillStyle = d >= 0.92 ? '#78e070' : '#68c8ff'; ctx.fillRect(13, 78, Math.round(70 * Math.min(1, d / 0.95)), 5);
+        FT().draw(ctx, 'HEAT', 12, 88, '#f8f8f0');
+        ctx.fillStyle = '#0c0814'; ctx.fillRect(12, 99, 72, 7); ctx.fillStyle = this.hot > 0.7 ? '#f86858' : this.hot > 0.4 ? '#f8d850' : '#78e070'; ctx.fillRect(13, 100, Math.round(70 * Math.min(1, this.hot)), 5);
+        FT().draw(ctx, 'Arrows move  Z press on', 100, 120, '#c8c0d8', { shadow: '#000' });
+        talk.draw(ctx);
+      },
+    };
+  }
+
   // ---- the finished pipe (or tin), held up to the light
   function revealCmd(img, title, stars) {
     return {
@@ -7533,10 +7913,15 @@
     yield G.say('Dad', again ? 'The ' + pipe.name + ' again? Sure. Practice makes perfect.' : 'Ah. The ' + pipe.name + '.');
     yield G.say('Dad', pipe.intro);
     for (let tries = 0; ; tries++) {
-      if (tries) yield G.say(null, 'Dad sets a new block of briar on the bench and draws the pipe on it.');
+      // 0. pick a block
+      yield G.say(null, tries ? 'Dad sets out three new blocks of briar.' : 'Dad sets out three blocks of briar.');
+      yield howToCmd('PICK A BLOCK', HOW_TO.block);
+      const block = yield blockCmd(pipe, talk);
+      if (block === 'quit') { yield* later(); return; }
+      yield G.say(null, 'Dad draws the pipe on it.');
       // 1. the bandsaw
       yield howToCmd('THE BANDSAW', HOW_TO.saw);
-      const saw = yield sawCmd(pipe, talk);
+      const saw = yield sawCmd(pipe, talk, block);
       if (saw === 'quit') { yield* later(); return; }
       if (saw.ruined) { if (yield* startOver(saw.ruined)) continue; return; }
       yield G.say('Dad', saw.score >= 85 ? 'Right on the line. Beautiful.' : saw.score >= 65 ? 'Close enough. The lathe will clean it up.' : 'A little wobbly. We\'ll see.');
@@ -7546,7 +7931,17 @@
       if (lathe === 'quit') { yield* later(); return; }
       if (lathe.ruined) { if (yield* startOver(lathe.ruined)) continue; return; }
       yield G.say('Dad', lathe.score >= 90 ? 'Look at that. Clean as a whistle.' : lathe.score >= 72 ? 'Nice. A little sanding and it\'s perfect.' : 'Ehh. Sandpaper covers a multitude of sins.');
-      yield G.say(null, 'Dad drills the chamber and the air hole.');
+      // 2b. drilling: the chamber, then the air hole
+      yield howToCmd('THE CHAMBER', HOW_TO.chamber);
+      const ch = yield chamberCmd(pipe, talk);
+      if (ch === 'quit') { yield* later(); return; }
+      if (ch.ruined) { if (yield* startOver(ch.ruined)) continue; return; }
+      yield howToCmd('THE AIR HOLE', HOW_TO.airhole);
+      const air = yield airholeCmd(pipe, talk, ch);
+      if (air === 'quit') { yield* later(); return; }
+      if (air.ruined) { if (yield* startOver(air.ruined)) continue; return; }
+      const drill = Math.round((ch.score + air.score) / 2);
+      yield G.say('Dad', drill >= 85 ? 'Blow through it. Feel that? Wide open.' : drill >= 65 ? 'It draws. Not perfect, but it draws.' : 'It works. Barely. Don\'t tell anyone I said that.');
       // 3. sanding, the panels, or sandblasting
       const blast = W.finish === 'blast';
       yield howToCmd(blast ? 'SANDBLASTING' : W.finish === 'panels' ? 'THE PANELS' : 'SANDING', HOW_TO[blast ? 'blast' : W.finish === 'panels' ? 'panels' : 'sand']);
@@ -7578,8 +7973,16 @@
         if ((yield G.ask('Dad', 'Sand it back and stain it again?', ['Try again', 'Not now'])) !== 0) { yield* later(); return; }
       }
       yield G.say('Dad', st.score >= 90 ? 'Even as glass. Beautiful.' : st.score >= 72 ? 'Good coverage. Nice.' : 'A little blotchy. It\'ll age in.');
-      yield G.say(null, 'Tripoli buff. White polish. And then...');
-      const scores = [saw.score, lathe.score, fin.score, st.score].concat(bend ? [bend.score] : []);
+      // (pretty grain makes a prettier stain)
+      if (block.after) yield G.say('Dad', block.after);
+      const stScore = Math.min(100, st.score + block.bonus);
+      // 6. the buff (or, on a sandblasted pipe, wax)
+      yield howToCmd(blast ? 'THE WAX' : 'THE BUFF', HOW_TO[blast ? 'wax' : 'buff']);
+      const buff = yield buffCmd(pipe, talk, st.stain);
+      if (buff === 'quit') { yield* later(); return; }
+      yield G.say('Dad', buff.burnt > 0.04 ? 'You burned the finish in a couple of spots. Keep it moving next time.' : buff.score >= 90 ? 'Now THAT is a pipe.' : 'A few dull spots. It\'ll do.');
+      yield G.say(null, 'And then...');
+      const scores = [saw.score, lathe.score, drill, fin.score, stScore, buff.score].concat(bend ? [bend.score] : []);
       const stars = starsFor(scores.reduce((a, b) => a + b, 0) / scores.length), made = pipesMade(), prev = made[pipe.id];
       made[pipe.id] = { stars: Math.max(stars, prev ? prev.stars : 0), stain: st.stain };
       yield revealCmd(G.pipeLook(pipe.id, 1), pipe.name, stars);

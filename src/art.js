@@ -12320,7 +12320,7 @@
   }
 
   G.art = {
-    OUT, shade, Pix, fromRows, mirror, flash, person, roomieDress, P, scale2, buildingExtra, pipeArt, pipeProfile, PIPE_GEO, familyPortrait,
+    OUT, shade, Pix, fromRows, mirror, flash, person, roomieDress, P, scale2, buildingExtra, pipeArt, pipeProfile, PIPE_GEO, bowlHW, familyPortrait,
     tile, tree, building,
   };
 
