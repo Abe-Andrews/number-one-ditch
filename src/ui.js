@@ -1792,7 +1792,7 @@
       ctx.fillStyle = '#3e3460'; ctx.fillRect(124, 56, 107, 1);
       TXT(ctx, 'Have {y}' + G.sayable((s.rocks && s.rocks[r.id]) || 0) + '{/}   Found {y}' + G.sayable(s.rocksFound[r.id]), 125, 60);
       const g = r.crush;
-      const crush = !g ? '{r}Museum piece!' : g.teeth ? '{y}+' + G.sayable(g.teeth) + ' teeth' : g.eggs ? '{y}A dozen eggs' : g.package ? '{y}2 packages' : '{r}Heart container!';
+      const crush = !g ? '{r}Museum piece!' : g.teeth ? '{y}+' + G.sayable(g.teeth) + ' teeth' : g.eggs ? '{y}A dozen eggs' : '{y}2 packages';
       TXT(ctx, 'Crusher: ' + crush, 125, 70);
       const first = r.fact.split(/(?<=\.) /)[0];
       F().wrap(first, 104).slice(0, 6).forEach((l, i) => TXT(ctx, l, 125, 82 + i * 9, C.soft));

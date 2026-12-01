@@ -9657,29 +9657,7 @@
     p.set(12, 3, '#8a6a40'); p.set(13, 2, '#8a6a40'); p.rect(13, 0, 3, 2, '#a8d8f0');
     return finish(p);
   }
-  // Ruby's heart rock: a heart-shaped beach pebble with a white quartz band all the way around
-  // (a wishing rock)
-  function heartRock() {
-    const rows = [
-      '..XXX...XXX..',
-      '.XXXXX.XXXXX.',
-      'XXXXXXXXXXXXX',
-      'XXXXXXXXXXXXX',
-      'XXXXXXXXXXXXX',
-      '.XXXXXXXXXXX.',
-      '..XXXXXXXXX..',
-      '...XXXXXXX...',
-      '....XXXXX....',
-      '.....XXX.....',
-      '......X......',
-    ];
-    const p = new Pix(15, 13);
-    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === 'X') p.set(x + 1, y + 1, x + y < 5 ? '#d8c0c4' : x + y > 15 ? '#8a7076' : G.hash(x, y, 71) < 0.18 ? '#b8a0a4' : '#a88a90'); });
-    for (let x = 0; x < 15; x++) if (p.get(x, 6)) p.set(x, 6, '#f4ece8');
-    p.set(3, 2, '#f0e4e8'); p.set(4, 2, '#f0e4e8');
-    p.outline();
-    return p.canvas();
-  }
+
   // ---- the roof
   // the helipad: a white ring, a white square, the red cross and the H
   function helipad() {
@@ -12538,7 +12516,7 @@
     S.highStriker = highStriker(); S.duckBooth = duckBooth(); S.raceBooth = raceBooth(); S.safetyStation = safetyStation(); S.homeAtticHatch = homeAtticHatch();
     S.rubberDuck = { right: rubberDuck(false) }; S.rubberDuck.left = mirror(S.rubberDuck.right); S.goldenDuck = { right: rubberDuck(true) }; S.goldenDuck.left = mirror(S.goldenDuck.right);
     S.carboyIcon = carboyIcon(); S.nozzleIcon = nozzleIcon();
-    S.firstAidIcon = firstAidIcon(); S.supplyDoor = supplyDoor(); S.supplyCabinet = supplyCabinet(); S.heartRock = heartRock();
+    S.firstAidIcon = firstAidIcon(); S.supplyDoor = supplyDoor(); S.supplyCabinet = supplyCabinet();
     S.roomWindow = roomWindow(); S.kidWhiteboard = kidWhiteboard(); S.wallTV = wallTV(); S.bedBack = bedBack(); S.bedFront = bedFront(); S.recliner = recliner(); S.getWellBalloons = getWellBalloons(); S.rockBooksStand = rockBooksStand();
     S.helipad = helipad(); S.roofAccess = roofAccess(); S.hvacUnit = [0, 1, 2].map(hvacUnit); S.windsock = [0, 1].map(windsock); S.roofVent = roofVent();
     S.babies = { blue: hypnoBaby(), pink: hypnoBaby({ cap: '#f4a8c8' }), tan: hypnoBaby({ cap: '#a8e0c8', skin: '#c88a60' }), brown: hypnoBaby({ cap: '#f8d890', skin: '#8a5a3a' }), badge: hypnoBaby({ badge: true }) };

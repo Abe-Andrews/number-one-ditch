@@ -3157,7 +3157,7 @@
   // 100%: everything there is to do. The `core` rows are the story, the first side quests, every rock
   // and every photo: finishing those wakes him. They can't be the whole list, because he and the Boss
   // Rush he unlocks are on it too (and minigames never hold the story up). Add anything new here.
-  const CHESTS = ['campus_teeth', 'minePocket', 'mineGrotto', 'mineVault', 'mineSump', 'cbbt_teeth'], HEARTS = 15;
+  const CHESTS = ['campus_teeth', 'minePocket', 'mineGrotto', 'mineVault', 'mineSump', 'cbbt_teeth'], HEARTS = 11;
   G.completion = () => {
     const f = flags(), s = G.state, FS = s.fights || {}, J = s.jams || {}, N = s.nicu || {};
     const row = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint });
@@ -3220,7 +3220,7 @@
       Object.assign(count('Every rock', G.rocksFound(), G.ROCKS.length, 'Everywhere', 'See the Rocks page in COLLECTABLES. Every rock has a hint.'), { core: true }),
       Object.assign(count('Every photo', G.photosFound(), G.PHOTOS.length, 'Everywhere', 'See the Photos page in COLLECTABLES. Every photo has a hint.'), { core: true }),
       count('Every pipe song', G.SIGNALS.filter((sg) => sg.known()).length, G.SIGNALS.length, 'Everywhere', 'People teach them along the way. Ask around, and don\'t skip the side quests.'),
-      count('Every heart container', Math.floor((s.maxHp - 6) / 2), HEARTS, 'Everywhere', 'Gus, the Chem Final, Mom\'s stand, the rock crusher, and most of the hardest things on this list.'),
+      count('Every heart container', Math.floor((s.maxHp - 6) / 2), HEARTS, 'Everywhere', 'Gus, the Chem Final, Mom\'s stand, and most of the hardest things on this list.'),
       count('Everyone you can meet', met[0], met[1], 'Everywhere', 'Talk to people. See the PEOPLE page.'),
       f.fcAwake ? row('Father Christmas', f.fcBeaten, 'Andover - the deep stope', 'A cave-in opened up off the east stope of the tunnels.') : row('???', false, '???', 'Finish the story, every rock and every photo, and see what wakes up.'),
       f.fcBeaten ? row('Boss Rush', s.items.goldHammer, 'Aurora - Dan Hurd', 'Dan Hurd has it, at the fossil pile in Aurora. Every boss, back to back, without fainting.') : row('???', false, '???', 'One more thing comes after that.'),
@@ -3629,7 +3629,7 @@
     { name: 'Legendary', color: '#f8d850' },
   ];
   G.RARITY = RARITY;
-  // crush: what the jaw crusher turns it into (teeth / eggs / packages / heart / none)
+  // crush: what the jaw crusher turns it into (teeth / eggs / packages / none)
   G.ROCKS = [
     // the Andover mines
     { id: 'hematite', name: 'Hematite', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'Andover\'s red iron ore: the biggest hematite deposit in New Jersey. Scratch it on tile and the streak is reddish brown.' },
@@ -3648,7 +3648,7 @@
     { id: 'chalcopyrite', how: 'Crack wet geodes, from the flooded level.', name: 'Chalcopyrite', area: 'andoverDeep', r: 2, crush: { teeth: 25 }, fact: 'Brassy copper ore that tarnishes peacock blue and purple. Early-1940s prospectors came to Andover looking for copper.' },
     { id: 'malachite', how: 'Crack wet geodes. The crystal grotto on the flooded level has the most.', name: 'Malachite', area: 'andoverDeep', r: 2, crush: { teeth: 25 }, fact: 'Green copper carbonate, banded light and dark like the inside of a tree. It forms where copper ore like chalcopyrite meets air and water and slowly weathers.' },
     { id: 'kidney', how: 'Crack wet or rusty geodes, from the flooded level and below.', name: 'Kidney Ore', area: 'andoverDeep', r: 2, crush: { teeth: 25 }, fact: 'Hematite that grew in smooth, round bubbles, so it looks like a pile of kidneys. Polish it and it shines like steel.' },
-    { id: 'lodestone', how: 'Once in a while from a rough geode. The deeper the geode, the better the odds.', name: 'Lodestone', area: 'andoverDeep', r: 3, crush: { heart: 1 }, fact: 'Magnetite that\'s a natural magnet. Iron filings bristle off it. People used lodestones as the first compasses.' },
+    { id: 'lodestone', how: 'Once in a while from a rough geode. The deeper the geode, the better the odds.', name: 'Lodestone', area: 'andoverDeep', r: 3, crush: { teeth: 30 }, fact: 'Magnetite that\'s a natural magnet. Iron filings bristle off it. People used lodestones as the first compasses.' },
     { id: 'magCrystal', how: 'Crack rusty or dark geodes, from the Continental workings and the vault.', name: 'Magnetite Crystal', area: 'andoverDeep', r: 3, crush: { teeth: 50 }, fact: 'A perfect magnetite octahedron: two four-sided pyramids stuck base to base. Magnetite grows in that shape when it has room to.' },
     { id: 'tommy', how: 'Somebody worked the Continental workings by candlelight. Crack rusty or dark geodes.', name: 'Sticking Tommy', area: 'andoverDeep', r: 3, crush: null, fact: 'An iron candle holder with a spike, jammed into a crack in the rock or a timber so a miner could see to work. Miners called it a sticking tommy. Somebody worked down here by candlelight.' },
     { id: 'crystalGeode', how: 'Crack dark geodes, from the vault. Once in a blue moon, a wet one from the grotto.', name: 'Crystal-Lined Geode', area: 'andoverDeep', r: 3, crush: { teeth: 60 }, fact: 'A real geode: hollow inside, lined with tiny sparkling quartz crystals that grew inward from the walls, one layer at a time.' },
@@ -3672,7 +3672,7 @@
     { id: 'fairystone', area: 'chesapeake', name: 'Fairy Stone', r: 2, crush: null, how: 'Ruby, a girl on the CHKD ward, has two. She\'ll trade one for a rock from somewhere far away.', fact: 'Staurolite: brown crystals that grow twinned into little crosses. Virginia has a whole state park named for them, Fairy Stone State Park. The legend says they\'re fairy tears, turned to stone.' },
     { id: 'unakite', area: 'chesapeake', name: 'Unakite', r: 2, crush: null, how: 'Something glints in the flower bed outside CHKD, now and then.', fact: 'Pink feldspar, green epidote and bits of clear quartz, all in one rock. It\'s named for the Unaka Mountains, and it turns up in the Blue Ridge, here in Virginia. People polish it into beads.' },
     { id: 'nelsonite', area: 'chesapeake', name: 'Nelsonite', r: 3, crush: null, how: 'Something glints in the grass outside El Toro Loco, every now and then. You\'d have to be looking.', fact: 'Virginia\'s state rock. It\'s named for Nelson County, way out in the Blue Ridge Mountains, and it\'s black ilmenite (titanium ore) speckled with white apatite. Nelson County is one of the only places in the world to find it.' },
-    { id: 'prehnite', area: 'bedminster', name: 'Prehnite', r: 2, crush: { heart: 1 }, how: 'The gravel bar in Brady Brook. You\'d need a sifting screen.', fact: 'Pale green crystals that grow in the gas bubbles of New Jersey basalt. Mindat lists prehnite in Bedminster Township.' },
+    { id: 'prehnite', area: 'bedminster', name: 'Prehnite', r: 2, crush: { teeth: 20 }, how: 'The gravel bar in Brady Brook. You\'d need a sifting screen.', fact: 'Pale green crystals that grow in the gas bubbles of New Jersey basalt. Mindat lists prehnite in Bedminster Township.' },
   ];
   G.rockById = (id) => G.ROCKS.find((r) => r.id === id);
   G.ROCK_AREAS = [
@@ -4061,10 +4061,6 @@
     if (g.package) {
       s.items.package = Math.min(10, (s.items.package || 0) + g.package);
       yield G.itemGet(G.spr.gift, rock.id === 'pyrite' ? 'Pyrite sparks! Nate rigs {y}2 Booby-Trapped Packages{/}.' : 'Nate packs the ' + rock.name.toLowerCase() + ' grit into boxes with fuses: {y}2 Booby-Trapped Packages{/}.');
-    }
-    if (g.heart) {
-      s.maxHp += 2; s.hp = s.maxHp;
-      yield G.itemGet(G.spr.heartBig, rock.id === 'lodestone' ? 'The lodestone crumbles into magnetic filings. Nate feels... drawn to adventure. {r}Heart Container!{/}' : 'The ' + rock.name.toLowerCase() + ' crumbles into glittering green sand. Nate feels brand new. {r}Heart Container!{/}');
     }
   };
 
@@ -20949,7 +20945,7 @@
   // ---------------------------------------------------------------- Ruby, the rock kid
   // Seven years old, a broken leg, an egg carton full of rocks. Nate is a geologist: a ROCK
   // doctor. She has three rocks she can't name; then she trades one of her two fairy stones
-  // for a rock she doesn't have yet, and gives Nate her heart rock (a heart container).
+  // for a rock she doesn't have yet.
   const RUBY_QUIZ = [
     {
       q: 'This white one fizzes when I put vinegar on it. Like soda!', opts: ['Calcite', 'Quartz', 'Pyrite'], a: 0,
@@ -21083,16 +21079,10 @@
     yield G.say('Nate', '...Father Eggmas.');
     yield G.say('Ruby', 'Are you going to go get him?');
     yield G.say('Nate', 'Yeah. We are.');
-    yield G.say(null, 'Ruby digs around under her pillow and holds out a smooth, pinkish-gray stone shaped like a heart, with a white stripe all the way around it.');
-    yield G.say('Ruby', 'My heart rock. My grandma found it at the beach. If the stripe goes ALL the way around, it\'s a wishing rock.');
-    yield G.say('Ruby', 'I already used my wish. I wished my leg would get better. ...It\'s getting better.');
-    yield G.say('Ruby', 'You take it. For being brave.');
-    s.maxHp += 2; s.hp = s.maxHp;
+    // (no heart rock any more: the flag still marks her done, for COMPLETION)
     f.rubyHeart = true;
-    G.audio.sfx('heart');
-    yield G.itemGet(G.spr.heartRock, 'You got Ruby\'s heart rock! It\'s a {r}Heart Container{/}! Max hearts +1.');
-    yield G.say('Nate', 'Thank you, Ruby.');
-    yield G.say('Ruby', 'Bring it back, okay? After.');
+    yield G.say('Ruby', 'Good. Be brave, rock doctor.');
+    yield G.say('Nate', 'You too, Ruby.');
     yield G.say(null, 'On his way out, Nate signs her cast: a little rock hammer, and GET WELL SOON. -THE ROCK DOCTOR.');
   };
 
@@ -24559,8 +24549,6 @@
     yield G.say('Hannah', 'That\'s everybody. You know what they all have in common?');
     yield G.say('Nate', 'What?');
     yield G.say('Hannah', 'Somebody finally asked them how their day was.');
-    s.maxHp += 2; s.hp = s.maxHp;
-    yield G.itemGet(G.spr.heartBig, 'You got a {r}Heart Container{/}! Max hearts +1.');
     yield G.say('Hannah', 'And Nate? Romulus has been watching. Go say hi.');
   };
 
