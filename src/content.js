@@ -5757,11 +5757,12 @@
       F.hang(sp.horsePrint, 22, 2, 1, look('Another racehorse. This one is winning.'), 8);
       F.stand(sp.demilune, 21, 3, 1, look('The powder room: a dark wood vanity, an oval mirror, and horse prints. Fancy, for a bathroom.'));
       F.stand(sp.toilet, 22, 4, 1, look('...It\'s a toilet, Nate.'));
-      F.hang(sp.houseBlessing, 19, 7, 1, look('A framed house blessing, in curly old letters. Mom reads it every time she walks by. Nate has never once read it.'), 6);
+      F.hang(sp.houseBlessing, 17, 2, 1, look('A framed house blessing, in curly old letters. Mom reads it every time she walks by. Nate has never once read it.'), 6);
       F.hang(sp.louverDoor, 20, 7, 1, look('A louvered closet: coats, boots, and an umbrella nobody has opened in years.'), 1);
       // (21, 7) is the powder room's doorway: keep it clear
       w.addProp({ img: sp.basementDoor, tx: 22, ty: 7, flat: true, hit: [22, 7, 1, 1], talk: S.basementDoor });
-      F.stand(sp.rollTopDesk, 19, 8, 1, look('An old roll-top desk. Roll it up and it\'s all pigeonholes, stamps and church bulletins.'));
+      // (the desk sits against the east wall, so the light switch by the coat closet can be reached)
+      F.stand(sp.rollTopDesk, 22, 9, 1, look('An old roll-top desk. Roll it up and it\'s all pigeonholes, stamps and church bulletins.'));
       w.props.push({ img: sp.braidedHall, x: 19 * 16 + 4, y: 9 * 16 + 4, flat: true, base: 0 });
       w.props.push({ img: sp.brassChandelier, x: 19 * 16 + 6, y: 10 * 16, base: 13 * 16 });
       F.stand(sp.giltTable, 21, 15, 1, look('A little gilded table by the front door, with a tiny potted tree in a red pot.'));
@@ -5835,7 +5836,8 @@
       };
       if (!G.night()) { at(G.Corncob, 12, 8); at(G.Corncob, 9, 15); at(G.CerealBox, 41, 8); at(G.CerealBox, 47, 13); at(G.Firework, 18, 12); }
       // ---- ways out (at 2 AM: Lily's way out, S.nightSetup)
-      if (!G.night() && !G.flashback) F.hang(sp.switchTape, 21, 7, 1, S.switchTape, 6);
+      // Abe's taped light switch: on the wall by the coat closet ((21, 7) is the powder room doorway)
+      if (!G.night() && !G.flashback) F.hang(sp.switchTape, 19, 7, 1, S.switchTape, 6);
       w.addTrigger(17, 3, 2, 1, () => { if (G.night() && G.state.night.abe) G.script.run(S.lastUpStairs()); else G.play.warp('homeUp', 13, 13, 'up'); });
       if (G.night()) S.nightSetup(w, 'down');
       else {
@@ -24447,7 +24449,7 @@
     G.play.loadMap('homeDown', 20 * 16 + 8, 11 * 16 + 14, 'up', true);
     const w = G.play.world;
     w.ents.filter((e) => e.enemy).forEach((e) => { e.dead = true; });
-    const dad = w.add(new G.NPC({ sprite: 'dad', name: 'Dad', x: 19 * 16 + 8, y: 9 * 16 + 14, dir: 'up' }));
+    const dad = w.add(new G.NPC({ sprite: 'dad', name: 'Dad', x: 21 * 16 + 8, y: 9 * 16 + 14, dir: 'up' }));
     const mom = w.add(new G.NPC({ sprite: 'michelle', name: 'Michelle', x: 19 * 16 + 8, y: 11 * 16 + 14, dir: 'right' }));
     yield G.fadeIn(40);
     yield G.say(null, 'The next morning.');
@@ -24465,7 +24467,7 @@
     yield G.say('Michelle', 'Abe. There\'s a SWITCH.');
     yield G.say('Abe', 'There is NOT a switch. I tried every switch in this house. One of them is a garbage disposal.');
     // (to the switch on the front hall wall, by the coat closet, where the tape goes)
-    yield G.walkTo(mom, 21 * 16 + 8, 8 * 16 + 14, 1.4);
+    yield G.walkTo(mom, 19 * 16 + 8, 8 * 16 + 14, 1.4);
     mom.dir = 'up';
     yield G.wait(40);
     G.audio.sfx('blip');
@@ -24626,14 +24628,15 @@
     { id: 'wp', title: 'War and Peace', short: 'War and Peace', bites: 5,
       lines: [[GL, 'Twelve hundred pages. Roughly forty meals. It tastes like snow, and old money, and being very young.']],
       after: [
-        ['Hannah', 'It took me a year of night shifts. You know what stayed with me? The prince, flat on his back on the battlefield.'],
-        [GL, 'All his plans. All his glory. And he looks up at the sky.'],
-        ['Hannah', 'And none of it matters anymore. Napoleon himself stops and stands over him, and he doesn\'t even care.'],
-        [GL, 'Tolstoy takes a thousand pages to tell us that history isn\'t made by the Napoleons.'],
-        ['Hannah', 'It\'s made by a million people who have no idea they\'re making it. Somebody getting up. Somebody doing the next small thing.'],
+        ['Hannah', 'Okay. Confession. I\'ve never read this one.'],
+        [GL, 'Then let me tell you my favorite part. A young prince, flat on his back on a battlefield. All his plans. All his glory.'],
+        [GL, 'And he looks up at the sky, and none of it matters anymore. Napoleon himself stops and stands over him, and he doesn\'t even care.'],
+        ['Hannah', '...Okay. That\'s good.'],
+        [GL, 'Tolstoy takes a thousand pages to say that history isn\'t made by the Napoleons. It\'s made by a million people who have no idea they\'re making it.'],
+        ['Hannah', 'Somebody getting up. Somebody doing the next small thing.'],
         [GL, 'At three o\'clock in the morning, perhaps.'],
-        ['Hannah', '...Perhaps.'],
-        [GL, 'I think you are in that book, dear. Somewhere around page nine hundred, carrying something down a hallway.'],
+        ['Hannah', '...Perhaps. Fine. It\'s going on my list.'],
+        [GL, 'I think you would be in that book, dear. Somewhere around page nine hundred, carrying something down a hallway.'],
       ] },
     { id: 'wuthering', title: 'Wuthering Heights', short: 'Wuthering Heights', bites: 4,
       lines: [[GL, 'Wind. Wet moors. A door slamming somewhere upstairs. It tastes like a storm that never quite ends.']],
@@ -24655,17 +24658,16 @@
     { id: 'odyssey', title: 'The Odyssey', short: 'The Odyssey', bites: 5,
       lines: [[GL, 'Very old. Honey and salt water. It has been chewed by a great many people before me, and it\'s better for it.']],
       after: [
-        ['Hannah', 'Twenty years he\'s gone. He comes home in disguise, and nobody knows him. Not one person.'],
-        [GL, 'Except the dog.'],
-        ['Hannah', 'Don\'t.'],
-        [GL, 'Old Argos, lying by the gate.'],
-        ['Hannah', 'I read that in a supply closet, Glob. I had to stand in there for ten minutes.'],
+        ['Hannah', 'I\'ve never actually read this one. What happens?'],
+        [GL, 'A man is gone for twenty years. He comes home in disguise, and nobody knows him. Not one person.'],
+        [GL, 'Except the dog. Old Argos, lying by the gate.'],
+        ['Hannah', 'Don\'t. Glob. Do NOT tell me about the dog.'],
         [GL, 'All those monsters, all that sea, and the whole poem is a man trying to get back to his own front door.'],
         ['Hannah', 'That\'s everybody on my unit. Every family on that floor is on the same trip. All they want is to go home.'],
         [GL, 'And what does that make you?'],
         ['Hannah', 'On a good night? The one who knows the way.'],
         [GL, 'The goddess at his shoulder, then. In scrubs.'],
-        ['Hannah', 'I\'ll take it.'],
+        ['Hannah', 'I\'ll take it. I\'m still skipping the dog part.'],
       ] },
     { id: 'throne', title: 'the Throne of Glass series', short: 'Throne of Glass', bites: 5, pick: true,
       lines: [['Hannah', 'This month, I pick. And I\'m not picking a classic.'], [null, 'Hannah sets down a stack of thick fantasy paperbacks. The whole series. He licks the first page of the first one.'], [GL, 'An assassin. A glass castle. Swords. ...It tastes like a very long night of not going to sleep.']],
@@ -24688,7 +24690,8 @@
     { id: 'moby', title: 'Moby-Dick', short: 'Moby-Dick', bites: 3,
       lines: [[GL, 'Enormous. Oily. There are a hundred pages in here about rope, and I ate every one, and I want you to know that.']],
       after: [
-        ['Hannah', 'You know what gets me? The whale doesn\'t know. Ahab gives up his ship, his crew, his whole life, to hate something that never once thought about him.'],
+        ['Hannah', 'I\'ve never read this one. Is it really all rope?'],
+        [GL, 'Some of it. But here is what gets me: the whale doesn\'t know. Ahab gives up his ship, his crew, his whole life, to hate something that never once thought about him.'],
         [GL, 'It is very tiring, being somebody\'s whale.'],
         ['Hannah', 'Michelle doesn\'t hate you.'],
         [GL, 'She bangs on the ceiling.'],
@@ -24724,18 +24727,20 @@
         ['Hannah', 'Nate. It IS a ditch.'],
         ['Nate', 'It\'s the Number ONE ditch.'],
         [GL, 'Exactly what he would say.'],
-        ['Hannah', 'Everybody laughs at him. But have you noticed? He treats every innkeeper and farm girl he meets like a lord or a lady. And some of them start to act like it.'],
+        [GL, 'Everybody laughs at him. But he treats every innkeeper and farm girl he meets like a lord or a lady. And some of them start to act like it.'],
+        ['Hannah', 'I didn\'t know that part. I\'ve never read it. I thought it was just the windmills.'],
         [GL, 'Who is the madder, dear: the man who sees a giant where there\'s a windmill, or the man who has only ever seen windmills?'],
         ['Hannah', 'I\'ve watched a grown man cry because a baby gained one ounce. It\'s just an ounce. It is not just an ounce.'],
         [GL, 'No. It never is.'],
       ] },
     { id: 'crime', title: 'Crime and Punishment', short: 'Crime and Punishment', bites: 2,
-      lines: [[GL, 'Heavy. It has been sitting on my stomach for a week.'], ['Hannah', 'It\'s supposed to.']],
+      lines: [[GL, 'Heavy. It has been sitting on my stomach for a week.'], ['Hannah', 'I\'ve never read it. Everybody says that about it.']],
       after: [
-        [GL, 'He tells himself he is above it all. An extraordinary person. That the rules are for other people.'],
-        ['Hannah', 'And then he can\'t eat. He can\'t sleep. Nobody\'s even after him yet.'],
-        [GL, 'It isn\'t the crime that undoes him, is it? It\'s being alone with it.'],
-        ['Hannah', 'That\'s why it matters that she goes with him. All the way to Siberia. She doesn\'t tell him it was fine. She just doesn\'t leave.'],
+        [GL, 'A young man tells himself he is above it all. An extraordinary person. That the rules are for other people.'],
+        [GL, 'And then he can\'t eat. He can\'t sleep. Nobody is even after him yet.'],
+        ['Hannah', 'So it isn\'t the crime that gets him. It\'s being alone with it.'],
+        [GL, 'Yes. And there is a woman who goes with him. All the way to Siberia. She doesn\'t tell him it was fine. She just doesn\'t leave.'],
+        ['Hannah', '...Okay. That one\'s going on my list too.'],
         [GL, '...I ate that woman\'s devotionals, Hannah.'],
         ['Hannah', 'I know you did.'],
         [GL, 'I hear her up there. Watering things. I think about the seed catalogs.'],
