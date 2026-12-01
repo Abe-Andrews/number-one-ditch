@@ -3668,7 +3668,6 @@
     { id: 'shale', area: 'bedminster', name: 'Passaic Red Shale', r: 0, crush: { teeth: 5 }, how: 'Red rock out on the little island in Brady Brook. If only the water would hold still.', fact: 'Red mud from the Newark Basin, Triassic and Jurassic. Dinosaurs left footprints in mud like this all over New Jersey.' },
     { id: 'basalt', area: 'bedminster', name: 'Watchung Basalt', r: 1, crush: { teeth: 15 }, how: 'The big black boulder by Brady Brook is way too heavy for Nate. Doron, though...', fact: 'Jurassic lava flows that built the Watchung Mountains just east of Bedminster.' },
     { id: 'riprap', area: 'bay', name: 'Riprap', r: 0, crush: { teeth: 5 }, how: 'A boulder by the water at the toll plaza. Hammer it.', fact: 'Hard, speckled rock, quarried far away to armor the shore. The Eastern Shore is all sand and shell, with no bedrock.' },
-    { id: 'megalodon', area: 'bay', name: 'Megalodon Tooth', r: 4, crush: null, how: 'A patch of gravel and shell on the island between the two tunnels. Too fine to pick through by hand.', fact: 'A fossil tooth from Otodus megalodon, a giant shark that lived millions of years ago. Fossil shark teeth turn up all over the Chesapeake Bay region.' },
     { id: 'chesapecten', area: 'chesapeake', name: 'Chesapecten Fossil', r: 3, crush: null, how: 'Anette, Abe and Hannah\'s neighbor, has one. Her plants look awfully thirsty.', fact: 'Chesapecten jeffersonius: a fossil scallop millions of years old, named for the Chesapeake Bay and Thomas Jefferson. It\'s the state fossil of Virginia, and back in 1687 it became the first fossil from North America ever pictured in a science book.' },
     { id: 'fairystone', area: 'chesapeake', name: 'Fairy Stone', r: 2, crush: null, how: 'Ruby, a girl on the CHKD ward, has two. She\'ll trade one for a rock from somewhere far away.', fact: 'Staurolite: brown crystals that grow twinned into little crosses. Virginia has a whole state park named for them, Fairy Stone State Park. The legend says they\'re fairy tears, turned to stone.' },
     { id: 'unakite', area: 'chesapeake', name: 'Unakite', r: 2, crush: null, how: 'Something glints in the flower bed outside CHKD, now and then.', fact: 'Pink feldspar, green epidote and bits of clear quartz, all in one rock. It\'s named for the Unaka Mountains, and it turns up in the Blue Ridge, here in Virginia. People polish it into beads.' },
@@ -14826,8 +14825,8 @@
   // ================================================================ THE BAY, HEADING SOUTH
   // Real-world order across the Chesapeake Bay Bridge-Tunnel: the toll plaza at the
   // Eastern Shore end, the first island (the old fisherman), the Chesapeake Channel
-  // Tunnel (RoFo Pop, and the Two-Liter), the bridge between the tunnels (island with
-  // the megalodon gravel), then the Thimble Shoal Channel Tunnel (Tyler), then Chesapeake.
+  // Tunnel (RoFo Pop, and the Two-Liter), the bridge between the tunnels (island 2),
+  // then the Thimble Shoal Channel Tunnel (Tyler), then Chesapeake.
 
   // ---------------------------------------------------------------- the toll plaza
   S.tollWorker = function* () {
@@ -15036,29 +15035,8 @@
 
   // ---------------------------------------------------------------- between the tunnels
   // Out of the Chesapeake Channel Tunnel onto island 3, a long stretch of trestle over
-  // open water, then island 2 and the Thimble Shoal Channel Tunnel. On island 2: a patch
-  // of gravel and old shell where a fossil megalodon tooth is waiting (needs Tyler's sifter).
-  S.megalodonSift = function* (direct) {
-    const f = flags();
-    if (!G.itemHas('sifter')) {
-      yield G.say(null, 'A patch of gravel and crushed shell, washed up between the rocks. Tiny fossil bits glint in it.');
-      yield G.say('Nate', 'There could be shark teeth in here. Real ones. It\'s way too fine to pick through by hand, though. I need a sifting screen.');
-      return;
-    }
-    if (f.megalodon) { yield G.say(null, 'Gravel, shell and a few tiny fossil shark teeth. Nothing like the big one.'); return; }
-    if (!direct) {
-      const c = yield G.ask(null, 'A patch of gravel and crushed shell. Tiny fossil bits glint in it.', ['Sift it with Tyler\'s sifter', 'Leave it']);
-      if (c) return;
-    }
-    yield G.say(null, 'Nate shakes scoop after scoop through the sifter. Shell, pebbles, a few tiny fossil teeth...');
-    G.audio.sfx('siftLong');
-    yield G.wait(30);
-    yield G.say(null, '...and then something big and heavy rattles in the screen.');
-    f.megalodon = true;
-    yield* S.rockGive('megalodon');
-    yield G.say('Nate', 'A MEGALODON tooth. Off the bottom of the Chesapeake Bay. This is the greatest day of my life.');
-    yield G.say('Nate', 'Tyler is going to lose his MIND.');
-  };
+  // open water, then island 2 and the Thimble Shoal Channel Tunnel.
+
 
   G.MAPS.cbbtMid = {
     name: 'Bay Bridge-Tunnel: Between the Tunnels',
@@ -15119,7 +15097,6 @@
       for (const [x, y, flip, line] of [[4, 50, false, 'A brown pelican, wings out, drying off on the rocks.'], [25, 7, true, 'A brown pelican. It has clearly seen some things.']]) {
         w.addProp({ img: flip ? sp.pelicanL : sp.pelican, tx: x, ty: y, solid: [x, y, 1, 1], hit: [x, y, 1, 1], talk: S.animalSpot('pelican', line) });
       }
-      w.props.push({ img: null, x: 0, y: 0, base: 0, hit: [6 * 16, 9 * 16, 9 * 16, 12 * 16], talk: S.megalodonSift });
       S.mattSetup(w);
     },
     onEnter() {
@@ -20985,7 +20962,7 @@
     lafayette: 'From a COLLEGE? In PENNSYLVANIA? Rocks go to COLLEGE?',
     easton: 'From a FAIR? Did it go on the rides?',
     bedminster: 'From your HOUSE? In New Jersey? That\'s so far!',
-    bay: 'A SHARK TOOTH. A MEGALODON shark tooth. I\'m going to scream. ...I\'m screaming on the inside.',
+    bay: 'From the BAY BRIDGE? From the middle of the OCEAN?',
     chesapeake: 'The Virginia STATE FOSSIL?! I\'ve only ever seen it in my BOOK!',
   };
   S.rubyDoor = function* () {
@@ -21076,7 +21053,7 @@
     const rock = pick[i];
     // the precious ones, he has to think about
     if (rock.r >= 3 && s.rocks[rock.id] === 1) {
-      yield G.say('Nate', rock.id === 'megalodon' ? '...It\'s my only megalodon tooth.' : rock.id === 'cannonball' ? '...It belongs in a museum.' : '...It\'s my only one.');
+      yield G.say('Nate', rock.id === 'cannonball' ? '...It belongs in a museum.' : '...It\'s my only one.');
       const c = yield G.ask('Nate', 'Give it to her anyway?', ['Give it to her', 'Keep it']);
       if (c !== 0) return;
       if (rock.id === 'cannonball') yield G.say('Nate', '...She\'d make a pretty good museum.');
@@ -22011,7 +21988,7 @@
       w.props.push({ img: sp.eggThrone, x: MID - 44, y: 98 - 92, base: 98, draw(ctx, cx, cy) { if (!w.eggmas || w.eggmas.throneLeft || f.fin_done) ctx.drawImage(this.img, this.x - cx, this.y - cy); } });
       // cattails along the banks, the sign by the road, a few bushes (Abe hides in these)
       for (const [x, y] of [[0, 4], [14, 4], [0, 17], [14, 17], [4, 18], [10, 18]]) w.addProp({ img: sp.cattails, tx: x, ty: y, dx: 1 });
-      w.addProp({ img: sp.ditchSign, tx: 2, ty: 18, h: 1, dx: 0, dy: -4, talk: look('The sign: No.1 DITCH. Still standing.'), hit: [2, 18, 3, 1] });
+      w.addProp({ img: sp.ditchSign, tx: 2, ty: 18, h: 1, dx: 22 - (sp.ditchSign.width >> 1), dy: -4, talk: look('The sign: No.1 DITCH. Still standing.'), hit: [2, 18, 3, 1] });
       w.finBushes = [[2.6 * 16, 9.5 * 16], [12.4 * 16, 9.5 * 16], [2.6 * 16, 15 * 16], [12.4 * 16, 15 * 16], [MID, 16.8 * 16]];
       for (const b of w.finBushes) {
         w.props.push({ img: sp.boxwood, x: b[0] - 8, y: b[1] - 14, base: b[1], draw(ctx, cx, cy) {
@@ -22673,7 +22650,7 @@
     { id: 'earbone', name: 'Whale Ear Bone', r: 2, coin: 15, line: 'The densest bone in a whale, so it lasts when the rest doesn\'t. It really does look like a lumpy little ear.' },
     { id: 'white', name: 'Great White Tooth', r: 3, coin: 25, line: 'Wide, flat and serrated, the same shape as the ones in the ocean right now.' },
     { id: 'falseMako', name: 'False Mako Tooth', r: 3, coin: 30, line: 'A thick, curved tooth from a huge shark that hardly left anything behind. Collectors will drive all night for one of these.' },
-    { id: 'megalodon', name: 'Ditch Megalodon', r: 4, coin: 50, line: 'The biggest shark there ever was. A big one\'s tooth is wider than Nate\'s hand. This one isn\'t big. It\'s still a Megalodon.' },
+    { id: 'megalodon', name: 'Aurora Megalodon', r: 4, coin: 50, line: 'The biggest shark there ever was. A big one\'s tooth is wider than Nate\'s hand. This one isn\'t big. It\'s still a Megalodon.' },
   ];
   G.FOSSIL_RARITY = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary'];
   G.FOSSIL_COLOR = ['#c8c0d8', '#78e070', '#78e8e8', '#ff98d0', '#f8d850'];
@@ -22685,9 +22662,10 @@
     { name: 'The Bank Cut', x: 9.8, y: 6.2, text: 'Where the water has cut into the bank, there\'s a seam full of old shell.', mix: { snaggle: 4, tiger: 4, bull: 3, mako: 3, cow: 2, earbone: 1 } },
     { name: 'The Gravel Bar', x: 2.7, y: 9.4, text: 'A gravel bar, heaped up where the ditch bends.', mix: { tiger: 3, mako: 3, porpoise: 3, earbone: 2, croc: 2, cow: 2, white: 1 } },
     { name: 'The Cattails', x: 2.7, y: 14.2, text: 'Black mud and fine gravel, down among the cattails.', mix: { rayPlate: 5, sandTiger: 3, thresher: 4, vertebra: 3, porpoise: 2, snaggle: 2, croc: 1 } },
-    { name: 'Tyler\'s Spot', x: 9.8, y: 14.2, text: 'The gravel Tyler told you about. Nobody has touched it in years.', mix: { mako: 3, white: 3, earbone: 2, croc: 2, falseMako: 2, megalodon: 1 } },
+    { name: 'Tyler\'s Spot', x: 9.8, y: 14.2, text: 'The gravel Tyler told you about. Nobody has touched it in years.', mix: { mako: 3, white: 3, earbone: 2, croc: 2, falseMako: 2 } },
     // (not at the Ditch: the pile of mine tailings in the Fossil Park in Aurora, NC. The mine digs into
-    // the old sea floor of the Pungo River and Yorktown beds, so it's the same sharks, a lot more of them)
+    // the old sea floor of the Pungo River and Yorktown beds, so it's the same sharks, a lot more of them.
+    // The megalodon, the one Legendary tooth, only turns up here)
     { name: 'The Fossil Park', aurora: true, text: 'The pile of mine tailings. Anybody can sift it, for free.', mix: { snaggle: 4, mako: 4, tiger: 3, white: 3, earbone: 3, porpoise: 2, cow: 2, vertebra: 2, falseMako: 2, megalodon: 2 }, junk: ['shell', 'pumice', 'cable'] },
   ];
   const DITCH_SPOTS = 5;
@@ -23009,9 +22987,8 @@
       });
       w.addProp({ img: sp.culvert, tx: 5, ty: 2, h: 2, dx: -4, dy: 0 });
       for (const [x, y] of [[0, 4], [14, 4], [0, 17], [14, 17], [4, 18], [10, 18]]) w.addProp({ img: sp.cattails, tx: x, ty: y, dx: 1 });
-      w.addProp({ img: sp.ditchSign, tx: 2, ty: 18, h: 1, dx: 0, dy: -4, talk: look('The sign: No.1 DITCH. Still standing.'), hit: [2, 18, 3, 1] });
+      w.addProp({ img: sp.ditchSign, tx: 2, ty: 18, h: 1, dx: 22 - (sp.ditchSign.width >> 1), dy: -4, talk: look('The sign: No.1 DITCH. Still standing.'), hit: [2, 18, 3, 1] });
       w.addProp({ img: sp.eggCartons, tx: 7, ty: 5, dy: 4, flat: true, talk: look('What\'s left of the throne: a pile of soggy egg cartons. Somebody will come for them. Probably Dad.'), hit: [7, 5, 2, 1] });
-      if (f.photoDone) w.addProp({ img: sp.turtle, tx: 11, ty: 9, dy: 3, solid: [11, 9, 1, 1], hit: [11, 9, 1, 1], talk: S.animalSpot('turtle', 'A very old snapping turtle, sitting at the edge of the water. It doesn\'t move. It looks like it has seen some things.') });
       // the gravel beds (the last one waits for Tyler)
       SIFT_SPOTS.slice(0, DITCH_SPOTS).forEach((sq, i) => {
         if (i === 4 && !f.tylerDitch) return;
@@ -24526,8 +24503,6 @@
       lines: [[null, 'Every hen in the garden stops scratching and lines up in front of Hannah.'], ['Nate', 'They\'ve never done that. They chased me across the yard.'], ['Hannah', 'What did you do?'], ['Nate', '...I hit one with a hammer. A few times.'], [null, 'Hannah looks at him. So do the hens.']] },
     { id: 'goat', name: 'The Fair Goat', where: 'Easton Fair', art: () => G.spr.goat[0], how: 'In a pen at the Easton Fair. He eats anything.', note: 'Ate the last chapter of her book. She forgave him. He doesn\'t know what he did.',
       lines: [['Hannah', 'Hello, handsome. Yes. Hello. Look at that face.'], [null, 'The goat leans in and takes a bite out of the paperback in her bag.'], ['Hannah', '...'], ['Nate', 'Was that...'], ['Hannah', 'That was the last chapter.'], ['Nate', 'Are you okay?'], ['Hannah', 'He didn\'t know. He didn\'t KNOW, Nate.'], [null, 'She scratches him behind the ears anyway. Her hand is shaking a little.']] },
-    { id: 'turtle', name: 'The Ditch Turtle', where: 'The Ditch', art: () => G.spr.turtle, how: 'Somebody has been at the Number One Ditch a lot longer than any of you.', note: 'Saw the whole thing. Has not said what he thought.',
-      lines: [[null, 'A very old snapping turtle is sitting at the edge of the water, looking at Hannah.'], ['Hannah', 'Were you here the whole time?'], [null, 'The turtle blinks. It takes about a minute.'], ['Hannah', 'He says it was a lot.']] },
   ];
   G.animalState = () => (G.state.animals = G.state.animals || {});
   G.animalsFound = () => G.ANIMALS.filter((a) => G.animalState()[a.id]).length;

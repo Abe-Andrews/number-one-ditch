@@ -5331,15 +5331,6 @@
         }
         p.rect(3, 9, 8, 3, '#c8b488'); p.hline(3, 10, 11, '#9a8458'); p.set(6, 2, '#f0e4c8'); p.set(4, 4, '#e8dcb8');
         break;
-      case 'megalodon':
-        // a big triangular fossil tooth: dark enamel, serrated edges, a brown root band
-        for (let y = 0; y < 12; y++) for (let x = 0; x < 14; x++) {
-          const half = (y - 1) * 0.62;
-          if (y >= 1 && Math.abs(x - 6.5) <= half) p.set(x, y, y >= 9 ? '#7a5638' : (x - 6.5) < -half + 1.2 ? '#8a8e96' : '#4a4e58');
-        }
-        for (let y = 2; y < 9; y += 2) { p.set(Math.round(6.5 - (y - 1) * 0.62), y, '#2a2e36'); p.set(Math.round(6.5 + (y - 1) * 0.62), y, '#2a2e36'); }
-        p.set(6, 3, '#c8ccd4'); p.set(5, 5, '#a8acb4'); p.hline(1, 12, 9, '#5a3e28');
-        break;
       case 'cavepearl':
         for (const [ox, oy, r] of [[4.5, 7.5, 3.2], [9.5, 5, 3.4], [9.5, 9.8, 2]]) for (let y = 0; y < 12; y++) for (let x = 0; x < 14; x++) {
           const d = (x - ox) ** 2 + (y - oy) ** 2;
@@ -9934,12 +9925,13 @@
     return p.canvas();
   }
   // the green road sign at the south end, like the one on the title screen
+  // (wide enough for the words, with a little green either side: they used to run off the edges)
   function ditchSign() {
-    const W = 44, H = 34, p = new Pix(W, H);
-    for (const x of [10, 33]) { p.rect(x, 12, 2, 22, '#5a3818'); p.vline(x, 12, 33, '#7a5028'); }
+    const label = 'No.1 DITCH', W = Math.max(44, G.font.width(label) + 6), H = 34, p = new Pix(W, H);
+    for (const x of [Math.round(W * 0.23), Math.round(W * 0.75)]) { p.rect(x, 12, 2, 22, '#5a3818'); p.vline(x, 12, 33, '#7a5028'); }
     p.rect(0, 0, W, 15, '#1c1424'); p.rect(1, 1, W - 2, 13, '#2e8a48'); p.hline(2, W - 3, 2, '#e8f0e8');
     const cv = p.canvas();
-    G.font.draw(cv.getContext('2d'), 'No.1 DITCH', 22 - Math.round(G.font.width('No.1 DITCH') / 2), 4, '#ffffff');
+    G.font.draw(cv.getContext('2d'), label, Math.round(W / 2) - Math.round(G.font.width(label) / 2), 4, '#ffffff');
     return cv;
   }
   function cattails() {
@@ -11117,7 +11109,7 @@
     return cv;
   }
 
-  // Hannah's friends: a fat campus squirrel, the fair's goat, and the very old turtle at the Ditch
+  // Hannah's friends: a fat campus squirrel and the fair's goat
   function squirrel() {
     const p = new Pix(14, 14), B = '#8a6a48', D = '#6a4e34', L = '#c8a880';
     for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) if (((x - 10.5) / 3.8) ** 2 + ((y - 5) / 5.5) ** 2 <= 1 && x < 7) p.set(x + 7 - 7, y, null);
@@ -11138,14 +11130,7 @@
     p.rect(11, 9, 3, 5, '#a88a68');
     return finish(p);
   }
-  function turtle() {
-    const p = new Pix(22, 12), G1 = '#4a5a34', G2 = '#3a4628', L = '#7a8a5a';
-    for (let y = 0; y < 9; y++) for (let x = 0; x < 18; x++) if (((x - 8.5) / 8.5) ** 2 + ((y - 8) / 7.5) ** 2 <= 1) p.set(x, y + 1, (x + y * 2) % 5 ? G1 : G2);
-    for (const [x, y] of [[5, 5], [9, 4], [13, 5]]) p.rect(x, y, 2, 2, L);
-    p.rect(17, 6, 4, 3, L); p.set(19, 6, '#1c1424');
-    p.rect(2, 9, 3, 2, L); p.rect(12, 9, 3, 2, L); p.rect(0, 8, 2, 1, L);
-    return finish(p);
-  }
+
   // the little door in the basement wall: a stone arch, iron straps, a slot for the eyes with a bookmark
   // hanging out of it, and lamplight underneath. The bottom rows are a step, which sits on the floor.
   function clubDoor() {
@@ -12474,7 +12459,7 @@
     S.pines = [pineTree(4), pineTree(5)];
     S.snowPines = S.pines.map(snowCap);
     S.vanWickle = vanWickle();
-    S.rockIcons = {}; for (const k of ['hematite', 'magnetite', 'calcite', 'marble', 'quartz', 'jasper', 'garnet', 'pyrite', 'slag', 'sphalerite', 'galena', 'chalcopyrite', 'specular', 'lodestone', 'cannonball', 'dolomite', 'gneiss', 'stromatolite', 'cementrock', 'serpentine', 'eastonite', 'shale', 'basalt', 'prehnite', 'riprap', 'cavepearl', 'megalodon', 'chesapecten', 'fairystone', 'nelsonite', 'unakite', 'malachite', 'kidney', 'magCrystal', 'tommy', 'willemite', 'crystalGeode', 'placerGold']) S.rockIcons[k] = rockIcon(k);
+    S.rockIcons = {}; for (const k of ['hematite', 'magnetite', 'calcite', 'marble', 'quartz', 'jasper', 'garnet', 'pyrite', 'slag', 'sphalerite', 'galena', 'chalcopyrite', 'specular', 'lodestone', 'cannonball', 'dolomite', 'gneiss', 'stromatolite', 'cementrock', 'serpentine', 'eastonite', 'shale', 'basalt', 'prehnite', 'riprap', 'cavepearl', 'chesapecten', 'fairystone', 'nelsonite', 'unakite', 'malachite', 'kidney', 'magCrystal', 'tommy', 'willemite', 'crystalGeode', 'placerGold']) S.rockIcons[k] = rockIcon(k);
     S.oreVein = [oreVein(0), oreVein(1), oreVein(2)]; S.dumpPile = dumpPile(false); S.slagPile = dumpPile(true);
     S.furnaceRuin = furnaceRuin(); S.adit = adit(); S.bat = [batFrame(true), batFrame(false)];
     S.batRed = [batFrameRed(true), batFrameRed(false)];
@@ -12615,7 +12600,7 @@
     S.gravelSpots = [0, 1, 2, 3, 4].map(gravelSpot); S.eggCartons = eggCartons(); S.numberTwoDitch = numberTwoDitch();
     S.fossils = {}; for (const id in FOSSIL_ROWS) S.fossils[id] = fossil(id);
     S.natesBassDone = natesBassDone(); S.switchPlate = switchPlate(); S.switchTape = switchTape();
-    S.squirrel = squirrel(); S.goat = [goat(0), goat(1)]; S.turtle = turtle(); S.bookmarkIcon = bookmarkIcon(); S.clubDoor = clubDoor();
+    S.squirrel = squirrel(); S.goat = [goat(0), goat(1)]; S.bookmarkIcon = bookmarkIcon(); S.clubDoor = clubDoor();
     S.gardenDeer = { left: [gardenDeer(0), gardenDeer(1)] }; S.gardenDeer.right = S.gardenDeer.left.map(mirror); S.rainBarrel = rainBarrel(); S.marigold = marigold(); S.wetBlanket = wetBlanket();
     // Aurora, NC
     S.renFront = renFront(); S.renBollard = renBollard(); S.renMonument = renMonument(); S.renSanctDoors = renSanctDoors(); S.renSanctDoorsOpen = renSanctDoorsOpen(); S.renPointDoors = renPointDoors();
