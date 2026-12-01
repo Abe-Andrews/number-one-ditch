@@ -3170,7 +3170,7 @@
       core('Ben\'s chem question', f.phDone, 'Lafayette', 'Ben is on the quad with a question about rainwater. Think before you answer.'),
       core('The Chem Final (perfect)', f.chemPerfect, 'Lafayette - Science Center', 'Get every question right without saying the sacred number.'),
       core('The EEENGLISH exam (perfect)', f.engPerfect, 'Lafayette - Pardee Hall', 'Get all seven right without saying the sacred number.'),
-      row('The lab carboy', f.bidetBig, 'Lafayette - Science Center', 'With the Portable Bidet, check the safety station by the wall. Dr. Nataro has a spare jug.'),
+      row('The lab carboy', f.bidetBig, 'Lafayette - Science Center', 'Go back to the Science Center at Lafayette with the Portable Bidet and check the safety station by the wall. Dr. Nataro has a spare jug.'),
       core('Doron\'s spare tickets', f.ticketsDone, 'Lafayette + Easton Fair', 'Offer them to everybody you can find (finish their favors first), then tell Doron how it went.'),
       core('The main event', f.dadBeaten, 'Easton Fair - the Expo Hall', 'Beat El EEENGLISH in the ring.'),
       core('The protesters', f.protestReward, 'Easton Fair', 'Hear out every protester at the fair. All of them. Nobody ever does.'),
@@ -3236,7 +3236,9 @@
     'Ben\'s chem question': (f) => f.benAsked,
     'The Chem Final (perfect)': (f) => f.chemMet,
     'The EEENGLISH exam (perfect)': (f) => f.engMet,
-    'The lab carboy': () => false,
+    // (it used to never show until it was done, so its hint was never seen: now it shows once Nate
+    // has the Portable Bidet, which is what it upgrades)
+    'The lab carboy': (f, s) => !!s.items.bidet,
     'Doron\'s spare tickets': (f) => f.ticketQuest,
     'The main event': (f) => f.doronDeal,
     'The protesters': (f) => Object.keys(f).some((k) => k.startsWith('protest_')),
