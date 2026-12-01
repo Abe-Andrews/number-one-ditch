@@ -21076,15 +21076,23 @@
   S.rubyHeart = function* () {
     const f = flags(), s = G.state;
     if (f.rubyHeart) return;
-    yield G.say('Ruby', 'Rock doctor? Can I ask you something?');
-    yield G.say('Ruby', 'Everybody in the whole hospital was asleep standing up today. The nurses said a bad egg did it.');
-    yield G.say('Nate', '...Father Eggmas.');
-    yield G.say('Ruby', 'Are you going to go get him?');
-    yield G.say('Nate', 'Yeah. We are.');
     // (no heart rock any more: the flag still marks her done, for COMPLETION)
     f.rubyHeart = true;
-    yield G.say('Ruby', 'Good. Be brave, rock doctor.');
-    yield G.say('Nate', 'You too, Ruby.');
+    if (f.fin_done) {
+      // after the story: Father Eggmas is already beaten
+      yield G.say('Ruby', 'Rock doctor? The nurses said you got the bad egg. The one who put everybody to sleep.');
+      yield G.say('Nate', 'Yeah. We did.');
+      yield G.say('Ruby', 'I KNEW it. I told everybody my rock doctor would get him.');
+      yield G.say('Nate', 'You were right, Ruby.');
+    } else {
+      yield G.say('Ruby', 'Rock doctor? Can I ask you something?');
+      yield G.say('Ruby', 'Everybody in the whole hospital was asleep standing up today. The nurses said a bad egg did it.');
+      yield G.say('Nate', '...Father Eggmas.');
+      yield G.say('Ruby', 'Are you going to go get him?');
+      yield G.say('Nate', 'Yeah. We are.');
+      yield G.say('Ruby', 'Good. Be brave, rock doctor.');
+      yield G.say('Nate', 'You too, Ruby.');
+    }
     yield G.say(null, 'On his way out, Nate signs her cast: a little rock hammer, and GET WELL SOON. -THE ROCK DOCTOR.');
   };
 
