@@ -26066,7 +26066,9 @@
   // own waves, forever, until something reaches the dahlias
   const GARDEN_NIGHTS = [
     { name: 'Night 1: Chickens', plants: ['barrel', 'snap', 'rose', 'pkg'], water: 90, waves: [[6, 'c'], [14, 'c'], [22, 'cc'], [31, 'cc'], [40, 'ccc'], [50, 'ccc'], [60, 'cccc'], [72, 'cccccccc']] },
-    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 100, waves: [[6, 'cc'], [16, 'd'], [26, 'ccd'], [36, 'dd'], [47, 'cccdd'], [59, 'ccddd'], [72, 'cccdddd'], [86, 'ccccddddd']] },
+    // (night 2 eased a little: more water to start, a bit more time between waves, and the last
+    // three waves one or two animals lighter)
+    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 120, waves: [[6, 'cc'], [16, 'd'], [27, 'ccd'], [38, 'dd'], [50, 'ccdd'], [63, 'ccddd'], [77, 'ccdddd'], [92, 'cccdddd']] },
     { name: 'Night 3: Bears', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 130, boss: true, waves: [[8, 'cc'], [20, 'cd'], [32, 'b'], [44, 'ccdd'], [58, 'bdd'], [72, 'ccbb'], [88, 'ccdddb'], [104, 'cccdddbb']] },
     { name: 'The Long Night', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 150, endless: true, waves: [] },
   ];
