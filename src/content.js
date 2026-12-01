@@ -6402,8 +6402,8 @@
     block: ['Dad sets out three blocks of briar. ← → looks them over, Z picks one.', 'The prettier the grain, the prettier the stain comes out. But pretty briar has knots, and every knot makes the bandsaw jump.'],
     chamber: ['← → puts the bit over Dad\'s pencil mark. Once it\'s in, it can\'t move.', 'HOLD Z to drill. It speeds up the longer you hold. When Dad\'s blue tape reaches the top of the bowl, press X.', 'Let go now and then to clear the chips, or it binds. Too deep goes through the bottom!'],
     airhole: ['The air hole runs from the end of the shank to the very BOTTOM of the chamber.', '↑↓ aims the drill, before it goes in. Then HOLD Z.', 'In too high and it gurgles. Under the chamber, or out the side of the shank, and the pipe\'s ruined.'],
-    buff: ['The buffing wheel. Arrows move the pipe across it. HOLD Z to press it on and bring up the shine: Tripoli first, then the white.', 'Keep it moving across the wood and the wheel spins up to DOUBLE shine. Hold one spot too long and the finish burns. (The wheel pulls the pipe down, too.)'],
-    wax: ['The buffing wheel. A sandblasted pipe gets no compound, just wax. Arrows move the pipe across the wheel. HOLD Z to press it on.', 'Keep it moving across the wood and the wheel spins up to DOUBLE shine. Hold one spot too long and the finish burns. (The wheel pulls the pipe down, too.)'],
+    buff: ['The buffing wheel. Arrows move the pipe across it. HOLD Z to press it on. The hazy, chalky parts aren\'t buffed yet; they turn bright and shiny.', 'Get most of it shiny and it\'s done. Keep it moving for DOUBLE shine. Hold one spot a long time and it gets hot.'],
+    wax: ['The buffing wheel. A sandblasted pipe gets no compound, just wax. Arrows move it across the wheel. HOLD Z to press it on. The hazy parts aren\'t waxed yet.', 'Get most of it shiny and it\'s done. Keep it moving for DOUBLE shine. Hold one spot a long time and it gets hot.'],
     lathe: ['The briar spins and the gouge rides along it by itself. Hold ↓ to cut in, ↑ to back off.', 'Cut down to the white line, a little each pass. It turns green where it\'s right; red is too deep.', 'Watch the BITE bar: in the red, it CATCHES. Too many catches and it SNAPS.'],
     sand: ['Sand off the tool marks, one grit at a time: rough paper first, then finer.', '↑↓ moves the sandpaper to a spot on the pipe. Tap ← → ← → to sand it until its scratches are gone.', 'Then move on! Keep sanding a smooth spot and it goes flat. Too many flat spots and it\'s ruined.'],
     panels: ['Eight panels, sanded flat on the wheel. One grit at a time.', '← → picks a panel. Tap ↑ ↓ ↑ ↓ to sand it until its scratches are gone.', 'Then move on! Keep going on a smooth panel and its edges go round. Too many and it\'s ruined.'],
@@ -6411,7 +6411,7 @@
     bend: ['The stem gets bent with heat. HOLD Z under the heat gun until the bar is in SOFT.', 'Hold ↓ to bend it (↑ straightens it) until it matches Dad\'s template. It only bends while it\'s soft.', 'Too hot and it bubbles. When it matches, press X to set it in cold water.'],
     stain: ['Pick the right jar with ↑↓ and Z. (Dad tells you which.)', 'Move the dauber with the arrows. HOLD Z to rub the stain on. Cover every bit before it dries.', 'Missed spots blink. Two-coat pipes: go over everything twice. On the harder pipes, too much puddles: keep moving.'],
     blend: ['Pick a jar with the arrows. Z adds a scoop. X puts the last one back.', 'A blend is four scoops. Dad tells you what goes in it.', 'With four in, he sniffs it and tells you how many are right.'],
-    pack: ['The needle goes up and down. Press Z when it\'s inside the green box.', 'Three pinches: gently, then a little firmer, then firm.'],
+    pack: ['The needle goes up and down. Press Z when it\'s inside the green box.', 'Three pinches: gently, then a little firmer, then firm.', 'All three have to be in the green. Miss one and the bowl\'s no good: dump it and pack it again.'],
     fight: ['← → walk (tap twice to dash). ↑ jump. ↓ crouch: it ducks high punches. Z punch, X kick; ↓+Z a low jab, ↓+X a sweep.', 'In the air, Z or X plus a direction: nothing = spin kick, toward him = flying knee, away = back kick, ↑ = up swipe, ↓ = a stomp that SPIKES him.', 'Hold away from him (or hold V) to block; add ↓ for low kicks. Tap V as a hit lands to PARRY. C grabs: the ARMY SUPLEX. ↓ then → then Z: TAKEDOWN. Full FIGHT meter: C is GROUND AND POUND. Win two rounds.'],
     jam: ['Notes slide down the strings. Hit each one with its arrow (← ↓ ↑ →) right as it crosses the pickup at the bottom.', 'Two notes at once? Press both arrows. A note with a long tail is a HOLD: keep the arrow down till the tail runs out, or it\'s DROPPED.', 'Hits fill the GROOVE meter, misses drain it. If it empties, Abe stops the band. Make it to the end of the song.'],
     studio: [
@@ -7441,11 +7441,13 @@
   }
 
   // ---- PACK A BOWL: three pinches, each a little firmer (Z when the needle's in the box), then
-  // light it and watch the smoke come out in the tobacco's color. Result: 0-100 (or 'quit').
+  // light it and watch the smoke come out in the tobacco's color. All three have to land in the
+  // green: one outside it and the bowl's no good (too loose goes out, too tight won't draw), so it
+  // stops right there. Result: 0-100, 'fail' (or 'quit').
   function packCmd(tob, talk) {
     const d = tob.d, ZONES = [0.25, 0.5, 0.75], width = 0.26 - d * 0.025, period = 150 - d * 15;
     return {
-      start() { Object.assign(this, { k: 0, t: 0, scores: [], fill: 0, tampT: 0, litT: 0, smoke: [], endT: 0 }); talk.nowT = 0; G.play.overlay = this; },
+      start() { Object.assign(this, { k: 0, t: 0, scores: [], fill: 0, tampT: 0, litT: 0, smoke: [], endT: 0, failed: false }); talk.nowT = 0; G.play.overlay = this; },
       needle() { return 0.5 - Math.cos((this.t / period) * Math.PI * 2) * 0.5; },
       update() {
         const inp = G.input;
@@ -7453,8 +7455,9 @@
         if (this.tampT > 0) this.tampT--;
         for (const s of this.smoke) { s.y -= 0.3; s.x += Math.sin((s.t + s.y) * 0.1) * 0.3; s.t++; }
         this.smoke = this.smoke.filter((s) => s.t < 80);
-        if (this.endT > 0) { if (--this.endT === 0) { this.result = Math.round(this.scores.reduce((a, b) => a + b, 0) / 3); return true; } return false; }
+        if (this.endT > 0) { if (--this.endT === 0) { this.result = this.failed ? 'fail' : Math.round(this.scores.reduce((a, b) => a + b, 0) / 3); return true; } return false; }
         if (quitHit()) { this.result = 'quit'; return true; }
+        if (this.failed) return false;
         if (this.k >= 3) {
           // lit: the smoke puffs up in this tobacco's color
           this.litT++;
@@ -7464,10 +7467,16 @@
         }
         if (inp.hit('a')) {
           inp.eat('a');
-          const v = this.needle(), off = Math.abs(v - ZONES[this.k]), sc = off <= width / 2 ? Math.round(100 - (off / (width / 2)) * 25) : Math.max(20, Math.round(70 - (off - width / 2) * 200));
+          const v = this.needle(), off = Math.abs(v - ZONES[this.k]), green = off <= width / 2, sc = green ? Math.round(100 - (off / (width / 2)) * 25) : 0;
           this.scores.push(sc); this.tampT = 16; this.fill = (this.k + 1) / 3;
-          G.audio.sfx(sc >= 75 ? 'select' : 'bump');
-          talk.say(sc >= 90 ? 'Perfect.' : sc >= 75 ? 'Good.' : v < ZONES[this.k] ? 'Too loose. It\'ll go out on you.' : 'Too tight! You\'ll never get a draw through that.');
+          // (outside the green: that bowl's no good)
+          if (!green) {
+            this.failed = true; this.endT = 80; G.audio.sfx('no');
+            talk.say(v < ZONES[this.k] ? 'Too loose. That\'ll just go out on you. Dump it.' : 'Too tight! Nothing\'s getting through that. Dump it.');
+            return false;
+          }
+          G.audio.sfx('select');
+          talk.say(sc >= 90 ? 'Perfect.' : 'Good.');
           this.k++;
           if (this.k >= 3) { G.audio.sfx('fuse'); talk.say('Now light it. A charring light first, then the real one.'); }
         }
@@ -7504,7 +7513,7 @@
           FT().draw(ctx, ['Gently', 'Firmer', 'Firm'][i], mx + 20, zy + Math.round(zh / 2) - 4, i === this.k ? '#f8f8f0' : '#9890a8', { shadow: '#000' });
         });
         if (this.k < 3) { const ny = my + mh - Math.round(this.needle() * mh); ctx.fillStyle = '#f8d850'; ctx.fillRect(mx - 3, ny - 1, 22, 2); }
-        FT().draw(ctx, this.k < 3 ? 'Z: tamp' : 'Lit!', mx, my + mh + 3, '#9890a8', { shadow: '#000' });
+        FT().draw(ctx, this.failed ? 'Missed!' : this.k < 3 ? 'Z: tamp' : 'Lit!', mx, my + mh + 3, this.failed ? '#f86858' : '#9890a8', { shadow: '#000' });
         talk.draw(ctx);
       },
     };
@@ -7778,17 +7787,18 @@
   }
 
   // ---- THE BUFF: the stained pipe against the buffing wheel. The arrows move the pipe across the
-  // wheel and holding Z presses it on: everything under the wheel comes up shiny. Tripoli first,
-  // then the white (a sandblasted pipe gets no compound, just wax). The wheel pulls the pipe down
-  // while it's pressed on, and a spot held there too long heats up and the finish burns (dark and
-  // dull for good). Keep it moving across the wood and the wheel gets going: SPIN builds up to x2
-  // shine (stopping, or going off the wood, loses it). Each spot that comes up pings and sparkles.
-  // It stops on its own once it all shines (or X). Result: { score, burnt } (or 'quit').
+  // wheel and holding Z presses it on: the chalky haze under the wheel comes up bright and shiny.
+  // One pass: POLISH (a sandblasted pipe just gets WAX). The wheel pulls the pipe down while it's
+  // pressed on, and a spot held there a long time heats up and the finish burns (dark and dull for
+  // good). Keep it moving across the wood and the wheel gets going: SPIN builds up to x2 shine
+  // (stopping, or going off the wood, loses it). Each spot that comes up pings and sparkles.
+  // It stops on its own once about three quarters of it shines (or X). Result: { score, burnt } (or 'quit').
+  // (PASSES/NEED still handle more than one pass, if it ever wants Tripoli and white again.)
   function buffCmd(pipe, talk, stain) {
-    const c = woodCells(pipe), blasted = WORK[pipe.id].finish === 'blast', PASSES = blasted ? ['WAX'] : ['TRIPOLI', 'WHITE'], N = PASSES.length;
-    const WHEEL = { TRIPOLI: '#b87840', WHITE: '#f4f0e8', WAX: '#f0e0a0' };
+    const c = woodCells(pipe), blasted = WORK[pipe.id].finish === 'blast', PASSES = blasted ? ['WAX'] : ['POLISH'], N = PASSES.length;
+    const WHEEL = { POLISH: '#f4f0e8', WAX: '#f0e0a0' };
     const shine = new Float32Array(c.cols * c.rows), heat = new Float32Array(c.cols * c.rows), burnt = new Uint8Array(c.cols * c.rows);
-    const R = 11, RATE = 0.13 - pipe.d * 0.01, HEAT = 0.022 + pipe.d * 0.003, COOL = 0.012, NEED = [0.88, 0.9];
+    const R = 11, RATE = 0.13 - pipe.d * 0.01, HEAT = 0.004 + pipe.d * 0.0008, COOL = 0.012, NEED = [0.75, 0.75];
     const col = pipeColors(pipe, stain), fin = G.art.pipeArt(pipe.id, 2, col);
     const gloss = G.art.pipeArt(pipe.id, 2, { wood: G.art.shade(col.wood, 0.2), shankWood: G.art.shade(col.shankWood, 0.2) });
     const g = G.art.PIPE_GEO[pipe.id];
@@ -7797,7 +7807,7 @@
       // the share of the wood (not burnt) that's done this pass
       done(level) { let k = 0; for (let i = 0; i < shine.length; i++) if (c.wood[i] && !burnt[i] && shine[i] >= level) k++; return k / c.count; },
       burntShare() { let k = 0; for (let i = 0; i < burnt.length; i++) k += burnt[i]; return k / c.count; },
-      // (it finishes at 90%, and that counts as all of it)
+      // (it finishes at 75%: nobody buffs every inch, and that counts as all of it)
       score() { return Math.max(0, Math.min(100, Math.round(Math.min(1, this.done(N) / NEED[1]) * 100 - this.burntShare() * 100))); },
       spin() { return 1 + Math.min(1, this.streak / 45); },
       finish(line) { this.endT = 40; G.audio.sfx('secret'); talk.say(line); },
@@ -7861,9 +7871,13 @@
           const i = cy * c.cols + cx, x = PIPE_X + cx * CS, y = PIPE_Y + cy * CS;
           if (!c.wood[i]) continue;
           if (burnt[i]) { ctx.fillStyle = 'rgba(34,14,6,0.65)'; ctx.fillRect(x, y, CS, CS); continue; }
+          // not buffed yet: a thick, chalky haze with speckles (so it's easy to see what's left);
+          // part way: the haze thins; done: bright and glossy, with a twinkle now and then
           const s = Math.min(1, shine[i] / N);
-          if (s < 1) { ctx.fillStyle = 'rgba(150,140,128,' + (0.42 * (1 - s)).toFixed(3) + ')'; ctx.fillRect(x, y, CS, CS); }
-          if (shine[i] >= N) { ctx.globalAlpha = 0.5; ctx.drawImage(gloss, cx * CS, cy * CS, CS, CS, x, y, CS, CS); ctx.globalAlpha = 1; if (G.hash(cx, cy, this.t >> 3) < 0.03) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 1, y + 1, 1, 1); } }
+          if (s < 1) {
+            ctx.fillStyle = 'rgba(196,188,176,' + (0.7 * (1 - s)).toFixed(3) + ')'; ctx.fillRect(x, y, CS, CS);
+            if (s < 0.5) { ctx.fillStyle = 'rgba(236,230,220,0.8)'; ctx.fillRect(x + ((cx + cy) & 1) * 2, y + 1, 1, 1); ctx.fillRect(x + 3 - ((cx + cy) & 1) * 2, y + 3, 1, 1); }
+          } else { ctx.globalAlpha = 0.7; ctx.drawImage(gloss, cx * CS, cy * CS, CS, CS, x, y, CS, CS); ctx.globalAlpha = 1; if (G.hash(cx, cy, this.t >> 3) < 0.05) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 1, y + 1, 1, 1); } }
           if (heat[i] > 0.45) { ctx.fillStyle = 'rgba(248,104,56,' + Math.min(0.5, (heat[i] - 0.45) * 0.9).toFixed(3) + ')'; ctx.fillRect(x, y, CS, CS); }
         }
         // glints where spots just came up shiny
@@ -8034,8 +8048,14 @@
     yield G.say('Dad', tries === 1 ? 'First try! You\'ve got the nose.' : tries <= 3 ? 'There it is.' : 'Got there in the end.');
     yield G.say('Dad', 'Now pack a bowl.');
     yield howToCmd('PACK A BOWL', HOW_TO.pack);
-    const pack = yield packCmd(tob, talk);
-    if (pack === 'quit') { yield G.say('Dad', 'Another time, then.'); return; }
+    let pack;
+    for (;;) {
+      pack = yield packCmd(tob, talk);
+      if (pack === 'quit') { yield G.say('Dad', 'Another time, then.'); return; }
+      if (pack !== 'fail') break;
+      // (one pinch outside the green: dump it out and pack it again)
+      if ((yield G.ask('Dad', 'Dump it out and pack it again?', ['Try again', 'Not now'])) !== 0) { yield G.say('Dad', 'Another time, then.'); return; }
+    }
     yield G.say('Dad', tob.taste);
     const blend = tries <= 1 ? 100 : tries === 2 ? 85 : tries === 3 ? 72 : 60;
     const stars = starsFor((blend + pack) / 2), made = tinsMade(), prev = made[tob.id];
