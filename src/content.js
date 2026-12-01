@@ -22944,7 +22944,10 @@
         yield G.say(null, 'A {y}perfect{/} ' + k.name + '! The Tooth Book gets this one now.');
       }
     }
-    if (coins) { G.play.addTeeth(coins); yield G.say(null, 'That scoop is worth {y}' + G.sayable(coins) + ' shark teeth{/}.'); }
+    // (sifting pays half what the finds are worth: it was paying out too fast. Rounded up, so a
+    // scoop with anything in it is still worth at least one)
+    coins = Math.ceil(coins / 2);
+    if (coins) { G.play.addTeeth(coins); yield G.say(null, 'That scoop is worth {y}' + G.sayable(coins) + (coins === 1 ? ' shark tooth{/}.' : ' shark teeth{/}.')); }
     else if (!r.junk.length) yield G.say(null, 'Nothing in that scoop but pebbles.');
     for (const id of r.junk) yield G.say(null, JUNK_FINDS[id]);
     if (G.fossilsFound() >= G.FOSSILS.length && !f.toothBookDone) {
@@ -23227,8 +23230,9 @@
       w.addProp({ img: sp.auroraMuseum, tx: 3, ty: 1, h: 4 });
       w.blockTiles(3, 1, 9, 4); w.block[4 * w.w + 7] = 0;
       w.addWarp(7, 4, 1, 1, 'auroraMuseum', 11, 15, 'up');
-      w.addProp({ img: sp.lamppost, tx: 1, ty: 5, dx: 2, solid: [1, 5, 1, 1] });
-      w.addProp({ img: sp.lamppost, tx: 13, ty: 5, dx: 2, solid: [13, 5, 1, 1] });
+      // (plain streetlights: the Lafayette banner is a campus thing)
+      w.addProp({ img: sp.lamppostPlain, tx: 1, ty: 5, dx: 2, solid: [1, 5, 1, 1] });
+      w.addProp({ img: sp.lamppostPlain, tx: 13, ty: 5, dx: 2, solid: [13, 5, 1, 1] });
       w.add(new G.Sign(12, 4, ['AURORA FOSSIL MUSEUM', 'Admission: free. Donations welcome. Open most days, but call ahead in the winter.']));
       w.add(new G.Sign(3, 9, ['FOSSIL PARK', 'Free! Dig, sift, and take home what you find. Open dawn to dusk.', 'Please fill in your holes.']));
       // the Fossil Park: the pile, the reference board, screens to borrow, a bench
@@ -23423,10 +23427,10 @@
   // after a scoop at the pile: the first false mako, with Tyler watching (true if it ended the session)
   S.auroraAfterSift = function* (r) {
     const f = flags(), w = G.play.world, t = w.tyler;
-    // Dale's lucky tooth turns up within a few scoops of looking for it
+    // Dale's lucky tooth turns up on the third scoop after he asks (always the third: no luck involved)
     if (f.daleQuest && !f.daleTooth) {
       f.daleScoops = (f.daleScoops || 0) + 1;
-      if (f.daleScoops >= 3 || Math.random() < 0.34) {
+      if (f.daleScoops >= 3) {
         f.daleTooth = true;
         yield G.say(null, 'Something heavy is still in the screen: a big megalodon tooth with a hole drilled through it, on an old string.');
         G.audio.sfx('fanfare');
@@ -23466,13 +23470,14 @@
   // ---- inside the museum
   // Laid out like the real one (from what's written about it): through the door, a long skinny lobby
   // with the front desk, the gift shop, the glass case of megalodon teeth and the meteorites; up a
-  // narrow hallway, under the life-size megalodon jaw; and at the top, the shark tooth room (the
+  // narrow hallway; and at the top, the shark tooth room (the
   // teeth from the mine, the false mako set, a cow shark's jaw) and the whale room (a whale, a fossil
   // walrus tusk, the layers the mine digs through). The walls are painted with prehistoric seas.
   // THE EXHIBIT HUNT: the Volunteer hands Nate a stamp card. Reading every exhibit's plaque stamps it;
   // all of them, and the Volunteer gives him the museum's fine screen: sifting needs a lot less
   // shaking. Flags: museumCard, museumStamp_<id>, museumDone (fineScreen).
-  const MUSEUM_STAMPS = ['megCase', 'meteorite', 'jaw', 'toothWall', 'falseMako', 'cowShark', 'whale', 'walrus', 'layers'];
+  // (the giant megalodon jaw in the hallway was taken out: it blocked the whole hall)
+  const MUSEUM_STAMPS = ['megCase', 'meteorite', 'toothWall', 'falseMako', 'cowShark', 'whale', 'walrus', 'layers'];
   G.museumStamps = () => MUSEUM_STAMPS.filter((id) => flags()['museumStamp_' + id]).length;
   G.MUSEUM_STAMPS = MUSEUM_STAMPS.length;
   // an exhibit: its plaque (narration), Nate's take, and a stamp on the card if he has one
@@ -23523,8 +23528,6 @@
       F.stand(sp.megToothCase, 14, 15, 3, exhibit('megCase', 'MEGALODON. The biggest shark that ever lived. Its teeth grew up to about seven inches long, and it lost them all its life, thousands of them.', 'A glass case of them, dozens, nearly all from the mine. A few have price tags.', ['Nate', 'I did the math on the price tags. Then I stopped doing the math.']));
       F.stand(sp.meteorite, 18, 15, 1, exhibit('meteorite', 'METEORITES. Rocks from space. Most of them are pieces of asteroids, and the iron ones are heavy for their size and stick to a magnet.', ['Nate', 'Not a fossil. Not even from Earth. It\'s still the best thing in the lobby.']));
       F.stand(sp.mineralCases.fossil, 8, 13, 2, look('Fossils from very far away: trilobites, an ammonite, a piece of petrified wood.', ['Nate', 'Trilobites are way too old to be from around here. They\'re still GREAT.']));
-      // ---- the narrow hallway, and the jaw you walk under
-      w.addProp({ img: sp.megJaw, tx: 10, ty: 10, h: 1, base: 11 * 16 - 2, flat: false, hit: [10, 9, 4, 2], talk: exhibit('jaw', 'A LIFE-SIZE MEGALODON JAW, built to scale around real fossil teeth.', ['Nate', 'I can stand up inside it. I am standing up inside it.']) });
       // ---- the shark tooth room (top left)
       F.hang(sp.seaMural, 1, 2, 4, look('A painted sea: a whale, and something much bigger chasing it.'), 4);
       F.hang(sp.falseMakoBoard, 5, 2, 3, exhibit('falseMako', 'THE FALSE MAKO (Parotodus benedeni). 114 teeth, all from one shark, laid out the way they sat in its mouth. A replica: the real teeth almost never turn up.', ['Nate', 'Tyler has been looking for one of these for eleven years.']), 4);
@@ -23555,15 +23558,15 @@
       yield G.say(V, 'Welcome to the Aurora Fossil Museum! Admission\'s free, and so is the pile across the street.');
       yield G.say(V, 'First time? Here: a stamp card. Read the plaque on every big exhibit and it gets a stamp.');
       G.audio.sfx('select');
-      yield G.say(null, 'Nate gets a {y}stamp card{/}. ' + G.sayable(MUSEUM_STAMPS.length) + ' exhibits: the lobby, the hallway, and the two rooms at the top.');
+      yield G.say(null, 'Nate gets a {y}stamp card{/}. ' + G.sayable(MUSEUM_STAMPS.length) + ' exhibits: the lobby, and the two rooms at the top.');
       yield G.say(V, 'Fill it up and come see me. I\'ve got something for serious diggers.');
       return;
     }
     if (f.museumDone) {
-      yield* auroraCycle(V, ['Almost everything in here came out of the phosphate mine outside town. This whole county used to be under the ocean.', 'That jaw is life-size. Folks always ask. Yes, really.', 'If you find something at the pile you can\'t name, bring it in. We love that.'])();
+      yield* auroraCycle(V, ['Almost everything in here came out of the phosphate mine outside town. This whole county used to be under the ocean.', 'Those megalodon teeth in the case are real. Folks always ask. Yes, really.', 'If you find something at the pile you can\'t name, bring it in. We love that.'])();
       return;
     }
-    if (n < MUSEUM_STAMPS.length) { yield G.say(V, G.sayable(n) + ' out of ' + G.sayable(MUSEUM_STAMPS.length) + ' stamps! Keep looking. Up the hallway, under the jaw, and into the rooms at the top.'); return; }
+    if (n < MUSEUM_STAMPS.length) { yield G.say(V, G.sayable(n) + ' out of ' + G.sayable(MUSEUM_STAMPS.length) + ' stamps! Keep looking. Up the hallway and into the rooms at the top.'); return; }
     f.museumDone = true; f.fineScreen = true;
     yield G.say(V, 'Every stamp! You read EVERY plaque. Nobody reads every plaque.');
     yield G.say('Nate', 'I read them twice.');
@@ -25324,8 +25327,9 @@
       // the sign by the road, lampposts
       w.addProp({ img: sp.renMonument, tx: 10, ty: 16, h: 1, dx: Math.round((96 - sp.renMonument.width) / 2), dy: 1, solid: [10, 16, 6, 1], hit: [10, 16, 6, 1],
         talk: look('RENAISSANCE CHURCH. Sundays at 9 and 11. Kids\' church at both. Everyone welcome.') });
-      w.addProp({ img: sp.lamppost, tx: 1, ty: 8, dx: 2, solid: [1, 8, 1, 1] });
-      w.addProp({ img: sp.lamppost, tx: 24, ty: 8, dx: 2, solid: [24, 8, 1, 1] });
+      // (plain streetlights: the Lafayette banner is a campus thing)
+      w.addProp({ img: sp.lamppostPlain, tx: 1, ty: 8, dx: 2, solid: [1, 8, 1, 1] });
+      w.addProp({ img: sp.lamppostPlain, tx: 24, ty: 8, dx: 2, solid: [24, 8, 1, 1] });
       // Sunday morning: the lot's filling up (a white truck and a dark one by the doors, like always)
       for (const [c, x, y] of [[2, 8, 9], [5, 16, 9], [0, 2, 9], [1, 20, 9], [3, 4, 13], [4, 18, 13], [5, 22, 13]]) w.addProp({ img: sp.cars[c], tx: x, ty: y, h: 2, dx: 4, solid: [x, y, 2, 2] });
       // Dad's pickup, which Nate drove here (and drives home in)

@@ -5286,10 +5286,11 @@
     return finish(p);
   }
   // A black campus lamppost with a maroon Lafayette banner.
-  function lamppost() {
+  // (plain: no Lafayette banner, for streets that aren't on campus)
+  function lamppost(plain) {
     const p = new Pix(12, 40);
     p.rect(5, 6, 2, 34, '#1c1c22'); p.rect(3, 0, 6, 6, '#2a2a30'); p.rect(4, 1, 4, 4, '#f8e8a0'); p.rect(3, 38, 6, 2, '#1c1c22');
-    p.rect(7, 10, 5, 12, '#8a1c2c'); p.hline(7, 11, 10, '#a83040'); p.vline(9, 13, 18, '#f4f0e8'); p.hline(9, 10, 18, '#f4f0e8');
+    if (!plain) { p.rect(7, 10, 5, 12, '#8a1c2c'); p.hline(7, 11, 10, '#a83040'); p.vline(9, 13, 18, '#f4f0e8'); p.hline(9, 10, 18, '#f4f0e8'); }
     return finish(p);
   }
 
@@ -11319,8 +11320,8 @@
 
   // ================================================================ AURORA, NC (after the finale)
   // The Aurora Fossil Museum (from the user's family trip; looked up online): a squat, plain building on
-  // Main Street with a long skinny entrance, a glass case of megalodon teeth just inside, a life-size
-  // megalodon jaw in the hall, a 114-tooth false mako set, and prehistoric seas painted on the walls.
+  // Main Street with a long skinny entrance, a glass case of megalodon teeth just inside,
+  // a 114-tooth false mako set, and prehistoric seas painted on the walls.
   // Across the street, the Fossil Park: a muddy pile of mine tailings that anyone can sift for free.
   // And four miles out of town, a pin on the map: the World's Largest August Ham.
   function auroraMuseum() {
@@ -12159,23 +12160,7 @@
     p.outline();
     return p.canvas();
   }
-  // the life-size megalodon jaw in the hall: you could walk through it
-  function megJaw() {
-    const W = 64, H = 54, p = new Pix(W, H), cx = 31.5;
-    for (let y = 0; y < H - 6; y++) for (let x = 0; x < W; x++) {
-      const e = ((x - cx) / 31) ** 2 + ((y - 24) / 22) ** 2, inner = ((x - cx) / 24) ** 2 + ((y - 24) / 14) ** 2;
-      if (e <= 1 && inner > 1) p.set(x, y, e > 0.8 ? '#8a7a64' : y < 24 ? '#b8a88a' : '#a8987a');
-    }
-    // rows of big triangular teeth pointing in, gray-black like the fossils (bigger toward the front)
-    for (let a = 0; a < 22; a++) {
-      const t = (a / 22) * Math.PI * 2, x = Math.round(cx + Math.cos(t) * 24), y = Math.round(24 + Math.sin(t) * 15), dx = -Math.cos(t), dy = -Math.sin(t) * 1.4;
-      const L = 5 + Math.round(Math.abs(Math.sin(t)) * 3), d = Math.hypot(dx, dy);
-      for (let k = 0; k < L; k++) for (let s = -3 + Math.floor(k * 3 / L); s <= 3 - Math.floor(k * 3 / L); s++) p.set(Math.round(x + (dx / d) * k - (dy / d) * s), Math.round(y + (dy / d) * k + (dx / d) * s), k < 2 ? '#c8b890' : (a % 3 ? '#4a4a52' : '#3a3a40'));
-    }
-    p.rect(26, H - 6, 12, 6, '#5a3a24'); p.hline(20, 43, H - 1, '#3a2418');
-    p.outline();
-    return p.canvas();
-  }
+
   // the false mako set: 114 teeth from one rare shark, laid out in rows on a board
   function falseMakoBoard() {
     const W = 48, H = 26, p = new Pix(W, H);
@@ -12493,7 +12478,7 @@
     S.ornaments = [ornament('#d83030'), ornament('#2e9a4a'), ornament('#d8b040')]; S.candyCane = candyCane(); S.giftBomb = giftBomb();
     S.mineralCases = {}; for (const k of ['quartz', 'garnet', 'fluor', 'fossil', 'pyrite']) S.mineralCases[k] = mineralCase(k);
     S.rockWall = rockWallSection(); S.stainedGlass = stainedGlass(); S.jawCrusher = jawCrusher(); S.rockSaw = rockSaw();
-    S.microscopeBench = microscopeBench(); S.conglomerate = conglomerate(); S.meteorite = meteoritePedestal(); S.lamppost = lamppost();
+    S.microscopeBench = microscopeBench(); S.conglomerate = conglomerate(); S.meteorite = meteoritePedestal(); S.lamppost = lamppost(); S.lamppostPlain = lamppost(true);
     S.boulders = {}; for (const k of ['gneiss', 'limestone', 'conglomerate', 'sandstone']) S.boulders[k] = gardenRock(k);
     S.mic = micSprite(); S.snowflake = snowflake(); S.icicle = icicle(); S.snowman = snowman();
     S.chickens = {};
@@ -12622,7 +12607,7 @@
     S.shoolby.left = {}; for (const k in S.shoolby.right) S.shoolby.left[k] = mirror(S.shoolby.right[k]);
     S.fishBone = fishBone(); S.waterDrop = waterDrop(); S.spitGlob = spitGlob(); S.loogie = loogie(); S.pamphletIcon = pamphletIcon(); S.partyBall = [0, 1, 2].map(partyBall); S.fakeRock = fakeRock(); S.kelp = [0, 1, 2].map(kelp); S.poolRocks = [0, 1, 2].map(poolRock);
     S.hamStand = hamStand(); S.cloveShot = cloveShot(); S.hamSlice = hamSlice();
-    S.megToothCase = megToothCase(3); S.megJaw = megJaw(); S.falseMakoBoard = falseMakoBoard(); S.seaMural = seaMural(4); S.seaMural2 = seaMural(2); S.whaleVertebra = whaleVertebra();
+    S.megToothCase = megToothCase(3); S.falseMakoBoard = falseMakoBoard(); S.seaMural = seaMural(4); S.seaMural2 = seaMural(2); S.whaleVertebra = whaleVertebra();
     S.toothWall = toothWall(4); S.cowSharkCase = cowSharkCase(); S.whaleBones = whaleBones(); S.walrusCase = walrusCase(); S.layersPoster = layersPoster(); S.festivalPoster = festivalPoster(); S.giftShelf = giftShelf(); S.frontDesk = frontDesk(3);
   };
 })();
