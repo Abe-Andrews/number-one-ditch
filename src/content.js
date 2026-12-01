@@ -6164,7 +6164,7 @@
       intro: 'My very first sandblast. A Dublin: it gets wider toward the top.',
       stainHint: 'The dye is Cordovan. It\'s leather dye, really. On this one, darker is better.',
       facts: ['A Dublin is shaped like a cone. Narrow at the heel, wide at the rim.', 'The dye is Cordovan. Leather dye. On this one, darker is better.', 'Dark brown looks classy. It gives a pipe an old look.', 'I broke one on the lathe once. The tool caught the wood and SNAP. Disappointing.'],
-      made: 'Classy. Old-looking. Like your father.',
+      made: 'Classy. Like your father.',
     },
     {
       id: 'prince', num: 'P15', name: 'Long-Stem Prince', kind: 'A prince: low bowl, long stem', d: 3, stain: 'light', coats: 2,
@@ -6402,8 +6402,8 @@
     block: ['Dad sets out three blocks of briar. ← → looks them over, Z picks one.', 'The prettier the grain, the prettier the stain comes out. But pretty briar has knots, and every knot makes the bandsaw jump.'],
     chamber: ['← → puts the bit over Dad\'s pencil mark. Once it\'s in, it can\'t move.', 'HOLD Z to drill. It speeds up the longer you hold. When Dad\'s blue tape reaches the top of the bowl, press X.', 'Let go now and then to clear the chips, or it binds. Too deep goes through the bottom!'],
     airhole: ['The air hole runs from the end of the shank to the very BOTTOM of the chamber.', '↑↓ aims the drill, before it goes in. Then HOLD Z.', 'In too high and it gurgles. Under the chamber, or out the side of the shank, and the pipe\'s ruined.'],
-    buff: ['The buffing wheel. Arrows move the pipe across it. HOLD Z to press it on. The hazy, chalky parts aren\'t buffed yet; they turn bright and shiny.', 'Get most of it shiny and it\'s done. Keep it moving for DOUBLE shine. Hold one spot a long time and it gets hot.'],
-    wax: ['The buffing wheel. A sandblasted pipe gets no compound, just wax. Arrows move it across the wheel. HOLD Z to press it on. The hazy parts aren\'t waxed yet.', 'Get most of it shiny and it\'s done. Keep it moving for DOUBLE shine. Hold one spot a long time and it gets hot.'],
+    buff: ['The buffing wheel. Arrows move the pipe across it. HOLD Z to press it on. The hazy, chalky parts aren\'t buffed yet; they turn bright and shiny.', 'Polish ALL of it. Near the end, the spots you missed blink yellow. Keep it moving for DOUBLE shine.'],
+    wax: ['The buffing wheel. A sandblasted pipe gets no compound, just wax. Arrows move it across the wheel. HOLD Z to press it on. The hazy parts aren\'t waxed yet.', 'Polish ALL of it. Near the end, the spots you missed blink yellow. Keep it moving for DOUBLE shine.'],
     lathe: ['The briar spins and the gouge rides along it by itself. Hold ↓ to cut in, ↑ to back off.', 'Cut down to the white line, a little each pass. It turns green where it\'s right; red is too deep.', 'Watch the BITE bar: in the red, it CATCHES. Too many catches and it SNAPS.'],
     sand: ['Sand off the tool marks, one grit at a time: rough paper first, then finer.', '↑↓ moves the sandpaper to a spot on the pipe. Tap ← → ← → to sand it until its scratches are gone.', 'Then move on! Keep sanding a smooth spot and it goes flat. Too many flat spots and it\'s ruined.'],
     panels: ['Eight panels, sanded flat on the wheel. One grit at a time.', '← → picks a panel. Tap ↑ ↓ ↑ ↓ to sand it until its scratches are gone.', 'Then move on! Keep going on a smooth panel and its edges go round. Too many and it\'s ruined.'],
@@ -7792,13 +7792,15 @@
   // pressed on, and a spot held there a long time heats up and the finish burns (dark and dull for
   // good). Keep it moving across the wood and the wheel gets going: SPIN builds up to x2 shine
   // (stopping, or going off the wood, loses it). Each spot that comes up pings and sparkles.
-  // It stops on its own once about three quarters of it shines (or X). Result: { score, burnt } (or 'quit').
+  // It stops on its own once ALL of it shines (burnt spots don't count against finishing); once it's
+  // nearly there, the spots still left blink yellow so they're easy to find (or X to stop early).
+  // Result: { score, burnt } (or 'quit').
   // (PASSES/NEED still handle more than one pass, if it ever wants Tripoli and white again.)
   function buffCmd(pipe, talk, stain) {
     const c = woodCells(pipe), blasted = WORK[pipe.id].finish === 'blast', PASSES = blasted ? ['WAX'] : ['POLISH'], N = PASSES.length;
     const WHEEL = { POLISH: '#f4f0e8', WAX: '#f0e0a0' };
     const shine = new Float32Array(c.cols * c.rows), heat = new Float32Array(c.cols * c.rows), burnt = new Uint8Array(c.cols * c.rows);
-    const R = 11, RATE = 0.13 - pipe.d * 0.01, HEAT = 0.004 + pipe.d * 0.0008, COOL = 0.012, NEED = [0.75, 0.75];
+    const R = 11, RATE = 0.13 - pipe.d * 0.01, HEAT = 0.004 + pipe.d * 0.0008, COOL = 0.012;
     const col = pipeColors(pipe, stain), fin = G.art.pipeArt(pipe.id, 2, col);
     const gloss = G.art.pipeArt(pipe.id, 2, { wood: G.art.shade(col.wood, 0.2), shankWood: G.art.shade(col.shankWood, 0.2) });
     const g = G.art.PIPE_GEO[pipe.id];
@@ -7807,8 +7809,10 @@
       // the share of the wood (not burnt) that's done this pass
       done(level) { let k = 0; for (let i = 0; i < shine.length; i++) if (c.wood[i] && !burnt[i] && shine[i] >= level) k++; return k / c.count; },
       burntShare() { let k = 0; for (let i = 0; i < burnt.length; i++) k += burnt[i]; return k / c.count; },
-      // (it finishes at 75%: nobody buffs every inch, and that counts as all of it)
-      score() { return Math.max(0, Math.min(100, Math.round(Math.min(1, this.done(N) / NEED[1]) * 100 - this.burntShare() * 100))); },
+      score() { return Math.max(0, Math.min(100, Math.round(this.done(N) * 100 - this.burntShare() * 100))); },
+      // how much of what CAN still shine (everything but the burnt spots) shines this pass, and how many spots are left
+      progress(level) { const b = this.burntShare(); return b >= 1 ? 1 : this.done(level) / (1 - b); },
+      left(level) { let k = 0; for (let i = 0; i < shine.length; i++) if (c.wood[i] && !burnt[i] && shine[i] < level) k++; return k; },
       spin() { return 1 + Math.min(1, this.streak / 45); },
       finish(line) { this.endT = 40; G.audio.sfx('secret'); talk.say(line); },
       update() {
@@ -7856,9 +7860,9 @@
           if (this.t % 10 === 0) G.audio.sfx('spray');
         } else this.streak = Math.max(0, this.streak - 3);
         if (this.pressed && this.t % 10 === 0) {
-          const d = this.done(this.k + 1);
-          if (this.k + 1 < N && d >= NEED[0]) { this.k++; G.audio.sfx('select'); talk.say('Good. Now the white. Same thing, all over.'); }
-          else if (this.k + 1 === N && d >= NEED[1]) { this.finish(this.burntShare() > 0.04 ? 'All shiny. Except the burnt bits.' : 'Look at that shine. That\'s it, you can stop.'); return false; }
+          const d = this.progress(this.k + 1), left = this.left(this.k + 1);
+          if (this.k + 1 < N && left === 0) { this.k++; G.audio.sfx('select'); talk.say('Good. Now the white. Same thing, all over.'); }
+          else if (this.k + 1 === N && left === 0) { this.finish(this.burntShare() > 0.04 ? 'All shiny. Except the burnt bits.' : 'Look at that shine. That\'s it, you can stop.'); return false; }
         }
         if (inp.hit('b') && this.pressed) { inp.eat('b'); this.endT = 40; G.audio.sfx('select'); }
         return false;
@@ -7867,6 +7871,8 @@
         benchBack(ctx, blasted ? 'THE WAX' : 'THE BUFF', pipe.name);
         // the pipe: dull and hazy until it's buffed; burnt spots go dark
         ctx.drawImage(fin, PIPE_X, PIPE_Y);
+        // (nearly there: the spots still left blink yellow)
+        const hunt = this.pressed && this.progress(this.k + 1) >= 0.85 && (this.t >> 3) % 2 === 0;
         for (let cy = 0; cy < c.rows; cy++) for (let cx = 0; cx < c.cols; cx++) {
           const i = cy * c.cols + cx, x = PIPE_X + cx * CS, y = PIPE_Y + cy * CS;
           if (!c.wood[i]) continue;
@@ -7877,6 +7883,7 @@
           if (s < 1) {
             ctx.fillStyle = 'rgba(196,188,176,' + (0.7 * (1 - s)).toFixed(3) + ')'; ctx.fillRect(x, y, CS, CS);
             if (s < 0.5) { ctx.fillStyle = 'rgba(236,230,220,0.8)'; ctx.fillRect(x + ((cx + cy) & 1) * 2, y + 1, 1, 1); ctx.fillRect(x + 3 - ((cx + cy) & 1) * 2, y + 3, 1, 1); }
+            if (hunt) { ctx.fillStyle = 'rgba(248,216,80,0.75)'; ctx.fillRect(x, y, CS, CS); }
           } else { ctx.globalAlpha = 0.7; ctx.drawImage(gloss, cx * CS, cy * CS, CS, CS, x, y, CS, CS); ctx.globalAlpha = 1; if (G.hash(cx, cy, this.t >> 3) < 0.05) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 1, y + 1, 1, 1); } }
           if (heat[i] > 0.45) { ctx.fillStyle = 'rgba(248,104,56,' + Math.min(0.5, (heat[i] - 0.45) * 0.9).toFixed(3) + ')'; ctx.fillRect(x, y, CS, CS); }
         }
@@ -7901,9 +7908,9 @@
           FT().draw(ctx, p, 26, y + 1, i === this.k ? '#f8d850' : i < this.k ? '#78e070' : '#9890a8');
           if (i === this.k) FT().draw(ctx, '→', 1, y + 1, '#f8d850');
         });
-        const d = this.done(this.k + 1);
+        const d = this.progress(this.k + 1);
         FT().draw(ctx, 'SHINE', 12, 66, '#f8f8f0');
-        ctx.fillStyle = '#0c0814'; ctx.fillRect(12, 77, 72, 7); ctx.fillStyle = '#68c8ff'; ctx.fillRect(13, 78, Math.round(70 * Math.min(1, d / NEED[this.k + 1 === N ? 1 : 0])), 5);
+        ctx.fillStyle = '#0c0814'; ctx.fillRect(12, 77, 72, 7); ctx.fillStyle = d >= 1 ? '#78e070' : '#68c8ff'; ctx.fillRect(13, 78, Math.round(70 * Math.min(1, d)), 5);
         FT().draw(ctx, 'HEAT', 12, 88, '#f8f8f0');
         ctx.fillStyle = '#0c0814'; ctx.fillRect(12, 99, 72, 7); ctx.fillStyle = this.hot > 0.7 ? '#f86858' : this.hot > 0.4 ? '#f8d850' : '#78e070'; ctx.fillRect(13, 100, Math.round(70 * Math.min(1, this.hot)), 5);
         // SPIN: how fast the wheel's going (keep moving!)
