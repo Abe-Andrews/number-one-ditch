@@ -6636,7 +6636,7 @@
       start() { Object.assign(this, { cut: 0, t: 0, pen: 0, frames: 0, endT: 0, ruined: null, msg: null, msgT: 0, w, lineAt, v: 0, dust: [], dropT: 0 }); this.begin(); talk.nowT = 0; G.play.overlay = this; },
       begin() {
         const pts = w.cuts[this.cut];
-        Object.assign(this, { pts, len: pts[pts.length - 1][0], p: -36, kerf: [], shoveT: 0, v: 0, waiting: true, waitT: 0, knots: knotsOf(this.cut) });
+        Object.assign(this, { pts, len: pts[pts.length - 1][0], p: -26, kerf: [], shoveT: 0, v: 0, waiting: true, waitT: 0, knots: knotsOf(this.cut) });
         // (it starts a little LOW, down in the waste, so the first thing to do is ease up onto the line)
         this.o = BLADE_Y - lineAt(pts, 0) - 10;
       },
@@ -6671,7 +6671,7 @@
         // a knot in the briar: the blade grabs it and shoves the block for a moment (fight it!)
         if (this.knots.length && this.p >= this.knots[0]) { this.knots.shift(); this.shove = (G.hash(this.cut, Math.round(this.p), 3) < 0.5 ? -1 : 1) * 0.45; this.shoveT = 16; G.audio.sfx('bump'); G.play.shake(6, 2); this.pop('KNOT!'); }
         if (this.shoveT > 0) { this.shoveT--; this.o += this.shove; }
-        if (this.p >= 0 && this.p <= this.len) {
+        if (this.p >= -20 && this.p <= this.len + 20) {
           const cutY = BLADE_Y - this.o, e = cutY - lineAt(this.pts, this.p);
           this.kerf.push(this.p, cutY);
           this.frames++;
@@ -6686,7 +6686,7 @@
           else if (e > w.tol) { this.pen += (e - w.tol) * 0.5; if (!this.warnT) { this.warnT = 90; this.pop('Low: extra wood'); } }
         }
         if (this.warnT) this.warnT--;
-        if (this.p > this.len + 14) {
+        if (this.p > this.len + 22) {
           G.audio.sfx('select');
           if (this.cut + 1 < w.cuts.length) { this.cut++; this.dropT = 1; this.pop('CUT!'); }
           else { this.cut++; this.endT = 50; this.dropT = 1; this.pop('CUT!'); }
@@ -6726,7 +6726,7 @@
         // where the blade is cutting, compared with the line: brackets either side, green on it,
         // yellow low, red high, and when it's off, an arrow for the key that fixes it (the block slides
         // the way the arrow points: cutting low means the line's above the blade, so bring it down)
-        const cutting = this.p >= 0 && this.p <= this.len && !this.dropT;
+        const cutting = this.p >= -20 && this.p <= this.len + 20 && !this.dropT;
         const e = cutting ? BLADE_Y - this.o - lineAt(this.pts, this.p) : 0;
         const col = !cutting ? '#78e070' : e < -w.tol ? '#f86858' : e > w.tol ? '#f8d850' : '#78e070';
         ctx.fillStyle = col;
