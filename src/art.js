@@ -10527,7 +10527,7 @@
     p.outline();
     return p.canvas();
   }
-  // Abe's metronome: a little wooden pyramid with a pendulum (the icon, and on the studio desk)
+  // Abe's metronome: a little wooden pyramid with a pendulum (the icon, and on its table in the studio)
   // Abe's old guitar pedals, on a little board: overdrive (green), delay (white), chorus (blue),
   // tremolo (teal), each with knobs and a footswitch
   function pedalsIcon() {

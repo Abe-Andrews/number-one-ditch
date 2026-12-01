@@ -6419,7 +6419,7 @@
       ['Eight tracks. ↑↓ picks a track, ←→ its instrument: anything you\'ve won from Abe.', 'Z records. You play it LIVE on the keyboard: the home row (A S D F...) and the row above it. There\'s no editing and no moving notes. You play it, it\'s on the record.', 'Not recording? The letter keys let you try the instrument out.'],
       ['Z gets you ready: play along as long as you like (nothing records yet), then ENTER starts the take. ENTER stops it; BACKSPACE scraps it.', 'The first track you record sets how long the song is. Record the rest on top of it. C plays the song. V mutes a track; - and + set its volume.', 'ENTER opens the menu: the song\'s key, SAVE SONG, LOAD SONG, and PLAY IN GAME, which makes your song the game\'s music.'],
     ],
-    metronome: ['Abe\'s metronome is on the desk now. It starts clicking as soon as you get ready, so you can warm up on the beat. Press ENTER and it counts four more, then you\'re recording.', 'ENTER > TEMPO sets how fast. ENTER > CLICK turns it off. And with it on, the first track rounds up to a whole bar.'],
+    metronome: ['Abe\'s metronome is set up in the studio now, on its own little table. It starts clicking as soon as you get ready, so you can warm up on the beat. Press ENTER and it counts four more, then you\'re recording.', 'ENTER > TEMPO sets how fast. ENTER > CLICK turns it off. And with it on, the first track rounds up to a whole bar.'],
     jam_bongos: ['← hits the little drum (the macho), → the big one (the hembra). Hit each note right as it lands on its drum.', 'Hits fill the GROOVE meter, misses drain it. If it empties, Abe stops the band. Make it to the end of the song.'],
     jam_pan: ['Every dent in the steel drum is a note: ← ↓ ↑ → from low to high. Hit each note right as it lands on its dent. A long tail means HOLD it (let go early and it\'s DROPPED).', 'Hits fill the GROOVE meter, misses drain it. If it empties, Abe stops the band. Make it to the end of the song.'],
     jam_flute: ['Notes slide down onto the finger holes: low notes on the left, high on the right. Cover each hole with its arrow (← ↓ ↑ →) right as its note lands. A long tail means HOLD it till the tail runs out, or it\'s DROPPED.', 'Hits fill the GROOVE meter, misses drain it. If it empties, Abe stops the band. Make it to the end of the song.'],
@@ -11371,7 +11371,7 @@
       'Mute a track with V if it\'s fighting the others, or turn it down with minus. Leave some space in there.',
       'See you at ensemble on Thursday. On time. The drummer always knows.',
     ];
-    if (G.state.items.metronome) lines.push('A metronome on the desk? Good. Time is everything. Ask any drummer.');
+    if (G.state.items.metronome) lines.push('A metronome? Good. Time is everything. Ask any drummer.');
     if (songsSaved().length) lines.push('I heard "' + songsSaved()[songsSaved().length - 1].name + '" through the wall. Not bad. NOT bad.');
     f.raeLine = ((f.raeLine || 0) + 1) % lines.length;
     yield G.say(W, lines[f.raeLine]);
@@ -11415,7 +11415,7 @@
       yield G.say('Abe', 'Three instruments. That\'s a whole band. One more thing.');
       yield G.say(null, 'Abe digs through a desk drawer and comes up with a little wooden metronome.');
       s.items.metronome = true;
-      yield G.itemGet(G.spr.metronomeIcon, 'You got {y}Abe\'s Metronome{/}! It goes on the desk in {y}Studio B{/}, at the Williams Center.');
+      yield G.itemGet(G.spr.metronomeIcon, 'You got {y}Abe\'s Metronome{/}! It goes in {y}Studio B{/}, at the Williams Center.');
       yield G.say('Abe', 'Keep time with this. Not with your foot. Your foot lies.');
       G.play.autosave();
     }
@@ -11508,13 +11508,22 @@
       F.stand(sp.mixingDesk, 5, 2, 4, () => S.studioDesk());
       F.stand(sp.studioMonitor, 4, 2, 1, look('A studio monitor. Flat, honest sound. It will tell you EXACTLY how your song sounds.'));
       F.stand(sp.studioMonitor, 9, 2, 1, look('The other studio monitor. There\'s a sticky note on it: "NO SUBWOOFER JOKES."'));
-      // the metronome on the desk, once Abe's given it to Nate (its pendulum swings)
-      if (s.items.metronome) w.props.push({ img: null, x: 0, y: 0, base: 3 * 16 - 1, draw(ctx, cx, cy) {
-        const x = 8 * 16 + 1 - cx, y = 2 * 16 - 2 - cy;
-        ctx.drawImage(G.spr.metronomeIcon, x, y);
-        const a = Math.sin(performance.now() / 300) * 0.5;
-        ctx.fillStyle = '#2a2a30'; for (let k = 0; k < 7; k++) ctx.fillRect(Math.round(x + 6 + Math.sin(a) * k), Math.round(y + 10 - Math.cos(a) * k), 1, 1);
-      } });
+      // the metronome, once Abe's given it to Nate: on its own little side table between the right
+      // monitor and the drums (its pendulum swings)
+      if (s.items.metronome) {
+        w.props.push({ img: null, x: 0, y: 0, base: 3 * 16 - 1, draw(ctx, cx, cy) {
+          const tx = 10 * 16 + 2 - cx, ty = 2 * 16 + 4 - cy;
+          // the table: a dark wood top and two legs, with a shadow under it
+          ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(tx + 1, ty + 11, 12, 2);
+          ctx.fillStyle = '#4a3020'; ctx.fillRect(tx + 1, ty + 3, 2, 9); ctx.fillRect(tx + 11, ty + 3, 2, 9);
+          ctx.fillStyle = '#6a4428'; ctx.fillRect(tx, ty, 14, 4); ctx.fillStyle = '#8a5c36'; ctx.fillRect(tx, ty, 14, 1);
+          const x = tx + 1, y = ty - 14;
+          ctx.drawImage(G.spr.metronomeIcon, x, y);
+          const a = Math.sin(performance.now() / 300) * 0.5;
+          ctx.fillStyle = '#2a2a30'; for (let k = 0; k < 7; k++) ctx.fillRect(Math.round(x + 6 + Math.sin(a) * k), Math.round(y + 10 - Math.cos(a) * k), 1, 1);
+        } });
+        w.blockTiles(10, 2, 1, 1);
+      }
       // the guitars Nate has won, on stands along the left wall
       ['strat', 'tele', 'jazzmaster'].forEach((id, k) => {
         if (!G.instrumentHas(id)) return;
