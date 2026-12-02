@@ -13293,6 +13293,27 @@
   // water (freeze it to cross to the winze), and down the west passage, a curtain of crystals over
   // the way into the crystal grotto.
   const LAKE = [20, 17, 11, 11];
+  // I Pray to Jesus in the mines: any pool of mine water the beam touches freezes solid, all of it
+  // (every tile of water joined to one the beam hit). Returns how many pools froze.
+  function freezeMineWater(w, beam) {
+    const done = new Set(); let pools = 0;
+    const isW = (x, y) => w.tileAt(x, y) === '\u00f9';
+    for (let ty = Math.floor(beam[1] / 16); ty <= Math.floor(beam[3] / 16); ty++) for (let tx = Math.floor(beam[0] / 16); tx <= Math.floor(beam[2] / 16); tx++) {
+      if (!isW(tx, ty) || done.has(ty * w.w + tx)) continue;
+      const q = [[tx, ty]], cells = []; done.add(ty * w.w + tx);
+      while (q.length) {
+        const [x, y] = q.pop(); cells.push([x, y]);
+        for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (isW(a, b) && !done.has(b * w.w + a)) { done.add(b * w.w + a); q.push([a, b]); }
+      }
+      for (const [x, y] of cells) w.setTile(x, y, 'I');
+      const [mx, my] = cells[Math.floor(cells.length / 2)];
+      w.burst(mx * 16 + 8, my * 16 + 8, ['#ffffff', '#d8f4ff', '#a8e0ff'], 16, { speed: 1.6, life: 30, size: 2 });
+      w.pop(mx * 16 + 8, my * 16 - 4, 'IT FROZE!', '#a8e0ff');
+      pools++;
+    }
+    if (pools) G.audio.sfx('bell');
+    return pools;
+  }
   G.MAPS.andoverFlood = {
     name: 'Andover Mines: the Flooded Level',
     music: 'mine',
@@ -13323,9 +13344,10 @@
       w.add(new G.Sign(36, 15, ['THE FLOODED STOPE', '"When the pumps stopped, the lower workings flooded to within a few feet of the drift." Brr.']));
       mineCritters(w, 2, [['bat', 15, 6], ['bat', 6, 22], ['mimic', 36, 8], ['mimic', 34, 25], ['knocker', 18, 24]]);
     },
-    // "I Pray to Jesus": the whole flooded stope freezes over (for this visit)
+    // "I Pray to Jesus": the whole flooded stope freezes over (for this visit). Anywhere else (the
+    // little sump in the pump room), whatever water the beam touches freezes
     onIcy(w, p, beam) {
-      if (w.lakeFrozen || !G.overlap(beam, [LAKE[0] * 16, LAKE[1] * 16, (LAKE[0] + LAKE[2]) * 16, (LAKE[1] + LAKE[3]) * 16])) return false;
+      if (w.lakeFrozen || !G.overlap(beam, [LAKE[0] * 16, LAKE[1] * 16, (LAKE[0] + LAKE[2]) * 16, (LAKE[1] + LAKE[3]) * 16])) return freezeMineWater(w, beam) > 0;
       w.lakeFrozen = true;
       for (let y = LAKE[1]; y < LAKE[1] + LAKE[3]; y++) for (let x = LAKE[0]; x < LAKE[0] + LAKE[2]; x++) if (w.tileAt(x, y) === 'ù') w.setTile(x, y, 'I');
       for (let i = 0; i < 5; i++) w.burst((LAKE[0] + 1 + i * 2) * 16, (LAKE[1] + 3 + (i % 3) * 3) * 16, ['#ffffff', '#d8f4ff', '#a8e0ff'], 14, { speed: 1.6, life: 30, size: 2 });
@@ -13487,6 +13509,8 @@
   // cannonball, and a rope ladder straight back up to the tunnels.
   G.MAPS.andoverVault = {
     name: 'Andover Mines: the Lodestone Vault',
+    // "I Pray to Jesus": Dan Hurd's pool freezes over
+    onIcy(w, p, beam) { return freezeMineWater(w, beam) > 0; },
     get music() { const w = G.play.world; return w && w.ironFight ? 'boss' : 'mine'; },
     tiles() {
       return mineGrid(36, 36, [
@@ -13535,13 +13559,34 @@
   S.oldIronWake = function* () {
     const w = G.play.world, boss = w.iron, f = flags();
     w.ironFight = true;
-    // the way back caves in behind Nate
+    // the way back caves in behind Nate: a creak, a few pebbles trickling down, then the boulder drops
+    // in from above, slams down in a cloud of dust, bounces, and settles
+    const p = P(), DOOR = [28 * 16 + 16, 15 * 16], PEB = ['#7a6458', '#5a4a42', '#8a7466'], DUST = ['#8a7a6c', '#a8988a', '#6e5e52'];
     w.blockTiles(28, 13, 2, 2);
-    w.rubble = w.addProp({ img: G.spr.bigMine, tx: 28, ty: 13, dx: -2, dy: 0, h: 2 });
+    const rb = w.rubble = w.addProp({ img: G.spr.bigMine, tx: 28, ty: 13, dx: -2, dy: 0, h: 2 }), restY = rb.y;
+    rb.y = restY - 110;
+    G.audio.sfx('creak');
+    for (let k = 0; k < 3; k++) {
+      w.burst(DOOR[0] - 10 + k * 10, DOOR[1] - 40, PEB, 3, { speed: 0.4, up: 0, g: 0.18, life: 26, size: 2 });
+      G.audio.sfx('bump');
+      yield G.wait(9);
+    }
+    p.dir = 'up';
+    w.pop(p.x, p.y - 30, '!', '#f8f8f0');
+    yield G.wait(10);
+    // the drop
+    let vy = 1;
+    while (rb.y < restY) { vy += 0.7; rb.y = Math.min(restY, rb.y + vy); yield G.wait(1); }
     G.audio.sfx('boom');
-    G.play.shake(20, 3);
-    yield G.wait(30);
+    G.play.shake(22, 4);
+    for (const side of [-1, 1]) w.burst(DOOR[0] + side * 14, DOOR[1] - 4, DUST, 14, { speed: 1.8, up: 0.6, g: 0.02, life: 40, size: 3 });
+    w.burst(DOOR[0], DOOR[1] - 10, PEB, 12, { speed: 2.2, up: 1.6, g: 0.16, life: 34, size: 2 });
+    // a little bounce, then it settles
+    for (const off of [5, 2, 0]) { rb.y = restY - off; yield G.wait(4); }
+    w.burst(DOOR[0], DOOR[1] - 18, DUST, 10, { speed: 0.5, up: 0.3, g: -0.01, life: 50, size: 3 });
+    yield G.wait(26);
     yield G.camFocus(boss.x, boss.y - 20, 50);
+    boss.noBar = false;   // (there he is: now his health bar comes up)
     w.pop(boss.x, boss.y - 50, '*grrrnnnnnk*', '#c8c0b0');
     yield G.wait(30);
     if (!f.ironMet) {
@@ -26647,7 +26692,7 @@
         w.ironFight = true;
         w.blockTiles(28, 13, 2, 2);
         w.rubble = w.addProp({ img: G.spr.bigMine, tx: 28, ty: 13, dx: -2, dy: 0, h: 2 });
-        w.iron.state = 'walk'; w.iron.t = 80;
+        w.iron.state = 'walk'; w.iron.t = 80; w.iron.noBar = false;
         return w.iron;
       } },
     { name: 'THE TWO-LITER', map: 'chesTunnel', at: [8, 14, 'up'], song: 'boss', flags: { popBeaten: false },

@@ -241,8 +241,15 @@
       w.pop(x, y - 22, 'BANG!', '#ff9a28');
       if (!harmful) return;
       const R = 28;
+      // (most things are hit from their feet; anything with a blastReach, like the cracked wall in the
+      // mine, is hit from the nearest edge of its box, plus that much extra)
+      const away = (e) => {
+        if (!e.blastReach) return Math.hypot(e.x - x, e.y - y);
+        const hb = e.hb || { w: 0, h: 0 }, top = e.y - hb.h;
+        return Math.hypot(Math.max(0, Math.abs(x - e.x) - hb.w / 2), y < top ? top - y : y > e.y ? y - e.y : 0) - e.blastReach;
+      };
       for (const e of w.ents) {
-        if (e.dead || Math.hypot(e.x - x, e.y - y) > R) continue;
+        if (e.dead || away(e) > R) continue;
         if (e.bomb) e.bomb(x, y);
         else if (e.enemy) e.hit(2, x, y);
       }

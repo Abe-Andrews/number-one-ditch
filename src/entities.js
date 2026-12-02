@@ -5961,6 +5961,8 @@
       this.flag = flag;
       this.solid = true;
       this.hb = { w: 32, h: 30 };
+      // (a package anywhere near it brings it down: about three tiles out from its edges)
+      this.blastReach = 24;
       this.shakeT = 0;
     }
     onHammer() {
@@ -6061,6 +6063,8 @@
       this.boss = true;
       this.name = 'OLD IRON';
       this.hp = this.maxHp = 40;
+      // (no health bar until Nate actually sees him: the wake-up turns it on)
+      this.noBar = true;
       this.hb = { w: 24, h: 10 };
       this.state = 'wait';
       this.t = 60;
