@@ -10001,20 +10001,21 @@
   const MACHINE_NAMES = ['BOOM', 'SNARE', 'CLAP', 'HI-HAT', 'OPEN HAT', 'RIMSHOT'];
   // the Sermon Sampler: seven keys, seven times Dad says "English" (which sermon each is from)
   const SAMPLER_KEYS = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, KeyJ: 4, KeyK: 5, KeyL: 6 };
-  // (short, to fit beside the keys: the vine, the y'all line, our language, the body of Christ,
-  // melody, the Good Samaritan, the sower)
-  const SAMPLER_NAMES = ['VINE', 'Y\'ALL', 'LANG.', 'BODY', 'MELODY', 'SAMAR.', 'SOWER'];
+  // (the clips are, in order: the vine, the y'all line, our language, the body of Christ, melody,
+  // the Good Samaritan, the sower. But every pad is labeled the same thing, because every pad IS
+  // the same thing)
+  const SAMPLER_NAMES = Array(7).fill('ENGLISH');
   // each drum's sounds, by row (for the guide, the step sequencer and the note editor)
   const DRUM_ROWS = { drumkit: KIT_NAMES, machine: MACHINE_NAMES, sampler: SAMPLER_NAMES, bongos: ['LITTLE DRUM (MACHO)', 'BIG DRUM (HEMBRA)'], cowbell: ['HIGH COWBELL', 'LOW COWBELL'] };
   // the instruments with a setting you change while you play (- +), saved with each note: the
   // synth's FILTER (0 dark to 10 bright) and the mic's syllable
-  const PARAMS = { synth: { name: 'FILTER', max: 10, def: 6, show: (v) => v + ' / 10' }, mic: { name: 'SING', max: 2, def: 0, wrap: true, show: (v) => ['DOO', 'BAH', 'LA'][v] } };
+  const PARAMS = { synth: { name: 'FILTER', max: 10, def: 6, show: (v) => v + ' / 10' }, mic: { name: 'SING', max: 2, def: 2, wrap: true, show: (v) => ['DOO', 'BAH', 'LA'][v] } };
   const VOLS = [0.3, 0.55, 0.8, 1, 1.3], MASTERS = [0.4, 0.6, 0.8, 1, 1.2];
   const FADES = ['NONE', 'FADE IN', 'FADE OUT', 'IN AND OUT'], QUANTS = [['OFF', 0], ['HALF WAY', 0.5], ['ALL THE WAY', 1]];
   const BONGO_KEYS = { KeyA: 0, KeyS: 0, KeyD: 0, KeyF: 0, KeyH: 1, KeyJ: 1, KeyK: 1, KeyL: 1 };
   const SONG_SLOTS = 4, MAX_LEN = 180;
   const SECTION_NAMES = ['INTRO', 'VERSE', 'CHORUS', 'BRIDGE', 'SOLO', 'OUTRO'], SECTION_COL = { INTRO: '#78c8f8', VERSE: '#78e070', CHORUS: '#f8d850', BRIDGE: '#c878d8', SOLO: '#f86858', OUTRO: '#9890a8' };
-  const STEP_SHORT = { drumkit: ['KICK', 'SNARE', 'HI-HAT', 'CRASH', 'HI TOM', 'LO TOM'], machine: ['BOOM', 'SNARE', 'CLAP', 'HI-HAT', 'OPEN', 'RIM'], sampler: ['VINE', 'Y\'ALL', 'LANG', 'BODY', 'MELO', 'SAMAR', 'SOWER'], bongos: ['MACHO', 'HEMBRA'], cowbell: ['HIGH', 'LOW'] };
+  const STEP_SHORT = { drumkit: ['KICK', 'SNARE', 'HI-HAT', 'CRASH', 'HI TOM', 'LO TOM'], machine: ['BOOM', 'SNARE', 'CLAP', 'HI-HAT', 'OPEN', 'RIM'], sampler: Array(7).fill('ENGLISH'), bongos: ['MACHO', 'HEMBRA'], cowbell: ['HIGH', 'LOW'] };
   const keyLabel = (code) => ({ Semicolon: ';', Quote: '\'' }[code] || code.slice(3));
   // which sound (n) a key plays on an instrument, or null
   function studioNote(inst, code) {
@@ -10229,12 +10230,45 @@
     }
     return ev;
   }
+  // Nate's song as the game's music: the same song, set up to go around and around cleanly.
+  // - no fades (a fade in and out every time around is a dip, not a loop): faded tracks just play
+  //   at full level
+  // - with Abe's band on, the loop is a whole number of bars (rounded to the nearest), so the band
+  //   never cuts off mid-bar
+  // - a note played right at (or past) the end belongs to the next time around: it wraps to the
+  //   start, and if that lands on the same note already there (within 40 ms), it's dropped instead
+  //   of doubling up
+  function mixEvents(sg) {
+    let len = Math.max(1, sg.len / 1000);
+    if (sg.band) { const bar = barSec(sg); len = Math.max(1, Math.round(len / bar)) * bar; }
+    const ev = [], wrap = (t) => ((t % len) + len) % len;
+    sg.tracks.forEach((tr, i) => {
+      if (tr.mute || !tr.inst) return;
+      for (const [ms, n, held, p] of tr.ev) ev.push({ t: wrap(swingT(sg, ms / 1000)), k: i + ':' + n, play: (at) => trackSound(sg, i, n, at, held ? held / 1000 : undefined, undefined, { t: ms / 1000, p }) });
+      if (tr.fade) ev.push({ t: 0, play: (at) => { const c = chanFor(sg, i); if (c) c.fadeTo(at, 1, 1, 0.01); } });
+    });
+    ev.sort((a, b) => a.t - b.t);
+    // (the same note twice within 40 ms, counting around the loop point: keep the first)
+    const last = {}, first = {}, kept = [];
+    for (const e of ev) {
+      if (e.k) {
+        if (last[e.k] != null && e.t - last[e.k] < 0.04) continue;
+        if (first[e.k] == null) first[e.k] = e.t;
+        last[e.k] = e.t;
+      }
+      kept.push(e);
+    }
+    const out = kept.filter((e) => !e.k || !(e.t > len - 0.04 && first[e.k] < 0.04 && first[e.k] + len - e.t < 0.04 && e.t !== first[e.k]));
+    if (sg.band) out.push(...bandEvents(sg, len));
+    return { events: out.sort((a, b) => a.t - b.t), len };
+  }
+  G.mixEvents = mixEvents;
   // Nate's song as the game's music (main.js asks on every map change)
   let mixCache = { song: null, mix: null };
   G.mixFor = () => {
     const s = G.state, sg = s && s.mixtape != null && s.songs && s.songs[s.mixtape];
     if (!sg) return null;
-    if (mixCache.song !== sg) mixCache = { song: sg, mix: { events: songEvents(sg), len: Math.max(1, sg.len / 1000) } };
+    if (mixCache.song !== sg) mixCache = { song: sg, mix: mixEvents(sg) };
     return mixCache.mix;
   };
   // the studio opens with Nate's first instrument from Abe; the metronome comes with the third
@@ -11160,7 +11194,7 @@
         ctx.fillStyle = '#211b2c'; ctx.fillRect(0, 13, G.W, 115);
         ctx.fillStyle = '#16121e'; ctx.fillRect(X0, Y0 - 2, PW, (drum ? rows * RH : 21 * RH + 4) + 4);
         for (let t = Math.ceil(start / b - 1e-6) * b; t < start + W; t += b) { const x = Math.round(X0 + (t - start) * k), isBar = Math.abs(t / bar - Math.round(t / bar)) < 1e-4; ctx.fillStyle = isBar ? '#4a4068' : '#2a2238'; ctx.fillRect(x, Y0 - 2, 1, (drum ? rows * RH : 21 * RH + 4) + 4); if (isBar) FT().draw(ctx, G.sayable(Math.round(t / bar) + 1), x + 2, Y0 + (drum ? rows * RH : 21 * RH + 4) + 3, '#5a4e70'); }
-        if (drum) DRUM_ROWS[tr.inst].forEach((nm, r) => FT().draw(ctx, STEP_SHORT[tr.inst][r].slice(0, 5), 2, Y0 + r * RH + Math.max(0, (RH - 8) >> 1), '#9890a8'));
+        if (drum) DRUM_ROWS[tr.inst].forEach((nm, r) => FT().draw(ctx, tr.inst === 'sampler' ? 'ENGL.' : STEP_SHORT[tr.inst][r].slice(0, 5), 2, Y0 + r * RH + Math.max(0, (RH - 8) >> 1), '#9890a8'));
         else { FT().draw(ctx, 'TOP', 4, rowY(16) - 2, '#9890a8'); FT().draw(ctx, 'HOME', 2, rowY(5) - 2, '#9890a8'); }
         ev.forEach((x, i) => {
           const t = x[0] / 1000; if (t < start - 0.5 || t > start + W) return;

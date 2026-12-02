@@ -794,9 +794,9 @@ G.audio = (function () {
       // sliding into ah)
       voice(midi, dur = 0.4, vol = 0.32, at, syl = 0) {
         if (!ctx || muted) return;
-        const OO = [[340, 7, 1], [950, 9, 0.45], [2400, 12, 0.18]], AH = [[820, 6, 1], [1250, 8, 0.6], [2700, 10, 0.25]], LL = [[380, 7, 1], [1350, 9, 0.5], [2700, 12, 0.2]];
+        const OO = [[340, 7, 1], [950, 9, 0.45], [2400, 12, 0.18]], AH = [[820, 6, 1], [1250, 8, 0.6], [2700, 10, 0.25]], LL = [[300, 7, 1], [1150, 9, 0.5], [2700, 12, 0.2]];
         const formants = syl === 2 ? LL.map((a, i) => [a, AH[i]]) : syl === 1 ? AH : OO;
-        const r = voiceNote({ midi, dur, vol, at, waves: [['sawtooth', 1, 0.7], ['sawtooth', 1.002, 0.3]], lp: syl === 1 ? [0.6, 6, 6] : [6, 6, 6], swell: 0.03, formants, attack: syl === 2 ? 0.05 : 0.02, vib: [5.2, 0.01, 0.25] });
+        const r = voiceNote({ midi, dur, vol, at, waves: [['sawtooth', 1, 0.7], ['sawtooth', 1.002, 0.3]], lp: syl === 1 ? [0.6, 6, 6] : [6, 6, 6], swell: 0.03, formants, attack: syl === 2 ? 0.035 : 0.02, vib: [5.2, 0.01, 0.25] });
         if (syl === 0) noise(when(at), 0.015, lv(vol * 0.25), bus(), 2600);
         return r;
       },
