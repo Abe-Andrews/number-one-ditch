@@ -215,6 +215,8 @@
     { id: 'taco', name: 'Fourthmeal', desc: 'Make the 2 AM Taco Bell run.', ok: (s) => s.flags.tacoRunDone, secret: true },
     { id: 'hiphop', name: 'The Shopping Cart', desc: 'Make it through Dad\'s hip hop class.', ok: (s) => s.flags.hipHopDone, secret: true },
     { id: 'club', name: 'Bookworm', desc: 'Read every book in Hannah\'s book club.', ok: (s) => s.flags.clubDone, secret: true },
+    { id: 'nicuStars', name: 'Charge Nurse', desc: 'Get three stars on every NICU shift.', ok: () => G.nicuAllStars(), secret: true },
+    { id: 'jamStars', name: 'Session Player', desc: 'Get three stars on every song with Abe.', ok: (s) => G.JAM_SONGS.every((sg) => ((s.jams || {})[sg.id] || 0) >= 3), secret: true },
     { id: 'dunk', name: 'Splash Zone', desc: 'Get thrown in the water by Abe.', ok: () => G.dunksFound() >= 1, secret: true },
     { id: 'rocks', name: 'Rock Hound', desc: 'Find every rock.', ok: () => G.rocksFound() >= G.ROCKS.length },
     { id: 'photos', name: 'Family Album', desc: 'Find every old family photo.', ok: () => G.photosFound() >= G.PHOTOS.length },

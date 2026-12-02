@@ -852,7 +852,10 @@
     if (f.mobileBeaten && s.party.includes('hannah')) {
       const N = s.nicu || {}, ns = ['shift1', 'shift2', 'shift3', 'shift4'].reduce((t, k) => t + ((N[k] && N[k].stars) || 0), 0);
       if (!f.nicuMet) side.push({ name: 'Charge Nurse Dot', status: 'Hannah is late!', kind: 'rumor', where: 'CHKD - the NICU', hint: 'Hannah\'s charge nurse is back on the floor in the NICU, and she\'s looking for Hannah.' });
-      else add('Hannah\'s shift', ns >= 12 && 'Every star!', G.sayable(ns) + '/' + G.sayable(12) + ' stars', 'CHKD - the NICU', 'Talk to Charge Nurse Dot in the NICU with Hannah along, and run the NICU as Hannah. Four shifts, three stars each. Every star gets Nate a heart container.', [ns, 12]);
+      else {
+        const np = ['shift1', 'shift2', 'shift3', 'shift4'].filter((k) => N[k] && N[k].stars).length;
+        add('Hannah\'s shift', np >= 4 && (ns >= 12 ? 'Every star!' : 'All four shifts!'), G.sayable(np) + '/' + G.sayable(4) + ' shifts', 'CHKD - the NICU', 'Talk to Charge Nurse Dot in the NICU with Hannah along, and run the NICU as Hannah. Pass all four shifts (one star is a pass) and Dot has something for Nate. Three stars on every shift is just for bragging.', [np, 4]);
+      }
     }
     if (G.homeDone() && !f.pipeBench) side.push({ name: 'Dad\'s workshop', status: 'Dad has something to show you', kind: 'rumor', where: 'Home', hint: 'Things are finally quiet at home. Dad wants you in his workshop.' });
     if (f.pipeBench) {
@@ -3163,7 +3166,7 @@
     const row = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint });
     const core = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint, core: true });
     const count = (name, n, of, where, hint) => ({ name, ok: n >= of, prog: [Math.min(n, of), of], where, hint });
-    const stars = ['shift1', 'shift2', 'shift3', 'shift4'].reduce((t, k) => t + ((N[k] && N[k].stars) || 0), 0);
+    const shiftsPassed = ['shift1', 'shift2', 'shift3', 'shift4'].filter((k) => N[k] && N[k].stars).length;
     const met = G.peopleMet();
     return [
       core('Gus\'s lawn job', s.items.cap, 'Lafayette', 'Bonk ten sacred numbers on the quad and Gus gives your hat back.'),
@@ -3209,7 +3212,7 @@
       count('Every guitar pedal', G.pedalsOwned().length, G.PEDAL_COUNT, 'Chesapeake - Abe\'s office', 'Abe hands them over as you win instruments.'),
       row('Mecha-Baby', f.mobileBeaten, 'CHKD - the NICU', 'Break the robot. NOT the baby.'),
       core('Ruby, the rock kid', f.rubyHeart, 'CHKD - the ward', 'Name her three rocks, then trade her one.'),
-      count('Hannah\'s shift', stars, 12, 'CHKD - the NICU', 'Talk to Charge Nurse Dot with Hannah along. Four shifts, three stars each.'),
+      count('Hannah\'s shift', shiftsPassed, 4, 'CHKD - the NICU', 'Talk to Charge Nurse Dot with Hannah along and pass all four shifts. One star is a pass.'),
       count('Animal Friends', G.animalsFound(), G.ANIMALS.length, 'Anywhere', 'Bring Hannah along and press Z next to animals. They won\'t attack her.'),
       core('The Number One Ditch', f.fin_done, 'Chesapeake', 'Finish the story.'),
       row('Tyler\'s tooth', f.toothGiven || f.toothKept, 'The Ditch', 'Find Tyler at the Ditch and decide what to do about the mosasaur tooth.'),
@@ -20250,9 +20253,10 @@
   // The rooms (15x8 tiles): c counter, F milk fridge, W bottle warmer, D diapers, B blanket warmer,
   // L lead stickers, S sink, T diaper pail, G glider, 1/2/3 med drawers, R the door (report),
   // I/i an isolette (2x2), . floor.
+  // (the star marks were lowered about 15%: three stars took near-perfect play)
   const NICU_SHIFTS = [
     {
-      id: 'shift1', name: 'SHIFT 1', title: 'DAY SHIFT', secs: 120, patience: 35, every: [300, 660], needs: ['feed', 'diaper', 'cold'], stars: [140, 260, 380],
+      id: 'shift1', name: 'SHIFT 1', title: 'DAY SHIFT', secs: 120, patience: 35, every: [300, 660], needs: ['feed', 'diaper', 'cold'], stars: [120, 220, 320],
       blurb: 'Three babies. Bottles, diapers and cold babies. Learn the room.',
       map: ['cFWccccccccccDc', 'c.............c', 'c..Ii..Ii..Ii.c', 'c..ii..ii..ii.c', 'c.............c', 'c.............T', 'c.............c', 'ccccccSSccccccc'],
       how: [
@@ -20261,19 +20265,19 @@
       ],
     },
     {
-      id: 'shift2', name: 'SHIFT 2', title: 'EVENING SHIFT', secs: 150, patience: 38, every: [360, 760], needs: ['feed', 'diaper', 'cold', 'swaddle', 'leads'], stars: [210, 400, 580],
+      id: 'shift2', name: 'SHIFT 2', title: 'EVENING SHIFT', secs: 150, patience: 38, every: [360, 760], needs: ['feed', 'diaper', 'cold', 'swaddle', 'leads'], stars: [180, 340, 500],
       blurb: 'Four babies, two bottle warmers, and two new jobs: swaddling and the monitor leads.',
       map: ['cFWWcccBcccLcDc', 'c.............c', 'c...Ii...Ii...c', 'c...ii...ii...c', 'c.............c', 'c...Ii...Ii...T', 'c...ii...ii...c', 'cccccccSScccccc'],
       how: [['SWADDLES AND LEADS', ['KICKED LOOSE: a warm blanket from the BLANKET WARMER, then hold Z at the baby.', 'MONITOR BEEPING: a lead came off. Grab lead stickers from the CART, then hold Z at the baby.']]],
     },
     {
-      id: 'shift3', name: 'SHIFT 3', title: 'NIGHT SHIFT', secs: 180, patience: 36, every: [340, 720], needs: ['feed', 'diaper', 'cold', 'swaddle', 'leads', 'cry'], stars: [290, 520, 760], twins: true, dot: [[1, 1], [13, 1], [13, 4], [1, 4]],
+      id: 'shift3', name: 'SHIFT 3', title: 'NIGHT SHIFT', secs: 180, patience: 36, every: [340, 720], needs: ['feed', 'diaper', 'cold', 'swaddle', 'leads', 'cry'], stars: [250, 450, 590], twins: true, dot: [[1, 1], [13, 1], [13, 4], [1, 4]],
       blurb: 'Five babies, including TWINS, a glider for crying babies, and Dot doing her rounds.',
       map: ['cFWWcBcccLcDcTc', 'c.............c', 'c.Ii..Ii..Ii..c', 'c.ii..ii..ii..c', 'c.............c', 'G...Ii...Ii...c', 'c...ii...ii...c', 'ccccccSSccccccc'],
       how: [['CRYING BABIES', ['CRYING: pick the baby up (tap Z), carry them to the GLIDER and hold Z to rock them, then put them back in their OWN isolette.', 'The TWINS want the same thing at the same time. Always.', 'And Dot is doing her rounds. Don\'t run into Dot.']]],
     },
     {
-      id: 'shift4', name: 'SHIFT 4', title: 'SHIFT CHANGE', secs: 180, patience: 36, every: [340, 720], needs: ['feed', 'diaper', 'cold', 'swaddle', 'leads', 'cry', 'meds'], stars: [200, 360, 520], twins: true,
+      id: 'shift4', name: 'SHIFT 4', title: 'SHIFT CHANGE', secs: 180, patience: 36, every: [340, 720], needs: ['feed', 'diaper', 'cold', 'swaddle', 'leads', 'cry', 'meds'], stars: [170, 310, 450], twins: true,
       report: { first: 720, every: [1320, 1920], patience: 1080, hold: 150 },
       blurb: 'Six babies (with twins), meds to match, and the next shift wants report. The big one.',
       map: ['cFWWcBc123cLcDc', 'c.............c', 'c.Ii..Ii..Ii..c', 'c.ii..ii..ii..c', 'c.............T', 'G.Ii..Ii..Ii..c', 'c.ii..ii..ii..c', 'ccccSSccRRccccc'],
@@ -20832,13 +20836,14 @@
   }
 
   // Charge Nurse Dot, back on the floor once MECHA-BABY is parked. With Hannah along, it's her shift.
-  // Every shift, three stars: Charge Nurse Dot gives Nate a heart container (he stood by the door the
-  // whole time and never touched a thing)
+  // Every shift passed (a star or more): Charge Nurse Dot gives Nate a heart container (he stood by
+  // the door the whole time and never touched a thing). Three stars on every shift is an achievement.
   G.nicuAllStars = () => { const N = nicuState(); return NICU_SHIFTS.every((S0) => N[S0.id] && N[S0.id].stars >= 3); };
+  G.nicuAllPassed = () => { const N = nicuState(); return NICU_SHIFTS.every((S0) => N[S0.id] && N[S0.id].stars >= 1); };
   S.nicuHeart = function* () {
     const f = flags(), s = G.state;
     f.nicuHeart = true;
-    yield G.say('Charge Nurse Dot', 'Every shift. Every star. Hannah, that\'s the best this unit has ever run.');
+    yield G.say('Charge Nurse Dot', 'Every shift, Hannah. Day, evening, nights and shift change. This unit has never run better.');
     yield G.say('Charge Nurse Dot', 'And you. By the door. You never touched a single thing. Do you know how rare that is?');
     yield G.say('Charge Nurse Dot', 'Here. Every nurse on the unit signed it.');
     s.maxHp += 2; s.hp = s.maxHp;
@@ -20859,8 +20864,8 @@
       yield G.say('Charge Nurse Dot', 'Save it after your shift. Babies first. Always.');
       yield G.say('Hannah', 'Nate, want to see what I actually do all day? Stand by the door. Don\'t touch anything. I have to RUN.');
     } else yield G.say('Charge Nurse Dot', 'Back on the floor, Hannah? Good. They missed you.');
-    // (a save that already had every star before the heart was a thing)
-    if (!f.nicuHeart && G.nicuAllStars()) yield* S.nicuHeart();
+    // (a save that already passed every shift before the heart was a thing)
+    if (!f.nicuHeart && G.nicuAllPassed()) yield* S.nicuHeart();
     for (;;) {
       const r = yield nicuMenuCmd();
       if (!r) { G.play.overlay = null; yield G.say('Charge Nurse Dot', 'Good work today. Go home and sleep, Hannah.'); return; }
@@ -20884,7 +20889,7 @@
       if (!was.stars && res.stars && i < NICU_SHIFTS.length - 1) yield G.say(null, '{y}' + NICU_SHIFTS[i + 1].name + ': ' + NICU_SHIFTS[i + 1].title + '{/} is open!');
       if (r.id === 'shift3' && res.stars === 3 && was.stars < 3) yield G.say('Charge Nurse Dot', 'The night shift. Twins. Three stars. Hannah, when I retire, this unit is yours.');
       if (r.id === 'shift4' && res.stars === 3 && was.stars < 3) yield G.say('Charge Nurse Dot', 'Six babies, meds, AND report, and nobody waited. I\'m putting you up for Nurse of the Year. Don\'t argue.');
-      if (!f.nicuHeart && G.nicuAllStars()) yield* S.nicuHeart();
+      if (!f.nicuHeart && G.nicuAllPassed()) yield* S.nicuHeart();
       G.play.autosave();
     }
   };
