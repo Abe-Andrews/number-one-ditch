@@ -847,7 +847,8 @@
     if (G.studioOpen && G.studioOpen()) {
       const ns = (s.songs || []).length;
       if (!f.studioMet) side.push({ name: 'Studio B', status: 'A recording studio', kind: 'rumor', where: 'Lafayette - the Williams Center', hint: 'There\'s a recording studio in the Williams Center for the Arts, up the path north of the quad. Nate has an instrument now.' });
-      else add('Nate\'s studio', false, G.sayable(ns) + ' song' + (ns === 1 ? '' : 's') + ' saved', 'Lafayette - Studio B', 'Record up to eight tracks, live, at the console in Studio B. Save a song, then PLAY IN GAME to make it the game\'s music.' + (s.items.metronome ? '' : ' (Abe might have a metronome once you\'ve got three instruments.)'));
+      // (done once a saved song is the game's music: PLAY IN GAME)
+      else add('Nate\'s studio', (f.studioMix || (s.mixtape != null && (s.songs || [])[s.mixtape])) && (s.mixtape != null ? 'It\'s the game\'s music!' : 'Done!'), G.sayable(ns) + ' song' + (ns === 1 ? '' : 's') + ' saved', 'Lafayette - Studio B', 'Record up to eight tracks, live, at the console in Studio B. Save a song, then PLAY IN GAME to make it the game\'s music.' + (s.items.metronome ? '' : ' (Abe might have a metronome once you\'ve got three instruments.)'));
     }
     if (f.mobileBeaten && s.party.includes('hannah')) {
       const N = s.nicu || {}, ns = ['shift1', 'shift2', 'shift3', 'shift4'].reduce((t, k) => t + ((N[k] && N[k].stars) || 0), 0);
@@ -10879,6 +10880,7 @@
           else if (this.pickKind === 'save') this.confirm('Save over "' + row.name + '"?', () => { songs[i] = cloneSong(this.song); G.play.autosave(); this.say('Saved "' + this.song.name + '".'); }, 'pick');
           else {
             G.state.mixtape = row.off ? null : i;
+            if (!row.off) G.state.flags.studioMix = true;   // (the Nate's studio quest: done for good)
             G.audio.setMix(G.mixFor());
             this.mode = 'nav';
             this.say(row.off ? 'The game\'s own music is back.' : '"' + row.name + '" is the game\'s music now. Everywhere.');
