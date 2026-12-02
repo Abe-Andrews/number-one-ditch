@@ -788,6 +788,7 @@
       const hint = !f.mine_boulder ? 'Somebody rolled a boulder over the winze in the tunnels. Somebody strong could move it.'
         : !f.mineOld ? 'The winze down from the flooded level is across a stope full of black water. If only it would freeze.'
           : !f.mine_mohs ? 'The old miners\' door in the Continental workings: strike its four crystals, softest first.'
+            : !f.mine_ironBeaten && !f.fin_done ? 'The winze down to the vault is boarded up, and something is humming down there. Come back once Father Eggmas is dealt with.'
             : !f.mine_ironBeaten ? 'Something guards the vault at the very bottom of the mine.'
               : 'Crack geodes at the rock crusher in Van Wickle Hall. The deeper they came from, the better.';
       add('The Andover depths', f.mine_ironBeaten && 'Old Iron beaten!', 'Deepest: level ' + G.sayable(deep) + ' of 4', 'Andover', hint, [deep, 4]);
@@ -3202,7 +3203,7 @@
       row('The Last One Up', f.lastUpDone, 'Home - the front hall', 'With Abe in the party, check the tape by the light switch.'),
       row('The 2 AM Taco Bell run', f.tacoRunDone, 'Home - Lily\'s room', 'Lily\'s phone keeps buzzing on her bed. Sneak out, and don\'t wake anyone.'),
       count('Hannah\'s book club', Object.keys(s.bookClub || {}).length, G.CLUB_BOOKS.length, 'Home - the basement', 'Bring Hannah to the little door and read every book with the Globglogabgalab.'),
-      row('Old Iron', f.mine_ironBeaten, 'Andover - the very bottom', 'Work down through all four levels of the mines and beat what guards the vault.'),
+      row('Old Iron', f.mine_ironBeaten, 'Andover - the very bottom', 'Work down through all four levels of the mines and beat what guards the vault. (The way down opens once Father Eggmas is beaten.)'),
       // (the treasure chests aren't on this list: they're just bonus shark teeth and geodes)
       core('The old fisherman', s.items.rod, 'The Bay - the island', 'Bonk five gulls when they swoop down low, and he hands over his spare rod.'),
       // (Matt's fish survey isn't on this list: fishing with him is just a way to earn shark teeth)
@@ -13422,7 +13423,22 @@
     setup(w) {
       const f = flags();
       mineLadder(w, 19, 3, () => G.play.warp('andoverFlood', 18, 24, 'up'));
-      mineWinze(w, 19, 28, () => G.play.warp('andoverVault', 5, 5, 'down'));
+      // the winze down to the vault (Old Iron's level): boarded up until Father Eggmas is beaten
+      if (f.fin_done) mineWinze(w, 19, 28, () => G.play.warp('andoverVault', 5, 5, 'down'));
+      else {
+        w.addProp({ img: G.spr.winzeHole, tx: 19, ty: 28, h: 2, dx: 4, dy: -6, flat: true });
+        w.blockTiles(19, 28, 2, 2);
+        w.props.push({ img: null, x: 0, y: 0, base: 0, flat: true, hit: [19 * 16, 28 * 16, 21 * 16, 30 * 16], talk: S.vaultSealed, draw(ctx, cx, cy) {
+          // planks nailed across the hole
+          const x = 19 * 16 + 2 - cx, y = 28 * 16 + 4 - cy;
+          for (const [oy, tilt] of [[4, 0], [13, 1], [21, 0]]) {
+            ctx.fillStyle = '#4a3220'; ctx.fillRect(x, y + oy + tilt + 1, 28, 4);
+            ctx.fillStyle = '#7a5434'; ctx.fillRect(x, y + oy + tilt, 28, 4);
+            ctx.fillStyle = '#9a7048'; ctx.fillRect(x, y + oy + tilt, 28, 1);
+            ctx.fillStyle = '#c8c8d0'; ctx.fillRect(x + 2, y + oy + tilt + 1, 1, 1); ctx.fillRect(x + 25, y + oy + tilt + 1, 1, 1);
+          }
+        } });
+      }
       mineVeins(w, 'old', 3, [[6, 11], [12, 14], [17, 10], [24, 14], [30, 11], [34, 14], [4, 18], [4, 22], [9, 22], [16, 27], [23, 29]]);
       // the old miners' door
       const door = { flag: 'mine_mohs', lit: [], wrong: 0 };
@@ -13555,6 +13571,11 @@
         yield G.say('Nate', 'There IS shame. But there\'s no shame.');
       })();
     },
+  };
+  // the boarded-up winze to the vault, before Father Eggmas is beaten
+  S.vaultSealed = function* () {
+    yield G.say(null, 'The winze down to the bottom of the mine is boarded up tight. Something down there is humming. Low, and very heavy.');
+    yield G.say('Nate', 'Whatever that is, it can wait. Father Eggmas first.');
   };
   S.oldIronWake = function* () {
     const w = G.play.world, boss = w.iron, f = flags();
