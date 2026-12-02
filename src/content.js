@@ -11680,8 +11680,9 @@
     {
       id: 'khabib', name: 'KHABIB', full: 'KHABIB NURMAGOMEDOV',
       style: 'Retired undefeated, 29-0. Sambo, judo and wrestling: takedowns, then ground and pound.',
-      hp: 115, speed: 1, dmg: 1, aggro: 0.55, block: 0.4, grab: 0.5, jump: 0.02, combo: 0.15,
-      special: 'doubleLeg', also: 'grab', every: 150, walkout: 'papakha',
+      // (eased: he shot takedowns and grabbed so often it was mostly a fight on your back)
+      hp: 100, speed: 1, dmg: 1, aggro: 0.45, block: 0.3, grab: 0.3, jump: 0.02, combo: 0.15,
+      special: 'doubleLeg', also: 'grab', every: 200, walkout: 'papakha',
       intro: 'You will be on your back very soon, my friend.', rage: 'Enough playing.',
       win: 'Khabib retired 29 and 0. Does this count? ...It counts.',
     },
@@ -11747,7 +11748,7 @@
     powerbomb: { start: 4, active: 3, rec: 24, reach: 22, dmg: 18, grab: true, bomb: true, poses: ['grab', 'grab', 'grab'] },
     leftStraight: { start: 6, active: 4, rec: 14, reach: 34, dmg: 12, stun: 22, dash: 2.2, h: 'high', poses: ['punch1', 'punch2', 'punch1'] },
     spinKick: { start: 10, active: 4, rec: 16, reach: 32, dmg: 13, down: true, h: 'mid', spin: true, poses: ['kick1', 'kick2', 'kick1'] },
-    doubleLeg: { start: 8, active: 18, rec: 22, reach: 16, dash: 3.2, smash: true, poses: ['block', 'shoot', 'block'] },
+    doubleLeg: { start: 10, active: 18, rec: 22, reach: 16, dash: 3.2, smash: true, poses: ['block', 'shoot', 'block'] },
     suplexArmbar: { start: 3, active: 3, rec: 20, reach: 22, dmg: 12, grab: true, armbar: true, poses: ['grab', 'grab', 'grab'] },
     flyingKnee: { start: 6, active: 999, rec: 16, reach: 26, dmg: 11, down: true, h: 'mid', poses: ['knee', 'knee', 'idle1'], leap: [3.2, 4.2] },
     oblique: { start: 5, active: 3, rec: 12, reach: 36, dmg: 7, stun: 20, h: 'low', poses: ['kick1', 'oblique', 'kick1'] },
