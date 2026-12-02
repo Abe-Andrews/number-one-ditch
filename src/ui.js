@@ -216,6 +216,7 @@
     { id: 'hiphop', name: 'The Shopping Cart', desc: 'Make it through Dad\'s hip hop class.', ok: (s) => s.flags.hipHopDone, secret: true },
     { id: 'club', name: 'Bookworm', desc: 'Read every book in Hannah\'s book club.', ok: (s) => s.flags.clubDone, secret: true },
     { id: 'nicuStars', name: 'Charge Nurse', desc: 'Get three stars on every NICU shift.', ok: () => G.nicuAllStars(), secret: true },
+    { id: 'bmf', name: 'BMF', desc: 'Beat Nani at fight night.', ok: (s) => !!(s.fights || {}).nani, secret: true },
     { id: 'jamStars', name: 'Session Player', desc: 'Get three stars on every song with Abe.', ok: (s) => G.JAM_SONGS.every((sg) => ((s.jams || {})[sg.id] || 0) >= 3), secret: true },
     { id: 'dunk', name: 'Splash Zone', desc: 'Get thrown in the water by Abe.', ok: () => G.dunksFound() >= 1, secret: true },
     { id: 'rocks', name: 'Rock Hound', desc: 'Find every rock.', ok: () => G.rocksFound() >= G.ROCKS.length },

@@ -275,7 +275,9 @@
   };
   // ...and her fight night look: a blue old-lady cardigan, buttoned all the way up, with a round
   // white collar, white cuffs, pearl buttons and little pink flowers stitched on
+  // (a little shorter than everyday Nani: she's the smallest thing in the octagon)
   G.CAST.naniFight = Object.assign({}, G.CAST.nani, {
+    torso: 5, legs: 2,
     coat: '#6a8ee0', collar: '#fcfaf4', cuffs: '#fcfaf4', cardigan: { buttons: '#fff8e8', flower: '#e8789a' },
   });
 
@@ -842,7 +844,8 @@
       const FS = s.fights || {}, five = G.FIGHTERS.filter((F) => !F.secret), nf = five.filter((F) => FS[F.id]).length;
       if (!f.fightMet) side.push({ name: 'The locker room', status: 'Sounds like a fight in there', kind: 'rumor', where: 'Easton Fair - the Expo Hall', hint: 'The locker room door at the back of the Expo Hall is propped open now. Bring Doron.' });
       else if (nf < five.length) add('Doron\'s fight night', false, G.sayable(nf) + '/' + G.sayable(five.length) + ' beaten', 'Easton Fair - the Expo Hall', 'Doron takes on his favorite UFC fighters in the Expo Hall locker room. Beat Jon Jones for the Micro Mayhem title belt.', [nf, five.length]);
-      else add('Doron\'s fight night', FS.nani && 'BMF!', 'A secret challenger is waiting', 'Easton Fair - the Expo Hall', 'Someone in a knit sweater is waiting in the Expo Hall locker room. Nani has some notes.');
+      // (done once the five are beaten: Nani is a bonus, with her own achievement)
+      else add('Doron\'s fight night', FS.nani ? 'BMF!' : 'Champion!', 'Champion!', 'Easton Fair - the Expo Hall', FS.nani ? 'Doron beat everybody. Even Nani.' : 'Doron has the belt. But someone in a knit sweater is waiting in the Expo Hall locker room, if you want her. Nani has some notes.');
     }
     if (G.studioOpen && G.studioOpen()) {
       const ns = (s.songs || []).length;
@@ -3161,7 +3164,7 @@
   // 100%: everything there is to do. The `core` rows are the story, the first side quests, every rock
   // and every photo: finishing those wakes him. They can't be the whole list, because he and the Boss
   // Rush he unlocks are on it too (and minigames never hold the story up). Add anything new here.
-  const CHESTS = ['campus_teeth', 'minePocket', 'mineGrotto', 'mineVault', 'mineSump', 'cbbt_teeth'], HEARTS = 11;
+  const CHESTS = ['campus_teeth', 'minePocket', 'mineGrotto', 'mineVault', 'mineSump', 'cbbt_teeth'], HEARTS = 10; // (Nani's is a bonus: beating her is optional)
   G.completion = () => {
     const f = flags(), s = G.state, FS = s.fights || {}, J = s.jams || {}, N = s.nicu || {};
     const row = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint });
@@ -3180,7 +3183,7 @@
       core('The protesters', f.protestReward, 'Easton Fair', 'Hear out every protester at the fair. All of them. Nobody ever does.'),
       row('Grandma Rose\'s funnel cake', f.roseTraded, 'Easton Fair', 'Grandma Rose is wandering the fair, and she\'ll trade for a funnel cake.'),
       count('The fair games', [f.balloonWon, f.goldenDuck, f.raceWon].filter(Boolean).length, 3, 'Easton Fair', 'Bring Lily to the balloon booth, hook the golden duck with the Surf Rod, and win the water race with the bidet.'),
-      count('Doron\'s fight night', G.FIGHTERS.filter((F) => FS[F.id]).length, G.FIGHTERS.length, 'Easton Fair - the Expo Hall', 'Bring Doron to the locker room and beat all five fighters. Then see who shows up.'),
+      count('Doron\'s fight night', G.FIGHTERS.filter((F) => !F.secret && FS[F.id]).length, G.FIGHTERS.filter((F) => !F.secret).length, 'Easton Fair - the Expo Hall', 'Bring Doron to the locker room and beat all five fighters, up to Jon Jones. (Whoever shows up after that is just for bragging.)'),
       core('The boulder', f.boulderGone, 'Lafayette - the south road', 'Bring Doron to the boulder.'),
       row('Nate\'s studio', f.studioMix || (s.mixtape != null && (s.songs || [])[s.mixtape]), 'Lafayette - the Williams Center', 'Record a song at the console in Studio B, save it, then PLAY IN GAME to make it the game\'s music.'),
       core('Dad\'s hip hop class', f.hipHopDone, 'College Hill - the grocery store', 'It\'s REAL. Find Dad at the grocery store and copy his moves.'),
@@ -12172,7 +12175,7 @@
           }[sp];
           if (ok) {
             E.cool = Math.round(F.every * (0.7 + R() * 0.6));
-            const shout = { powerbomb: 'POWERBOMB!', doubleLeg: 'DOUBLE LEG!', suplexArmbar: 'SUPLEX...', spinKick: 'HYAH!', haymaker: 'OH, HONEY!' }[sp];
+            const shout = { powerbomb: 'POWERBOMB!', doubleLeg: 'DOUBLE LEG!', suplexArmbar: 'SUPLEX...', spinKick: 'HYAH!', haymaker: 'HAYMAKER!' }[sp];
             if (shout) this.say(E, shout);
             this.begin(E, sp);
             return;
@@ -12630,7 +12633,7 @@
       G.play.overlay = null;
       if (r === 'quit') { yield G.say('Doron', 'Tapping out? ...Fine. We\'ll run it back.'); continue; }
       if (!r.won) {
-        if (F.id === 'nani') yield G.say('Nani', ['Hands up, honey. Hands UP.', 'Nani is still undefeated, sweetheart.', 'Get up, sweetheart. Again.'][losses++ % 3]);
+        if (F.id === 'nani') yield G.say('Nani', ['Hands up. Hands UP.', 'Nani is still undefeated, sweetheart.', 'Get up, sweetheart. Again.'][losses++ % 3]);
         else yield G.say('Doron', ['He got lucky. Run it back.', 'I was feeling him out. NOW I\'m ready.', 'That didn\'t count. Nobody saw that.'][losses++ % 3]);
         continue;
       }
@@ -12678,7 +12681,7 @@
     if (fromDoron) {
       yield G.say('Doron', 'Oh. Nate. Nani left this for you. She said you were a wonderful cornerman.');
     } else {
-      yield G.say('Nani', 'And Nate, honey. You were a wonderful cornerman. Nani knitted you something.');
+      yield G.say('Nani', 'And Nate. You were a wonderful cornerman. Nani knitted you something.');
       yield G.say('Nate', 'Thanks, Nani.');
     }
     s.maxHp += 2; s.hp = s.maxHp;
@@ -21567,7 +21570,7 @@
     const goodbye = {
       doron: 'Nate... my legs... I can\'t move my LEGS...',
       dad: 'Son... run...',
-      michelle: 'Nate, honey, I love y...',
+      michelle: 'Nate, I love y...',
       abe: 'Nate, quick ques...',
       romulus: '*whimper*',
       hannah: 'Nate, GO! Get out of h...',
@@ -21683,7 +21686,7 @@
       ['Lily', 'Go get Mom.'],
     ],
     michelle: [
-      ['Michelle', '...Nate? Oh, honey. Look at you.'], ['Michelle', 'Did I throw my good pots at you? My GOOD pots?'],
+      ['Michelle', '...Nate? Oh, Nate. Look at you.'], ['Michelle', 'Did I throw my good pots at you? My GOOD pots?'],
       ['Nate', 'And the chickens.'], ['Michelle', 'Henrietta! ...Well. She\'s always been a fighter.'],
       ['Michelle', 'Come here.'], [null, 'Mom hugs Nate. She smells like the garden.'],
       ['Michelle', 'You are so brave. I\'m so proud of you.'],
@@ -21969,7 +21972,7 @@
     doron: ['GO, NATE! LEG DAY!', 'Best ditch in the world. I said it and I meant it.'],
     dad: ['Peace be with you, son.', 'I think about pH often. Here, it\'s about seven. Good ditch.'],
     lily: ['I\'m okay. I\'m okay. ...I\'m okay.', 'He\'s going in the box. FAR back in the box.'],
-    michelle: ['Be careful, honey!', 'I packed extra sandwiches. For after.'],
+    michelle: ['Be careful, Nate!', 'I packed extra sandwiches. For after.'],
     abe: ['Nice crack. Still thinking about it.', 'How many sides on a... no. Not today. You earned a day off.'],
     hannah: ['Let me know if anything hurts.', 'I\'m going to need to check EVERYBODY when we get home.'],
     romulus: ['*wag wag wag*', '*rolls over for a belly rub*'],
@@ -22265,7 +22268,7 @@
     doron: ['This is leg day. I\'m calling it. This counts.', 'I\'ve marched farther than this with a full pack. In the Army.'],
     lily: ['I\'m fine. Keep walking. I\'m fine.', 'If I see that egg, I am going to say No so hard.'],
     abe: ['New rule: nobody chases anybody with anything.', 'This is the weirdest Christmas I\'ve ever been to, and it isn\'t even Christmas.'],
-    michelle: ['Stay where I can see you, honey.', 'Those are nice lights. I hate that they\'re nice.'],
+    michelle: ['Stay where I can see you.', 'Those are nice lights. I hate that they\'re nice.'],
     dad: ['Keep going, son. We\'re right behind you.', 'The Lord is my shepherd. ...Nate, is that reindeer looking at us?'],
   };
   S.walkTalk = (id) => (function* () {
