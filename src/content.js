@@ -3164,7 +3164,7 @@
   // 100%: everything there is to do. The `core` rows are the story, the first side quests, every rock
   // and every photo: finishing those wakes him. They can't be the whole list, because he and the Boss
   // Rush he unlocks are on it too (and minigames never hold the story up). Add anything new here.
-  const CHESTS = ['campus_teeth', 'minePocket', 'mineGrotto', 'mineVault', 'mineSump', 'cbbt_teeth'], HEARTS = 10; // (Nani's is a bonus: beating her is optional)
+  const HEARTS = 10; // (Nani's is a bonus: beating her is optional)
   G.completion = () => {
     const f = flags(), s = G.state, FS = s.fights || {}, J = s.jams || {}, N = s.nicu || {};
     const row = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint });
@@ -3200,7 +3200,7 @@
       row('The 2 AM Taco Bell run', f.tacoRunDone, 'Home - Lily\'s room', 'Lily\'s phone keeps buzzing on her bed. Sneak out, and don\'t wake anyone.'),
       count('Hannah\'s book club', Object.keys(s.bookClub || {}).length, G.CLUB_BOOKS.length, 'Home - the basement', 'Bring Hannah to the little door and read every book with the Globglogabgalab.'),
       row('Old Iron', f.mine_ironBeaten, 'Andover - the very bottom', 'Work down through all four levels of the mines and beat what guards the vault.'),
-      count('Every treasure chest', CHESTS.filter((id) => f['chest_' + id]).length, CHESTS.length, 'All over', s.visited && s.visited.andover ? 'Lafayette, the bay, and three down in the Andover mines. One of those needs the Surf Rod.' : 'A few around Lafayette and the bay, and more in places you haven\'t found yet.'),
+      // (the treasure chests aren't on this list: they're just bonus shark teeth and geodes)
       core('The old fisherman', s.items.rod, 'The Bay - the island', 'Bonk five gulls when they swoop down low, and he hands over his spare rod.'),
       // (Matt's fish survey isn't on this list: fishing with him is just a way to earn shark teeth)
       row('The Two-Liter', f.popBeaten, 'The Bay - the Chesapeake Channel Tunnel', 'Beat it at the far end of the tunnel.'),
