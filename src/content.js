@@ -13423,6 +13423,19 @@
     setup(w) {
       const f = flags();
       mineLadder(w, 19, 3, () => G.play.warp('andoverFlood', 18, 24, 'up'));
+      // a miner's ledger from 1777-78, on a crate beside the winze: the vault, the last of the
+      // Continental Army's shot, and the lodestone they set to guard it (Old Iron)
+      w.blockTiles(22, 28, 1, 1);
+      w.props.push({ img: null, x: 0, y: 0, base: 28 * 16 + 14, hit: [22 * 16, 28 * 16, 23 * 16, 29 * 16], talk: S.continentalLedger, draw(ctx, cx, cy) {
+        const x = 22 * 16 + 2 - cx, y = 28 * 16 + 2 - cy;
+        ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + 1, y + 12, 12, 2);
+        ctx.fillStyle = '#5a3e26'; ctx.fillRect(x, y + 5, 12, 8); ctx.fillStyle = '#7a5434'; ctx.fillRect(x, y + 5, 12, 2);
+        ctx.fillStyle = '#4a3220'; ctx.fillRect(x + 5, y + 7, 2, 6);
+        // the ledger, open: brown pages in a dark leather cover
+        ctx.fillStyle = '#3a2216'; ctx.fillRect(x + 1, y + 1, 10, 5);
+        ctx.fillStyle = '#d8c8a0'; ctx.fillRect(x + 2, y + 1, 3, 4); ctx.fillRect(x + 7, y + 1, 3, 4);
+        ctx.fillStyle = '#8a7a5a'; ctx.fillRect(x + 2, y + 2, 3, 1); ctx.fillRect(x + 7, y + 2, 3, 1); ctx.fillRect(x + 2, y + 4, 2, 1); ctx.fillRect(x + 7, y + 4, 2, 1);
+      } });
       // the winze down to the vault (Old Iron's level): boarded up until Father Eggmas is beaten
       if (f.fin_done) mineWinze(w, 19, 28, () => G.play.warp('andoverVault', 5, 5, 'down'));
       else {
@@ -13572,6 +13585,20 @@
       })();
     },
   };
+  // The miner's ledger in the Continental Workings: how Old Iron came to be at the vault door.
+  // (Andover's iron really did go to the Continental Army, and Congress took over the works in
+  // 1778; the lodestone guardian is the miners' legend, and the game's)
+  S.continentalLedger = function* () {
+    const f = flags();
+    yield G.say(null, 'An old ledger on a crate, its pages brown and stiff. Most of it is tons and dates. Three entries are different.');
+    yield G.say(null, '"ANDOVER, 1777. The Army takes every ton we raise, for shot and for steel. We work by candle and are glad of it."');
+    yield G.say(null, '"1778. The Congress has the works now. The Redcoats know where the shot comes from. The foreman says what we cannot ship, we will hide."');
+    yield G.say(null, '"We filled the vault below with the last of the shot and sealed it. The old men set a lodestone at the door and said words over it. They say it listens. They say if anyone comes for the iron, it stands up."');
+    if (f.mine_ironBeaten) yield G.say('Nate', 'And it did stand up. Almost two hundred and fifty years later, it stood up.');
+    else if (f.ironMet) yield G.say('Nate', '...Old Iron. They MADE him. To guard the Army\'s iron.');
+    else yield G.say('Nate', 'A guard. Made of lodestone. That\'s a legend. That\'s just a legend.');
+    f.ledgerRead = true;
+  };
   // the boarded-up winze to the vault, before Father Eggmas is beaten
   S.vaultSealed = function* () {
     yield G.say(null, 'The winze down to the bottom of the mine is boarded up tight. Something down there is humming. Low, and very heavy.');
@@ -13614,6 +13641,7 @@
       f.ironMet = true;
       yield G.say('Nate', 'That\'s not a rock. That is NOT a rock.');
       yield G.say('Nate', 'Magnetite. A whole... person of it. A lodestone the size of a car.');
+      yield G.say('Nate', f.ledgerRead ? 'The ledger. "If anyone comes for the iron, it stands up." He\'s still guarding the Continental Army\'s shot.' : 'He\'s been down here since the Revolution. Guarding something.');
       if (G.with('doron')) yield G.say('Doron', 'I can take him.');
       else if (G.with('lily')) yield G.say('Lily', 'I am going back up the ladder.');
       else if (G.with('abe')) yield G.say('Abe', 'I brought a cable. I don\'t think I brought enough cable.');
@@ -13653,6 +13681,10 @@
       yield G.itemGet(G.spr.heartBig, 'Something glows in the rubble where his furnace was: a {r}Heart Container{/}! Max hearts +1.');
     }
     yield G.say(null, 'Behind him, the gate to the vault is open.');
+    if (first) {
+      yield G.say(null, 'Through the gate, stacked against the far wall: cannonballs. Rows and rows of them, rusted together, right where the miners left them in 1778.');
+      yield G.say('Nate', 'The last of the Continental Army\'s iron. He kept it safe for almost two hundred and fifty years.');
+    }
   };
   // Dan Hurd, prospecting at the bottom of the mine. Nate loves him. Once a visit, he'll run a pan with Nate.
   const DAN_TIPS = [
