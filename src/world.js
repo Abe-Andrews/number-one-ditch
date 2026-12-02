@@ -351,7 +351,13 @@
     }
 
     // Floating text (taunts, "CLANK!", etc.)
+    // (a pop that would land on top of a fresh one, like a vein's CRACK! and the +1 geode right
+    // after it, steps up a line instead)
     pop(x, y, text, color = '#f8d850') {
+      for (let k = 0; k < 5; k++) {
+        if (!this.texts.some((o) => o.t > 36 && Math.abs(o.x - x) < 48 && Math.abs(o.y - y) < 10)) break;
+        y -= 10;
+      }
       this.texts.push({ x, y, text, color, t: 60 });
     }
 
