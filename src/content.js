@@ -3202,7 +3202,7 @@
       row('Old Iron', f.mine_ironBeaten, 'Andover - the very bottom', 'Work down through all four levels of the mines and beat what guards the vault.'),
       count('Every treasure chest', CHESTS.filter((id) => f['chest_' + id]).length, CHESTS.length, 'All over', s.visited && s.visited.andover ? 'Lafayette, the bay, and three down in the Andover mines. One of those needs the Surf Rod.' : 'A few around Lafayette and the bay, and more in places you haven\'t found yet.'),
       core('The old fisherman', s.items.rod, 'The Bay - the island', 'Bonk five gulls when they swoop down low, and he hands over his spare rod.'),
-      count('Matt\'s fish survey', G.fishCaughtKinds(), G.FISH_ORDER.length, 'The Bay - Island 2', 'Go fishing with Matt Oliver and catch one of everything out there.'),
+      // (Matt's fish survey isn't on this list: fishing with him is just a way to earn shark teeth)
       row('The Two-Liter', f.popBeaten, 'The Bay - the Chesapeake Channel Tunnel', 'Beat it at the far end of the tunnel.'),
       core('Tyler', f.tylerBeaten, 'The Bay - the Thimble Shoal tunnel', 'Snap him out of it.'),
       row('Anette\'s thirsty plants', f.plantsDone, 'Chesapeake - the condo street', 'Water all five of her potted plants with the bidet, then tell her.'),
@@ -3269,7 +3269,6 @@
     'Hannah\'s book club': (f) => f.clubMet,
     'Old Iron': (f) => f.andoverMine,
     'The old fisherman': (f, s) => f.rodQuest || s.items.rod,
-    'Matt\'s fish survey': (f) => f.mattMet,
     'The Two-Liter': (f, s) => s.visited && s.visited.chesTunnel,
     'Tyler': (f) => f.hoodedMet,
     'Anette\'s thirsty plants': (f) => f.plantQuest,
