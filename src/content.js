@@ -13571,7 +13571,8 @@
       }
       mineCritters(w, 4, [['knocker', 31, 9], ['mimic', 25, 8], ['bat', 30, 7], ['bat', 15, 4]]);
       // Old Iron's chamber is lit: lanterns on timber sets along both walls
-      mineLanterns(w, [[14 * 16, 15 * 16 + 2, true], [21 * 16, 15 * 16 + 2, true], [28 * 16, 15 * 16 + 2, true], [14 * 16, 25 * 16 + 6, false], [27 * 16, 25 * 16 + 6, false]]);
+      // (the third top one sits at x 25, clear of the passage in at x 28-29: it used to straddle it)
+      mineLanterns(w, [[14 * 16, 15 * 16 + 2, true], [20 * 16, 15 * 16 + 2, true], [25 * 16, 15 * 16 + 2, true], [14 * 16, 25 * 16 + 6, false], [27 * 16, 25 * 16 + 6, false]]);
     },
     tint: mineTint(4),
     onEnter() {
@@ -13647,6 +13648,10 @@
       else if (G.with('abe')) yield G.say('Abe', 'I brought a cable. I don\'t think I brought enough cable.');
       else if (G.with('hannah')) yield G.say('Hannah', 'If it pulls you in, walk AWAY from it. I\'ll patch you up after.');
     }
+    // a checkpoint just outside his chamber (the room above the passage in), so fainting in the
+    // fight starts you a few steps from the door instead of back at the ladder (saved after his
+    // intro, so a retry skips it)
+    { const s = G.state; s.map = 'andoverVault'; s.x = 28 * 16 + 16; s.y = 10 * 16 + 14; s.dir = 'down'; G.writeSave(); }
     yield G.camFocus(null, null, 30);
     yield G.banner('OLD IRON', 'the vault\'s guardian', 120);
     G.audio.play('boss');
