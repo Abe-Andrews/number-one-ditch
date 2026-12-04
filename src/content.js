@@ -2935,7 +2935,7 @@
     if (f.snackQuest && !s.items.candyCorn && !f.snacksDone && !f.momDenied) { yield* S.momCandy(); return; }
     if (s.items.pipe && !f.signal_jlc && !standOpening) yield* S.momSong();
     // (a save that already had everything: the garden quest starts here)
-    if (G.momBoughtAll() && !f.gardenMet) { yield* S.gardenStart(); return; }
+    if (G.momBoughtAll() && f.fin_done && !f.gardenMet) { yield* S.gardenStart(); return; }
     const menu = [];
     if (!s.items.chicken) menu.push(['The Chicken: 30', function* () {
       if (!(yield* momPay(30))) return;
@@ -3022,7 +3022,7 @@
     if (menu[c][1]) yield* menu[c][1]();
     else yield G.say('Michelle', 'Come back anytime! Tell your friends whose stand it is.');
     // that was the last thing she sells: the garden quest starts right away
-    if (G.momBoughtAll() && !f.gardenMet) yield* S.gardenStart();
+    if (G.momBoughtAll() && f.fin_done && !f.gardenMet) yield* S.gardenStart();
   };
 
   // ================================================================ THE BASEMENT
@@ -3203,7 +3203,7 @@
       core('Mom\'s missing books', f.shopOpen, 'Home', 'Follow the chewed pages down to the basement and bring Mom her books.'),
       row('Dad\'s snacks', f.snacksDone, 'Home', 'Candy corn and blue Doritos, for Dad in his workshop.'),
       core('The singer on the pond', f.jjBeaten, 'Home - past the bridge', 'Book him for Dad\'s church by surviving his whole set.'),
-      count('Mom\'s garden', Math.min(3, f.gardenWon || 0), 3, 'Home - Mom\'s flower stand', 'Buy everything at Mom\'s stand, then win all three nights of Not My Dahlias.'),
+      count('Mom\'s garden', Math.min(3, f.gardenWon || 0), 3, 'Home - Mom\'s flower stand', 'After Father Eggmas, buy everything at Mom\'s stand, then win all three nights of Not My Dahlias.'),
       count('Pipes made with Dad', G.pipesMadeCount(), G.PIPES.length, 'Home - the workshop', 'Turn every pipe on Dad\'s lathe, once everything at home is done.'),
       count('Tobacco blended with Dad', G.tinsMadeCount(), G.TOBACCOS.length, 'Home - the workshop', 'Blend every tobacco in Dad\'s pipe journal.'),
       row('Nate\'s bass', f.bassDone, 'Home + Chesapeake', 'Pass every jam song with Abe, and the half-finished bass gets its strings, finish and cable.'),
@@ -26226,7 +26226,8 @@
   // Each night's first win upgrades The Chicken (flags.chickenUp 1-3, see G.play.useItem).
   // Flags: gardenMet, gardenHow, gardenWon (nights won), chickenUp.
   G.momBoughtAll = () => { const s = G.state, f = s.flags; return !!(s.items.chicken && s.items.andoverKey && f.momHeart); };
-  G.eggCoolMax = () => ((G.state.flags.chickenUp || 0) >= 1 ? 24 : 40);
+  // (Quick: an egg every half second. It was 24 frames, and with the other upgrades she melted bosses)
+  G.eggCoolMax = () => ((G.state.flags.chickenUp || 0) >= 1 ? 30 : 40);
   const GARDEN_PLANTS = {
     barrel: { name: 'Rain Barrel', cost: 30, cool: 280, hp: 8, art: () => G.spr.rainBarrel },
     snap: { name: 'Snapdragon', cost: 50, cool: 220, hp: 8, art: (o) => G.spr.snapdragon[o ? 1 : 0] },
@@ -26746,7 +26747,7 @@
     f.chickenUp = Math.max(f.chickenUp || 0, c + 1);
     yield G.say('Michelle', 'You saved my garden. And Henrietta was watching the whole time. She has been eating very well.');
     G.audio.sfx('fanfare');
-    yield G.itemGet(G.spr.chickens.white.right[0], ['{y}The Chicken{/} got {y}Quick{/}! She fires a lot faster now.', '{y}The Chicken{/} got {y}Double Yolk{/}! Two eggs out of every shot.', '{y}The Chicken{/} got {y}Golden Eggs{/}! They hit three times as hard.'][c]);
+    yield G.itemGet(G.spr.chickens.white.right[0], ['{y}The Chicken{/} got {y}Quick{/}! She fires a lot faster now.', '{y}The Chicken{/} got {y}Double Yolk{/}! Two eggs out of every shot.', '{y}The Chicken{/} got {y}Golden Eggs{/}! They hit troublemakers half again as hard. (Bosses are tougher than that.)'][c]);
     if (c === 2) {
       yield G.say('Nate', 'Mom. This chicken is a weapon.');
       yield G.say('Michelle', 'She\'s a small business.');

@@ -428,8 +428,10 @@
         if (!(s.items.eggs > 0)) { G.audio.sfx('bump'); this.world.pop(p.x, p.y - 30, 'OUT OF EGGS!', '#f8f8f0'); this.eggCool = 20; return; }
         s.items.eggs--;
         // (Mom's garden game upgrades her: Quick, then Double Yolk, then Golden Eggs: see G.EggShot)
-        if ((s.flags.chickenUp || 0) >= 2) for (const k of [-0.5, 0.5]) this.world.add(new G.EggShot(p.x + dx * 8, p.y + dy * 6, p.dir, k));
-        else this.world.add(new G.EggShot(p.x + dx * 8, p.y + dy * 6, p.dir));
+        // (a volley id: a Double Yolk pair only counts once against a boss)
+        const volley = (this.eggVolley = (this.eggVolley || 0) + 1);
+        if ((s.flags.chickenUp || 0) >= 2) for (const k of [-0.5, 0.5]) this.world.add(new G.EggShot(p.x + dx * 8, p.y + dy * 6, p.dir, k, volley));
+        else this.world.add(new G.EggShot(p.x + dx * 8, p.y + dy * 6, p.dir, 0, volley));
         this.eggCool = G.eggCoolMax();
         p.chickenT = 20;
         G.audio.sfx('bawk');
