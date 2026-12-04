@@ -26246,9 +26246,9 @@
     { name: 'Night 1: Chickens', plants: ['barrel', 'snap', 'rose', 'pkg'], water: 90, waves: [[6, 'c'], [14, 'c'], [22, 'cc'], [31, 'cc'], [40, 'ccc'], [50, 'ccc'], [60, 'cccc'], [72, 'cccccccc']] },
     // (night 2, eased twice: lots of water to start, more time between waves and lighter waves.
     // Animals move at their normal speed: a night can set slow, a speed multiplier, but this one doesn't)
-    // waterDrop: the chance a beaten animal drops water (not teeth); rain: every so many frames, a
-    // water drop turns up somewhere in the garden on its own
-    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 150, waterDrop: 0.8, rain: 360, waves: [[6, 'cc'], [17, 'd'], [29, 'ccd'], [41, 'dd'], [54, 'ccdd'], [68, 'cddd'], [83, 'ccddd'], [99, 'ccdddd']] },
+    // (a night can also set waterDrop, the chance a beaten animal drops water instead of teeth, and
+    // rain, every so many frames a water drop turns up on its own. Night 2 tried both, and it was too easy)
+    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 150, waves: [[6, 'cc'], [17, 'd'], [29, 'ccd'], [41, 'dd'], [54, 'ccdd'], [68, 'cddd'], [83, 'ccddd'], [99, 'ccdddd']] },
     { name: 'Night 3: Bears', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 130, boss: true, waves: [[8, 'cc'], [20, 'cd'], [32, 'b'], [44, 'ccdd'], [58, 'bdd'], [72, 'ccbb'], [88, 'ccdddb'], [104, 'cccdddbb']] },
     { name: 'The Long Night', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 150, endless: true, waves: [] },
   ];
