@@ -3960,7 +3960,7 @@
   };
 
   // Sifting the gravel bar in Brady Brook (once a visit). Prehnite washes out of
-  // the basalt upstream; it turns up for sure by the third try.
+  // the basalt upstream: the first sift always finds one, and after that it's a 30% chance a visit.
   // (direct: Nate is already sifting with X, so no question first)
   S.brookSift = function* (direct) {
     const w = G.play.world, f = flags();
@@ -3980,7 +3980,9 @@
     yield G.wait(30);
     f.siftTries = (f.siftTries || 0) + 1;
     const roll = Math.random();
-    if (roll < 0.3 || (f.siftTries >= 3 && !G.rocksHave('prehnite') && !(G.state.rocksFound || {}).prehnite)) {
+    // (the first one is a sure thing: until Nate has found prehnite, the gravel bar always has one.
+    // After that, a 30% chance a visit, for extras to crush)
+    if (roll < 0.3 || !(G.state.rocksFound || {}).prehnite) {
       yield* S.rockGive('prehnite');
       if (G.rocksHave('prehnite') === 1) yield G.say('Nate', 'Prehnite! It grows in the gas bubbles inside basalt. This came all the way down the brook.');
     } else {
@@ -12987,13 +12989,23 @@
         else w.addTrigger(42, 47, 7, 5, () => G.script.run(S.mikeyGoldenHour()));
       }
     },
-    // "I Pray to Jesus" on the pipe, beamed at the pool: it freezes over (for this visit)
+    // "I Pray to Jesus": every blast freezes exactly the water it went over (the brook, and the pool
+    // with the island in it), the same way every time. Aim it at the island and walk across.
     onIcy(w, p, beam) {
-      if (w.poolFrozen || !G.overlap(beam, [4 * 16, 1 * 16, 12 * 16, 6 * 16])) return false;
-      w.poolFrozen = true;
-      for (let y = 1; y <= 5; y++) for (let x = 4; x <= 11; x++) if (w.tileAt(x, y) === '~') w.setTile(x, y, 'I');
-      w.burst(8 * 16, 3 * 16, ['#ffffff', '#d8f4ff', '#a8e0ff'], 24, { speed: 1.8, life: 34, size: 2 });
-      w.pop(8 * 16, 2 * 16, 'THE POOL FROZE!', '#a8e0ff');
+      let n = 0, mx = 0, my = 0;
+      // (along the beam's own line, 10 px wide: what it visibly passed over)
+      const horiz = beam[2] - beam[0] > beam[3] - beam[1], cx = (beam[0] + beam[2]) / 2, cy = (beam[1] + beam[3]) / 2;
+      const r = horiz ? [beam[0], cy - 5, beam[2], cy + 5] : [cx - 5, beam[1], cx + 5, beam[3]];
+      for (let ty = Math.floor(r[1] / 16); ty <= Math.floor((r[3] - 1) / 16); ty++) for (let tx = Math.floor(r[0] / 16); tx <= Math.floor((r[2] - 1) / 16); tx++) {
+        if (w.tileAt(tx, ty) !== '~') continue;
+        w.setTile(tx, ty, 'I');
+        w.burst(tx * 16 + 8, ty * 16 + 8, ['#ffffff', '#d8f4ff', '#a8e0ff'], 3, { speed: 1.2, life: 24, size: 2 });
+        if (tx >= 4 && tx <= 11 && ty >= 1 && ty <= 5) w.poolFrozen = true;
+        n++; mx += tx; my += ty;
+      }
+      if (!n) return false;
+      w.pop(Math.round(mx / n) * 16 + 8, Math.round(my / n) * 16 - 4, 'IT FROZE!', '#a8e0ff');
+      G.audio.sfx('bell');
       return true;
     },
     // the flock's revenge: angry hens swoop in from off-screen for a few seconds
