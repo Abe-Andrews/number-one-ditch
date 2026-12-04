@@ -3005,7 +3005,7 @@
         yield G.say('Michelle', 'I wrap them with the same ribbon as the bouquets. Pyro Pete does the inside. I don\'t ask.');
       }
     }]);
-    menu.push(['Bouquet: 5 (heals)', function* () {
+    menu.push(['Bouquet (full heal): 5', function* () {
       if (s.hp >= s.maxHp) { yield G.say('Michelle', 'You look perfectly healthy. Save your teeth.'); return; }
       if (!(yield* momPay(5))) return;
       s.hp = s.maxHp;
@@ -26303,8 +26303,7 @@
         this.streak = this.streakT > 0 ? this.streak + 1 : 1; this.streakT = 150;
         const name = STREAKS[Math.min(this.streak, STREAKS.length - 1)];
         if (name) { this.pop(120, 58, name, '#f8d850'); this.shake = Math.max(this.shake, 4); G.audio.sfx('pop'); }
-        this.help = Math.min(1, this.help + a.help * (1 + Math.min(this.streak - 1, 3) * 0.4));
-        if (this.help >= 1 && !this.helpAt) { this.helpAt = true; G.audio.sfx('secret'); }
+        // (no HELP meter any more: the one bit of help each night is Mom's own JAMIE LEE CURTIS, on X)
         const col = Math.max(0, Math.min(GCOLS - 1, Math.floor((a.x - GOX) / GCW)));
         const kind = a.kind === 'bear' || Math.random() >= (N.waterDrop || 0.55) ? 'tooth' : 'water';
         this.drops.push({ r: a.row, c: col, kind, t: 460, big: a.kind === 'bear' });
@@ -26359,7 +26358,8 @@
         for (const a of this.animals) if (!a.run) { a.x = Math.min(GRIGHT + 10, a.x + 54); a.stun = 130; a.eat = 0; a.jump = 0; a.z = 0; }
         if (this.boss && !this.boss.gone) { this.boss.x = Math.min(GRIGHT - 6, this.boss.x + 40); this.boss.stun = 130; }
       },
-      // C, once the HELP meter is full: the family, one at a time
+      // (the family call-in: no longer reachable, since the HELP meter is gone. The only help is
+      // Mom's yell, on X)
       callHelp() {
         if (this.help < 1) { G.audio.sfx('bump'); return; }
         const who = crew[this.helpI++ % crew.length], r = this.r, c = this.c;
@@ -26560,7 +26560,6 @@
         if (inp.hit('r')) { this.sel = (this.sel + 1) % N.plants.length; G.audio.sfx('menu'); }
         if (inp.hit('a')) { inp.eat('a'); this.plant(); }
         if (inp.hit('b')) { inp.eat('b'); this.yell(); }
-        if (inp.hit('c')) this.callHelp();
         const n = inp.down('v') ? 3 : 1;
         for (let i = 0; i < n && !this.over && !this.lines; i++) this.sim();
         return false;
@@ -26648,10 +26647,7 @@
         TXT2('NOT MY DAHLIAS', 4, 2, '#f8d850');
         TXT2(N.endless ? 'Shooed: ' + G.sayable(this.shooed) : N.name, 4, 12, '#c8c0d8');
         ctx.fillStyle = '#0c0814'; ctx.fillRect(98, 3, 60, 6); ctx.fillStyle = this.boss ? '#ff98d0' : '#78e070'; ctx.fillRect(99, 4, Math.round(58 * (this.boss ? Math.max(0, this.boss.hp / this.boss.max) : N.endless ? 1 : 1 - this.queue.length / this.total)), 4);
-        const full = this.help >= 1;
-        ctx.fillStyle = '#0c0814'; ctx.fillRect(98, 12, 60, 6); ctx.fillStyle = full ? ((this.t >> 3) & 1 ? '#f8d850' : '#ff98d0') : '#c898ff'; ctx.fillRect(99, 13, Math.round(58 * this.help), 4);
-        TXT2(full ? 'C: HELP' : 'HELP', 161, 12, full ? '#f8d850' : '#9890a8');
-        TXT2(this.yelled ? 'yelled' : 'X: YELL', 204, 12, this.yelled ? '#5a4e70' : '#f8d850');
+        TXT2(this.yelled ? 'Yelled: JAMIE LEE CURTIS' : 'X: YELL (once a night)', 98, 12, this.yelled ? '#5a4e70' : '#f8d850');
         ctx.drawImage(G.spr.tooth, 162, 0); TXT2(G.sayable(this.teeth), 176, 2, '#f8f8f0');
         if (G.input.down('v')) TXT2('>>>', 212, 2, '#78e070'); else TXT2('V: FAST', 202, 2, '#5a4e70');
         // along the bottom: the water, and what she can plant
@@ -26701,7 +26697,7 @@
       },
     };
   }
-  HOW_TO.garden = ['Animals come from the right. If one reaches the dahlias, the night is over. Arrows move Mom\'s trowel, {y}Q/E{/} picks a plant, {y}Z{/} plants it. Plants cost water.', '{y}Z on something already growing{/} waters it for a burst: Snapdragons fire like crazy, Roses heal, Barrels pay out. A Package goes BANG right away.', 'Beaten animals drop teeth and water. Run the trowel over them to grab them.', 'Shooing animals fills {y}HELP{/}. When it\'s full, {y}C{/} calls in the family. {y}X{/} is Mom\'s yell, once a night. Hold {y}V{/} to speed up.'];
+  HOW_TO.garden = ['Animals come from the right. If one reaches the dahlias, the night is over. Arrows move Mom\'s trowel, {y}Q/E{/} picks a plant, {y}Z{/} plants it. Plants cost water.', '{y}Z on something already growing{/} waters it for a burst: Snapdragons fire like crazy, Roses heal, Barrels pay out. A Package goes BANG right away.', 'Beaten animals drop teeth and water. Run the trowel over them to grab them.', '{y}X{/} is Mom\'s yell, once a night: "JAMIE LEE CURTIS!!!" shoves every animal back and stuns them. Save it for when you need it. Hold {y}V{/} to speed up.'];
   S.gardenStart = function* () {
     const f = flags();
     f.gardenMet = true;
