@@ -13574,8 +13574,10 @@
       const retry = f.ironMet && !f.mine_ironBeaten;
       mineCritters(w, 4, retry ? [['bat', 15, 4]] : [['knocker', 31, 9], ['mimic', 25, 8], ['bat', 30, 7], ['bat', 15, 4]]);
       // Old Iron's chamber is lit: lanterns on timber sets along both walls
-      // (the third top one sits at x 25, clear of the passage in at x 28-29: it used to straddle it)
-      mineLanterns(w, [[14 * 16, 15 * 16 + 2, true], [20 * 16, 15 * 16 + 2, true], [25 * 16, 15 * 16 + 2, true], [14 * 16, 25 * 16 + 6, false], [27 * 16, 25 * 16 + 6, false]]);
+      mineLanterns(w, [[14 * 16, 15 * 16 + 2, true], [21 * 16, 15 * 16 + 2, true], [14 * 16, 25 * 16 + 6, false], [27 * 16, 25 * 16 + 6, false]]);
+      // the way in (and out, after the fight): a timber doorframe lined up exactly with the passage
+      // (x 28-29), so it reads as a doorway instead of a bare cut in the wall
+      w.props.push({ base: 15 * 16 - 6, draw(ctx, cx, cy) { ctx.drawImage(G.spr.timberSet, 29 * 16 - 17 - cx, 15 * 16 + 2 - 26 - cy); } });
     },
     tint: mineTint(4),
     onEnter() {
@@ -13611,6 +13613,13 @@
   S.oldIronWake = function* () {
     const w = G.play.world, boss = w.iron, f = flags();
     w.ironFight = true;
+    // first, Nate (and whoever's with him) walks a few steps in, clear of the passage, so the boulder
+    // doesn't land on top of anybody
+    {
+      const pl = P(), fol = w.ents.find((e) => e instanceof G.Follower && !e.dead);
+      yield G.together(G.walkTo(pl, 28 * 16 + 16, 18 * 16 + 10, 1.3), fol ? G.walkTo(fol, 26 * 16 + 12, 18 * 16 + 10, 1.3) : G.wait(1));
+      pl.dir = 'down'; if (fol) fol.dir = 'down';
+    }
     // the way back caves in behind Nate: a creak, a few pebbles trickling down, then the boulder drops
     // in from above, slams down in a cloud of dust, bounces, and settles
     const p = P(), DOOR = [28 * 16 + 16, 15 * 16], PEB = ['#7a6458', '#5a4a42', '#8a7466'], DUST = ['#8a7a6c', '#a8988a', '#6e5e52'];
