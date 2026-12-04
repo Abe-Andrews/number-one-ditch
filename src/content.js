@@ -13569,7 +13569,10 @@
         // what's left of him: a heap of ore
         mineVeins(w, 'vault', 4, [[20, 20], [22, 21]]);
       }
-      mineCritters(w, 4, [['knocker', 31, 9], ['mimic', 25, 8], ['bat', 30, 7], ['bat', 15, 4]]);
+      // (on a retry, after fainting to Old Iron: you start in the dark room above his chamber, so
+      // the Tommyknocker, the bat and the mimic that live in that room stay away)
+      const retry = f.ironMet && !f.mine_ironBeaten;
+      mineCritters(w, 4, retry ? [['bat', 15, 4]] : [['knocker', 31, 9], ['mimic', 25, 8], ['bat', 30, 7], ['bat', 15, 4]]);
       // Old Iron's chamber is lit: lanterns on timber sets along both walls
       // (the third top one sits at x 25, clear of the passage in at x 28-29: it used to straddle it)
       mineLanterns(w, [[14 * 16, 15 * 16 + 2, true], [20 * 16, 15 * 16 + 2, true], [25 * 16, 15 * 16 + 2, true], [14 * 16, 25 * 16 + 6, false], [27 * 16, 25 * 16 + 6, false]]);
