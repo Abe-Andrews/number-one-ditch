@@ -26244,9 +26244,11 @@
   // own waves, forever, until something reaches the dahlias
   const GARDEN_NIGHTS = [
     { name: 'Night 1: Chickens', plants: ['barrel', 'snap', 'rose', 'pkg'], water: 90, waves: [[6, 'c'], [14, 'c'], [22, 'cc'], [31, 'cc'], [40, 'ccc'], [50, 'ccc'], [60, 'cccc'], [72, 'cccccccc']] },
-    // (night 2, eased twice: lots of water to start, more time between waves, lighter waves, and
-    // everything a bit slower on this night only (slow: a speed multiplier, so night 3's deer are untouched))
-    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 150, slow: 0.85, waves: [[6, 'cc'], [17, 'd'], [29, 'ccd'], [41, 'dd'], [54, 'ccdd'], [68, 'cddd'], [83, 'ccddd'], [99, 'ccdddd']] },
+    // (night 2, eased twice: lots of water to start, more time between waves and lighter waves.
+    // Animals move at their normal speed: a night can set slow, a speed multiplier, but this one doesn't)
+    // waterDrop: the chance a beaten animal drops water (not teeth); rain: every so many frames, a
+    // water drop turns up somewhere in the garden on its own
+    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 150, waterDrop: 0.8, rain: 360, waves: [[6, 'cc'], [17, 'd'], [29, 'ccd'], [41, 'dd'], [54, 'ccdd'], [68, 'cddd'], [83, 'ccddd'], [99, 'ccdddd']] },
     { name: 'Night 3: Bears', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 130, boss: true, waves: [[8, 'cc'], [20, 'cd'], [32, 'b'], [44, 'ccdd'], [58, 'bdd'], [72, 'ccbb'], [88, 'ccdddb'], [104, 'cccdddbb']] },
     { name: 'The Long Night', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 150, endless: true, waves: [] },
   ];
@@ -26304,7 +26306,7 @@
         this.help = Math.min(1, this.help + a.help * (1 + Math.min(this.streak - 1, 3) * 0.4));
         if (this.help >= 1 && !this.helpAt) { this.helpAt = true; G.audio.sfx('secret'); }
         const col = Math.max(0, Math.min(GCOLS - 1, Math.floor((a.x - GOX) / GCW)));
-        const kind = a.kind === 'bear' || Math.random() < 0.45 ? 'tooth' : 'water';
+        const kind = a.kind === 'bear' || Math.random() >= (N.waterDrop || 0.55) ? 'tooth' : 'water';
         this.drops.push({ r: a.row, c: col, kind, t: 460, big: a.kind === 'bear' });
       },
       hit(a, dmg) {
@@ -26486,6 +26488,8 @@
         const inp = G.input;
         this.t++;
         if (this.t % 30 === 0) this.water = Math.min(300, this.water + 1);
+        // (some nights, water drops turn up on their own: grab them with the trowel)
+        if (N.rain && this.t % N.rain === 0 && !this.over) this.drops.push({ r: Math.floor(Math.random() * GROWS), c: Math.floor(Math.random() * GCOLS), kind: 'water', t: 460 });
         for (const id of N.plants) if (this.cools[id] > 0) this.cools[id]--;
         if (this.quipT > 0) this.quipT--;
         if (this.streakT > 0) this.streakT--;
