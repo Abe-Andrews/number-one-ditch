@@ -9059,6 +9059,22 @@
     p.outline();
     return p.canvas();
   }
+  // the escape rope: a coil of tan climbing rope with a frayed tail and a hook on the end
+  function escapeRopeIcon() {
+    const p = new Pix(16, 16), rope = '#c8a46c', ropeD = '#8a6a3a', ropeL = '#e8cc94';
+    for (let k = 0; k < 3; k++) {
+      const r = 6 - k * 1.6;
+      for (let a = 0; a < Math.PI * 2; a += 0.08) {
+        const x = Math.round(7.5 + Math.cos(a) * r), y = Math.round(9 + Math.sin(a) * r * 0.75);
+        p.set(x, y, Math.sin(a) < -0.3 ? ropeL : Math.sin(a) > 0.5 ? ropeD : rope);
+      }
+    }
+    // the tail running up to the hook
+    for (let y = 2; y < 6; y++) p.set(12, y, rope);
+    p.set(11, 1, '#9aa0aa'); p.set(12, 1, '#c8ccd4'); p.set(13, 1, '#9aa0aa'); p.set(13, 2, '#9aa0aa');
+    p.outline();
+    return p.canvas();
+  }
   function cableIcon() {
     const p = new Pix(16, 16);
     cableCoil(p, 7.5, 9, 6.5);
@@ -12540,7 +12556,7 @@
     S.shards = ['#d83030', '#2e9a4a', '#d8b040'].map(shard);
     S.kiteInTree = kiteInTree(); S.tallHedge = tallHedge(); S.gardenGate = gardenGate(false); S.gardenGateOpen = gardenGate(true);
     S.birdbath = birdbath(); S.stoneBench = stoneBench(); S.gardenGnome = gardenGnome(); S.roseBush = roseBush();
-    S.slothPlush = slothPlush(); S.slothIcon = slothIcon(); S.abeBassIcon = abeBassIcon(); S.bassHeld = bassHeld(); S.cableIcon = cableIcon(); S.romSnout = [romSnout(false), romSnout(true)]; S.romSnoutLeaves = romSnoutLeaves();
+    S.slothPlush = slothPlush(); S.slothIcon = slothIcon(); S.escapeRopeIcon = escapeRopeIcon(); S.abeBassIcon = abeBassIcon(); S.bassHeld = bassHeld(); S.cableIcon = cableIcon(); S.romSnout = [romSnout(false), romSnout(true)]; S.romSnoutLeaves = romSnoutLeaves();
     S.condoBed = condoBed(); S.nightstandAmber = nightstandAmber(); S.nightstandDark = nightstandDark(); S.creamDresser = creamDresser();
     S.ceilingFan = [0, 1, 2, 3].map(ceilingFan);
     S.loftTV = loftTV(); S.grayOttoman = grayOttoman(); S.loftSofaBack = loftSofaBack(); S.condoBookshelf = condoBookshelf(); S.condoFloorLamp = condoFloorLamp();

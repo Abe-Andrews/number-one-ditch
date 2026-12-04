@@ -513,6 +513,12 @@
       kind: 'key', name: 'Romulus\'s Sloth', short: 'Sloth', icon: () => G.spr.slothIcon, has: () => !!st().items.sloth && !fl().romGap,
       desc: 'A big, shaggy, fluffy sloth with long white claws. Romulus\'s favorite thing in the whole world. It squeaks. Squeak it at the gap in the woods behind Abe and Hannah\'s patio.',
     },
+    // Andover: Nate picks it up the first time he goes into the tunnels
+    escapeRope: {
+      kind: 'key', name: 'Escape Rope', short: 'Rope', icon: () => G.spr.escapeRopeIcon, has: () => !!st().items.escapeRope,
+      desc: 'An old climbing rope with a hook on the end, from the peg by the mine entrance. Use it anywhere in the Andover mines to climb straight back out to the surface. It never runs out.',
+      use: () => G.SCRIPTS.escapeRope(),
+    },
     earplugs: {
       kind: 'key', name: 'Earplugs', icon: () => G.spr.earplugs, has: () => !!st().items.earplugs,
       desc: 'Cotton balls rolled in Lily\'s vanilla candle wax. A song can\'t get stuck in your head if you can\'t hear it.',
@@ -13244,11 +13250,19 @@
           yield G.say(null, 'The tunnels are humming. Way off to the {r}east{/}, past the east stope, a cave-in has shaken loose. Cold air is blowing out of a new passage.');
           if (G.with('lily')) yield G.say('Lily', 'I said I was never coming to Andover. Why am I in Andover?');
         }
-        if (f.andoverMine) return;
+        const giveRope = function* () {
+          if (G.state.items.escapeRope) return;
+          G.state.items.escapeRope = true;
+          yield G.say(null, 'A coil of old rope hangs on a peg by the entrance, with a hook on the end.');
+          yield G.itemGet(G.spr.escapeRopeIcon, 'You got an {y}Escape Rope{/}! Use it in KEYS anywhere in the mines to climb straight back out.');
+          G.play.autosave();
+        };
+        if (f.andoverMine) { yield* giveRope(); return; }
         f.andoverMine = true;
         yield G.wait(20);
         yield G.say('Nate', 'Lantern on. The old workings run a couple hundred feet into the hill. And DOWN.');
         yield G.say(null, 'Watch for {y}glints{/} in the dark: those are mineral veins. There are three more levels below this one, and they get {r}meaner{/} the deeper you go.');
+        yield* giveRope();
       })();
     },
   };
@@ -13604,6 +13618,16 @@
     else if (f.ironMet) yield G.say('Nate', '...Old Iron. They MADE him. To guard the Army\'s iron.');
     else yield G.say('Nate', 'A guard. Made of lodestone. That\'s a legend. That\'s just a legend.');
     f.ledgerRead = true;
+  };
+  // The Escape Rope: from anywhere in the mines, straight back up to the adit on the surface
+  // (not in the middle of Old Iron's or Father Christmas's fight)
+  const MINE_LEVELS = ['andoverMine', 'andoverFlood', 'andoverOld', 'andoverVault', 'andoverDeep'];
+  S.escapeRope = function* () {
+    const w = G.play.world;
+    if (!w || !MINE_LEVELS.includes(w.id)) { yield G.say('Nate', 'There\'s nothing to climb out of here. It\'s for the mines.'); return; }
+    if (w.ironFight || w.fcFight) { yield G.say('Nate', 'No time for that now!'); return; }
+    yield G.say(null, 'Nate hooks the rope on a timber and climbs. And climbs. And climbs...');
+    G.play.warp('andover', 6, 5, 'down');
   };
   // the boarded-up winze to the vault, before Father Eggmas is beaten
   S.vaultSealed = function* () {
