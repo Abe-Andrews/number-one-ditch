@@ -26244,9 +26244,9 @@
   // own waves, forever, until something reaches the dahlias
   const GARDEN_NIGHTS = [
     { name: 'Night 1: Chickens', plants: ['barrel', 'snap', 'rose', 'pkg'], water: 90, waves: [[6, 'c'], [14, 'c'], [22, 'cc'], [31, 'cc'], [40, 'ccc'], [50, 'ccc'], [60, 'cccc'], [72, 'cccccccc']] },
-    // (night 2 eased a little: more water to start, a bit more time between waves, and the last
-    // three waves one or two animals lighter)
-    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 120, waves: [[6, 'cc'], [16, 'd'], [27, 'ccd'], [38, 'dd'], [50, 'ccdd'], [63, 'ccddd'], [77, 'ccdddd'], [92, 'cccdddd']] },
+    // (night 2, eased twice: lots of water to start, more time between waves, lighter waves, and
+    // everything a bit slower on this night only (slow: a speed multiplier, so night 3's deer are untouched))
+    { name: 'Night 2: Deer', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold'], water: 150, slow: 0.85, waves: [[6, 'cc'], [17, 'd'], [29, 'ccd'], [41, 'dd'], [54, 'ccdd'], [68, 'cddd'], [83, 'ccddd'], [99, 'ccdddd']] },
     { name: 'Night 3: Bears', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 130, boss: true, waves: [[8, 'cc'], [20, 'cd'], [32, 'b'], [44, 'ccdd'], [58, 'bdd'], [72, 'ccbb'], [88, 'ccdddb'], [104, 'cccdddbb']] },
     { name: 'The Long Night', plants: ['barrel', 'snap', 'rose', 'pkg', 'marigold', 'hen'], water: 150, endless: true, waves: [] },
   ];
@@ -26289,7 +26289,7 @@
       spark(x, y, cs, n) { for (let i = 0; i < n; i++) this.sparks.push({ x, y, vx: (Math.random() - 0.5) * 2.4, vy: -0.4 - Math.random() * 1.4, life: 16 + Math.random() * 12, c: cs[i % cs.length] }); },
       add(kind, row, x) {
         const a = GARDEN_ANIMALS[kind];
-        this.animals.push({ kind, row, x: x || GRIGHT + 14, hp: a.hp, max: a.hp, speed: a.speed, bite: a.bite, help: a.help, eat: 0, stun: 0, jump: 0, jumped: false, z: 0, run: false, t: Math.floor(Math.random() * 60), hurt: 0, color: Math.random() < 0.5 ? 'white' : 'brown' });
+        this.animals.push({ kind, row, x: x || GRIGHT + 14, hp: a.hp, max: a.hp, speed: a.speed * (N.slow || 1), bite: a.bite, help: a.help, eat: 0, stun: 0, jump: 0, jumped: false, z: 0, run: false, t: Math.floor(Math.random() * 60), hurt: 0, color: Math.random() < 0.5 ? 'white' : 'brown' });
       },
       // a beaten animal runs for it, and leaves something behind to grab
       shoo(a) {
