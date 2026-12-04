@@ -742,10 +742,14 @@
     }
 
     // shared gear slots ([a, b]) show whichever item Nate has (or the last one, still unfound);
-    // KEY ITEMS just lists what Nate is carrying, in order (the grid holds twelve)
+    // KEY ITEMS just lists what Nate is carrying, in order: twelve at a time, and when there are
+    // more it scrolls a row at a time (keyTop: the first row showing)
+    keysHeld() { return G.KEY_SLOTS.flat().filter((id) => G.itemHas(id)); }
+    keyRows() { return Math.ceil(this.keysHeld().length / COLS); }
     slots() {
       if (this.tab === ITEM_TAB) return G.GEAR_SLOTS.map((e) => (Array.isArray(e) ? e.find((id) => G.itemHas(id)) || e[e.length - 1] : e));
-      const held = G.KEY_SLOTS.flat().filter((id) => G.itemHas(id)).slice(0, COLS * ROWS);
+      this.keyTop = Math.max(0, Math.min(this.keyTop || 0, this.keyRows() - ROWS));
+      const held = this.keysHeld().slice(this.keyTop * COLS, this.keyTop * COLS + COLS * ROWS);
       return held.concat(Array(COLS * ROWS - held.length).fill(null));
     }
 
@@ -873,11 +877,12 @@
         const dest = PLACES[this.msel];
         if (inp.hit('a') && placeOpen(dest) && G.canTravel(dest.id)) { inp.eat('a'); G.audio.sfx('select'); G.script.run(G.SCRIPTS.fastTravel(dest.id)); return true; }
       } else if (this.tab === ITEM_TAB || this.tab === KEY_TAB) {
-        const col = this.sel % COLS, row = Math.floor(this.sel / COLS);
+        const col = this.sel % COLS, row = Math.floor(this.sel / COLS), keys = this.tab === KEY_TAB;
         if (inp.hit('left') && col > 0) this.move(-1, COLS * ROWS);
         if (inp.hit('right') && col < COLS - 1) this.move(1, COLS * ROWS);
-        if (inp.hit('down') && row < ROWS - 1) this.move(COLS, COLS * ROWS);
-        if (inp.hit('up')) { if (row > 0) this.move(-COLS, COLS * ROWS); else { this.onTabs = true; G.audio.sfx('menu'); } }
+        // (KEY ITEMS: down on the bottom row, or up on the top one, scrolls when there's more)
+        if (inp.hit('down')) { if (row < ROWS - 1) this.move(COLS, COLS * ROWS); else if (keys && (this.keyTop || 0) + ROWS < this.keyRows()) { this.keyTop = (this.keyTop || 0) + 1; G.audio.sfx('menu'); } }
+        if (inp.hit('up')) { if (row > 0) this.move(-COLS, COLS * ROWS); else if (keys && this.keyTop > 0) { this.keyTop--; G.audio.sfx('menu'); } else { this.onTabs = true; G.audio.sfx('menu'); } }
         if (inp.hit('a')) return this.activate();
       } else if (this.tab === COLL_TAB && (this.photoView || this.instView)) {
         // looking at a photo or an instrument: Z or X puts it away (each guitar song picks its own
@@ -1070,7 +1075,7 @@
       }
       const admin = G.state.admin, act = {
         [QUEST_TAB]: this.qread ? 'close' : this.qmode < 2 ? 'read all' : null,
-        [MAP_TAB]: placeOpen(PLACES[this.msel]) && G.canTravel(PLACES[this.msel].id) ? 'drive there' : null, [ITEM_TAB]: 'set to X', [KEY_TAB]: 'use', [PEOPLE_TAB]: this.pread ? 'close' : 'bring along',
+        [MAP_TAB]: placeOpen(PLACES[this.msel]) && G.canTravel(PLACES[this.msel].id) ? 'drive there' : null, [ITEM_TAB]: (() => { const d = G.ITEMS[this.slots()[this.sel]]; return d && !d.equip && d.use ? 'use' : 'set to X'; })(), [KEY_TAB]: 'use', [PEOPLE_TAB]: this.pread ? 'close' : 'bring along',
         [COLL_TAB]: this.photoView || this.instView ? 'put away' : !this.coll ? 'open' : this.coll === 'fish' ? null : this.coll === 'rocks' ? 'next area' : this.coll === 'pipes' || this.coll === 'tins' ? 'use it' : 'look',
         [SAVE_TAB]: admin ? (this.admList ? 'go' : 'do it') : 'save here', [RUSH_TAB]: G.state.rush ? (this.rushSure ? 'really give up' : 'give up') : 'start',
       }[this.tab];
@@ -1400,7 +1405,14 @@
     // ---- ITEMS and KEYS: a grid of slots and the details of the one selected
     drawGrid(ctx) {
       const s = G.state, slots = this.slots(), keys = this.tab === KEY_TAB;
-      card(ctx, 5, 21, 104, 121, keys ? 'KEY ITEMS' : 'GEAR', C.gold, keys ? G.sayable(slots.filter(Boolean).length) + ' held' : null, C.dim);
+      card(ctx, 5, 21, 104, 121, keys ? 'KEY ITEMS' : 'GEAR', C.gold, keys ? G.sayable(this.keysHeld().length) + ' held' : null, C.dim);
+      // (more key items above or below: little arrows at the right edge of the grid)
+      if (keys) {
+        ctx.fillStyle = C.gold;
+        const ax = 103, bob = (G.tick >> 4) & 1;
+        if (this.keyTop > 0) for (let k = 0; k < 3; k++) ctx.fillRect(ax - k, 39 + k - bob, 1 + k * 2, 1);
+        if ((this.keyTop || 0) + ROWS < this.keyRows()) for (let k = 0; k < 3; k++) ctx.fillRect(ax - k, 107 - k + bob, 1 + k * 2, 1);
+      }
       slots.forEach((id, i) => {
         const x = 11 + (i % COLS) * 24, y = 38 + Math.floor(i / COLS) * 24;
         const sel = i === this.sel && !this.onTabs;

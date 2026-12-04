@@ -513,9 +513,10 @@
       kind: 'key', name: 'Romulus\'s Sloth', short: 'Sloth', icon: () => G.spr.slothIcon, has: () => !!st().items.sloth && !fl().romGap,
       desc: 'A big, shaggy, fluffy sloth with long white claws. Romulus\'s favorite thing in the whole world. It squeaks. Squeak it at the gap in the woods behind Abe and Hannah\'s patio.',
     },
-    // Andover: Nate picks it up the first time he goes into the tunnels
+    // Andover: Nate picks it up the first time he goes into the tunnels. In ITEMS (gear), but not
+    // something for X: Z on it in the menu uses it
     escapeRope: {
-      kind: 'key', name: 'Escape Rope', short: 'Rope', icon: () => G.spr.escapeRopeIcon, has: () => !!st().items.escapeRope,
+      kind: 'gear', name: 'Escape Rope', short: 'Rope', icon: () => G.spr.escapeRopeIcon, has: () => !!st().items.escapeRope,
       desc: 'An old climbing rope with a hook on the end, from the peg by the mine entrance. Use it anywhere in the Andover mines to climb straight back out to the surface. It never runs out.',
       use: () => G.SCRIPTS.escapeRope(),
     },
@@ -530,7 +531,7 @@
     },
   };
   // grid order; null = an empty slot for things Nate hasn't found yet
-  G.GEAR_SLOTS = ['hammer', 'doosh', 'package', 'pipe', 'chicken', 'rod', 'sifter', 'bidet', 'firstAid', 'tacoBag', null, null];
+  G.GEAR_SLOTS = ['hammer', 'doosh', 'package', 'pipe', 'chicken', 'rod', 'sifter', 'bidet', 'firstAid', 'tacoBag', 'escapeRope', null];
   // Hannah's first-aid kit: how many uses it holds, and how much each one heals (half hearts)
   G.KIT_MAX = 3;
   G.KIT_HEAL = 6;
@@ -13254,7 +13255,7 @@
           if (G.state.items.escapeRope) return;
           G.state.items.escapeRope = true;
           yield G.say(null, 'A coil of old rope hangs on a peg by the entrance, with a hook on the end.');
-          yield G.itemGet(G.spr.escapeRopeIcon, 'You got an {y}Escape Rope{/}! Use it in KEYS anywhere in the mines to climb straight back out.');
+          yield G.itemGet(G.spr.escapeRopeIcon, 'You got an {y}Escape Rope{/}! Use it from ITEMS anywhere in the mines to climb straight back out.');
           G.play.autosave();
         };
         if (f.andoverMine) { yield* giveRope(); return; }
