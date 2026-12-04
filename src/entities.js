@@ -5049,7 +5049,7 @@
   // ============================================================== THE CHICKEN (egg launcher)
   class EggShot extends Ent {
     // (side: a little spread, for Double Yolk. Golden Eggs hit troublemakers 1.5x as hard.
-    // Bosses take 1 from any egg, and a Double Yolk pair (one volley) only counts once against a boss:
+    // Bosses take 1 from an egg (1.1 from a golden one), and a Double Yolk pair (one volley) only counts once against a boss:
     // the fully upgraded chicken used to melt Old Iron in five seconds)
     constructor(x, y, dir, side = 0, volley = 0) {
       super(x, y);
@@ -5085,7 +5085,7 @@
       for (const t of w.ents) {
         if (t.dead || !t.enemy || !t.hurtBox) continue;
         if (G.overlap(r, t.hurtBox())) {
-          if (t.boss) { if (!(this.volley && t.eggVolley === this.volley)) { t.eggVolley = this.volley; t.hit(1, this.x - this.vx * 4, this.y - this.vy * 4); } }
+          if (t.boss) { if (!(this.volley && t.eggVolley === this.volley)) { t.eggVolley = this.volley; t.hit(this.gold ? 1.1 : 1, this.x - this.vx * 4, this.y - this.vy * 4); } }
           else t.hit(this.gold ? 1.5 : 1, this.x - this.vx * 4, this.y - this.vy * 4);
           this.splat(w); return;
         }
