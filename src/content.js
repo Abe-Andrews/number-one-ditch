@@ -15763,7 +15763,11 @@
   });
   S.highStriker = function* () {
     const f = flags(), s = G.state, w = G.play.world, abe = s.party.includes('abe');
-    if (f.reach_bell) { yield G.say(null, 'The high striker. The carny put up a new sign: NO REACHING.'); return; }
+    if (f.reach_bell) {
+      // (a save that rang it back when the prize was a heart: S.abeReach hands over the slate)
+      if (!(s.rocksFound && s.rocksFound.slate)) { yield* S.abeReach('bell'); return; }
+      yield G.say(null, 'The high striker. The carny put up a new sign: NO REACHING.'); return;
+    }
     yield G.say('Carny', 'TEST YOUR STRENGTH! Ring the bell, win the TOP PRIZE!');
     const c = yield G.ask('Carny', 'Five teeth a swing. Step right up!', abe ? ['Swing (5 teeth)', 'Get Abe', 'No thanks'] : ['Swing (5 teeth)', 'No thanks']);
     if (abe && c === 1) {
