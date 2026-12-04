@@ -801,6 +801,8 @@
       add('The Andover depths', f.mine_ironBeaten && 'Old Iron beaten!', 'Deepest: level ' + G.sayable(deep) + ' of 4', 'Andover', hint, [deep, 4]);
     }
     if (f.roseRocks) add('Grandma Rose\'s funnel cake', f.roseTraded, s.items.funnelCake ? 'Bring it to her' : 'Order one', 'Easton Fair', s.items.funnelCake ? 'Grandma Rose is wandering the fair. She\'ll trade her eastonite.' : 'Funnel cake costs the sacred number, and Nate can\'t say it.');
+    // (nothing points at the protest at the bottom of the fair grounds, so after the main event there's a rumor until Nate hears one out)
+    if (f.dadBeaten && !Object.keys(f).some((k) => k.startsWith('protest_'))) side.push({ name: 'Down past the stands', status: 'Somebody chanting', kind: 'rumor', where: 'Easton Fair', hint: 'Somebody\'s chanting at the very bottom of the fair grounds, past the stands and the tall grass. Sounds like a protest.' });
     if (f.romulusBeaten && !f.sbl && !f.sblBeaten) side.push({ name: 'Next door', status: 'Something wet', kind: 'rumor', where: 'Chesapeake - the condo street', hint: 'Cold seawater is seeping out under the neighbors\' front door, Unit B. Something in there keeps going *THWAP*.' });
     if (f.sblBeaten && !f.rhondaKnock && !f.rhondaBeaten) side.push({ name: 'Two doors down', status: 'Disco music', kind: 'rumor', where: 'Chesapeake - the condo street', hint: 'Disco music and flashing lights are coming out from under the door of the tan duplex with the two garage doors.' });
     if (f.rhondaKnock) add('The tan duplex', f.rhondaBeaten && 'Beaten!', 'Go in', 'Chesapeake - the tan duplex', 'Somebody in there is sure Nate is popping pills. Her spit STINGS: stay out of the puddles, and don\'t look directly at the roommate.');
@@ -3182,7 +3184,6 @@
     const core = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint, core: true });
     const count = (name, n, of, where, hint) => ({ name, ok: n >= of, prog: [Math.min(n, of), of], where, hint });
     const shiftsPassed = ['shift1', 'shift2', 'shift3', 'shift4'].filter((k) => N[k] && N[k].stars).length;
-    const met = G.peopleMet();
     return [
       core('Gus\'s lawn job', s.items.cap, 'Lafayette', 'Bonk ten sacred numbers on the quad and Gus gives your hat back.'),
       core('Ben\'s chem question', f.phDone, 'Lafayette', 'Ben is on the quad with a question about rainwater. Think before you answer.'),
@@ -3239,7 +3240,6 @@
       Object.assign(count('Every photo', G.photosFound(), G.PHOTOS.length, 'Everywhere', 'See the Photos page in COLLECTABLES. Every photo has a hint.'), { core: true }),
       count('Every pipe song', G.SIGNALS.filter((sg) => sg.known()).length, G.SIGNALS.length, 'Everywhere', 'People teach them along the way. Ask around, and don\'t skip the side quests.'),
       count('Every heart container', Math.floor((s.maxHp - 6) / 2), HEARTS, 'Everywhere', 'Gus, the Chem Final, Mom\'s stand, and most of the hardest things on this list.'),
-      count('Everyone you can meet', met[0], met[1], 'Everywhere', 'Talk to people. See the PEOPLE page.'),
       f.fcAwake ? row('Father Christmas', f.fcBeaten, 'Andover - the deep stope', 'A cave-in opened up off the east stope of the tunnels.') : row('???', false, '???', 'Finish the story, every rock and every photo, and see what wakes up.'),
       f.fcBeaten ? row('Boss Rush', s.items.goldHammer, 'Aurora - Dan Hurd', 'Dan Hurd has it, at the fossil pile in Aurora. Every boss, back to back, without fainting.') : row('???', false, '???', 'One more thing comes after that.'),
     ];
