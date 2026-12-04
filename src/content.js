@@ -3175,7 +3175,7 @@
   // 100%: everything there is to do. The `core` rows are the story, the first side quests, every rock
   // and every photo: finishing those wakes him. They can't be the whole list, because he and the Boss
   // Rush he unlocks are on it too (and minigames never hold the story up). Add anything new here.
-  const HEARTS = 10; // (Nani's is a bonus: beating her is optional)
+  const HEARTS = 9; // (Nani's is a bonus: beating her is optional. The high striker gives a rock now, not a heart)
   G.completion = () => {
     const f = flags(), s = G.state, FS = s.fights || {}, J = s.jams || {}, N = s.nicu || {};
     const row = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint });
@@ -3683,6 +3683,7 @@
     { id: 'serpentine', area: 'easton', name: 'Serpentine', r: 1, crush: { package: 2 }, how: 'That pile of old quarry rubble is too solid to hammer. Maybe something explosive?', fact: 'Green "verdolite" from the Chestnut Hill quarries in Easton, cut for ornamental stone. Smooth, waxy and mottled like a snake.' },
     { id: 'eastonite', area: 'easton', name: 'Eastonite', r: 2, crush: { teeth: 30 }, how: 'Grandma Rose would trade for a funnel cake. It costs the sacred number, and Nate can\'t say it.', fact: 'A mica named after Easton itself, found in the Chestnut Hill quarry. Collectors still find it there.' },
     { id: 'cavepearl', area: 'easton', name: 'Cave Pearl', r: 3, crush: { teeth: 40 }, how: 'The protesters won\'t let anybody down the trail to the little cave. Something would have to really startle them.', fact: 'Calcite that grew layer by layer around a grain of sand in a dripping cave pool, rolled smooth like a pearl. The limestone under the Lehigh Valley is full of caves.' },
+    { id: 'slate', area: 'easton', name: 'Slate Belt Slate', r: 2, crush: { teeth: 15 }, how: 'Top prize at the high striker. Nobody rings that bell. Nobody who can only reach so high, anyway.', fact: 'Blue-gray slate from the Slate Belt, just north of Easton: Bangor, Pen Argyl, Wind Gap. It splits into perfectly flat sheets, and for a hundred years most of America\'s roofs and school chalkboards came from right here.' },
     // Bedminster (home)
     { id: 'shale', area: 'bedminster', name: 'Passaic Red Shale', r: 0, crush: { teeth: 5 }, how: 'Red rock out on the little island in Brady Brook. If only the water would hold still.', fact: 'Red mud from the Newark Basin, Triassic and Jurassic. Dinosaurs left footprints in mud like this all over New Jersey.' },
     { id: 'basalt', area: 'bedminster', name: 'Watchung Basalt', r: 1, crush: { teeth: 15 }, how: 'The big black boulder by Brady Brook is way too heavy for Nate. Doron, though...', fact: 'Jurassic lava flows that built the Watchung Mountains just east of Bedminster.' },
@@ -16238,10 +16239,10 @@
       *reward() {
         const s = G.state;
         yield G.say('Carny', 'Fine. FINE. Top prize.');
-        s.maxHp += 2; s.hp = s.maxHp;
-        G.audio.sfx('heart');
-        yield G.itemGet(G.spr.heartBig, 'The top prize: a heart-shaped pillow that says I RANG THE BELL. It\'s a {r}Heart Container{/}! Max hearts +1.');
-        yield G.say('Abe', 'You keep it. I\'ve got plenty of heart.');
+        yield G.say(null, 'The top prize, behind the counter: a slab of blue-gray slate with I RANG THE BELL scratched into it.');
+        yield* S.rockGive('slate');
+        yield G.say('Nate', 'Slate Belt slate! Bangor, Pen Argyl... this stuff is from twenty minutes up the road.');
+        yield G.say('Abe', 'You keep it. I\'ll take the credit.');
       },
     },
     // the Andover mines: a shelf way up the wall in the Continental workings
@@ -16277,7 +16278,15 @@
   const abeFollower = () => G.play.world.ents.find((e) => e instanceof G.Follower && e.id === 'abe' && !e.dead);
   S.abeReach = function* (id) {
     const f = flags(), s = G.state, spot = ABE_REACH[id];
-    if (f['reach_' + id]) { yield G.say(null, spot.after); return; }
+    if (f['reach_' + id]) {
+      // (a save that rang the bell back when the prize was a heart gets the slate now, so every rock stays findable)
+      if (id === 'bell' && !(s.rocksFound && s.rocksFound.slate)) {
+        yield G.say('Carny', 'Hey. Bell kid. I changed the top prize. You already rang it, so... here.');
+        yield* S.rockGive('slate');
+        return;
+      }
+      yield G.say(null, spot.after); return;
+    }
     if (!s.party.includes('abe')) {
       yield G.say(null, spot.look);
       yield G.say(null, spot.high);

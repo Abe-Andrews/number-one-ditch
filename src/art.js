@@ -5317,6 +5317,7 @@
       case 'dolomite': blob('#a8a49a', '#c8c4b8'); for (const [x, y] of [[3, 6], [7, 5], [10, 8], [5, 9]]) p.set(x, y, '#e8e4d8'); p.hline(2, 11, 7, '#8a8678'); break;
       case 'gneiss': blob('#e0d8c8', '#f0ece0'); for (const y of [5, 8, 10]) for (let x = 1; x < 13; x++) p.set(x, y + Math.round(Math.sin(x * 0.7 + y) * 0.8), '#3a3a40'); p.set(6, 4, '#d89a8a'); break;
       case 'stromatolite': blob('#9a8a70', '#b8a88a'); for (const r of [2, 4, 6]) for (let x = 0; x < 14; x++) { const y = 11 - Math.round(Math.sqrt(Math.max(0, r * r - (x - 6.5) ** 2)) * 1.1); if (y > 1 && y < 11) p.set(x, y, '#6a5a44'); } break;
+      case 'slate': for (let i = 0; i < 3; i++) { p.rect(1 + i, 8 - i * 3, 12 - i * 2, 3, i % 2 ? '#4a5260' : '#58606e'); p.hline(1 + i, 12 - i, 8 - i * 3, '#7a8494'); } p.set(9, 3, '#9aa4b4'); p.hline(3, 9, 10, '#3a404c'); break;
       case 'cementrock': blob('#4e5058', '#6a6c74'); p.hline(2, 11, 6, '#3a3c44'); p.hline(3, 10, 9, '#3a3c44'); p.set(8, 4, '#8a8c94'); break;
       case 'serpentine': blob('#4e8a5e', '#78b888'); for (const [x, y] of [[3, 7], [4, 8], [5, 8], [8, 5], [9, 6], [10, 9]]) p.set(x, y, '#2e5a3e'); p.set(5, 4, '#c8f0d0'); p.set(9, 8, '#a8d8b0'); break;
       case 'eastonite': for (let i = 0; i < 4; i++) { p.rect(2 + i, 8 - i * 2, 9, 3, i % 2 ? '#a87a3a' : '#c8984a'); p.hline(2 + i, 10 + i, 8 - i * 2, '#f0d088'); } p.set(6, 3, '#ffffff'); break;
@@ -12438,7 +12439,7 @@
     S.pines = [pineTree(4), pineTree(5)];
     S.snowPines = S.pines.map(snowCap);
     S.vanWickle = vanWickle();
-    S.rockIcons = {}; for (const k of ['hematite', 'magnetite', 'calcite', 'marble', 'quartz', 'jasper', 'garnet', 'pyrite', 'slag', 'sphalerite', 'galena', 'chalcopyrite', 'specular', 'lodestone', 'cannonball', 'dolomite', 'gneiss', 'stromatolite', 'cementrock', 'serpentine', 'eastonite', 'shale', 'basalt', 'prehnite', 'riprap', 'cavepearl', 'chesapecten', 'fairystone', 'nelsonite', 'unakite', 'malachite', 'kidney', 'magCrystal', 'tommy', 'willemite', 'crystalGeode', 'placerGold']) S.rockIcons[k] = rockIcon(k);
+    S.rockIcons = {}; for (const k of ['hematite', 'magnetite', 'calcite', 'marble', 'quartz', 'jasper', 'garnet', 'pyrite', 'slag', 'sphalerite', 'galena', 'chalcopyrite', 'specular', 'lodestone', 'cannonball', 'dolomite', 'gneiss', 'stromatolite', 'cementrock', 'slate', 'serpentine', 'eastonite', 'shale', 'basalt', 'prehnite', 'riprap', 'cavepearl', 'chesapecten', 'fairystone', 'nelsonite', 'unakite', 'malachite', 'kidney', 'magCrystal', 'tommy', 'willemite', 'crystalGeode', 'placerGold']) S.rockIcons[k] = rockIcon(k);
     S.oreVein = [oreVein(0), oreVein(1), oreVein(2)]; S.dumpPile = dumpPile(false); S.slagPile = dumpPile(true);
     S.furnaceRuin = furnaceRuin(); S.adit = adit(); S.bat = [batFrame(true), batFrame(false)];
     S.batRed = [batFrameRed(true), batFrameRed(false)];
