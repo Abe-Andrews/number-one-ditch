@@ -816,7 +816,7 @@
     if (f.hipHopMet) add('Dad\'s hip hop class', f.hipHopDone, G.sayable(f.hipHopRound || 0) + '/3 rounds', 'College Hill', 'It\'s REAL. Talk to Dad at the grocery store and copy his moves with the arrows.', [f.hipHopRound || 0, 3]);
     if (f.mobileBeaten && !f.rubyMet) side.push({ name: 'The rock doctor', status: 'Someone needs one', kind: 'rumor', where: 'CHKD - the ward', hint: 'The nurse on the ward says the girl behind the green door keeps asking for a "rock doctor."' });
     if (f.rubyMet) add('Ruby, the rock kid', f.rubyHeart, !f.rubyQuiz ? G.sayable(f.rubyQ || 0) + '/3 named' : 'Trade her a rock', 'CHKD - the ward', !f.rubyQuiz ? 'Ruby has three rocks with no names. Tell her what they are, rock doctor.' : 'Ruby will trade one of her two fairy stones for a rock she doesn\'t have yet, from somewhere she\'s never been.', !f.rubyQuiz ? [f.rubyQ || 0, 3] : null);
-    if (s.party.includes('abe')) add('Abe\'s reach', G.abeReachCount() >= G.ABE_REACH_TOTAL && 'All found!', G.sayable(G.abeReachCount()) + '/' + G.sayable(G.ABE_REACH_TOTAL) + ' found', 'Anywhere', 'With Abe along, check things that are way up high (press Z under them): around Abe and Hannah\'s, at CHKD, the tall hedge up by Anette\'s... and maybe places you\'ve already been.', [G.abeReachCount(), G.ABE_REACH_TOTAL]);
+    if (s.party.includes('abe')) add('Abe\'s reach', G.abeReachCount() >= G.ABE_REACH_TOTAL && 'All found!', G.sayable(G.abeReachCount()) + '/' + G.sayable(G.ABE_REACH_TOTAL) + ' found', 'Anywhere', 'With Abe along, check things that are way up high (press Z under them): the tall hedge up by Anette\'s... and places you\'ve already been: home, the fair, the mines.', [G.abeReachCount(), G.ABE_REACH_TOTAL]);
     if (f.lilySaved && s.party.includes('lily')) {
       if (!f.tacoRunMet) side.push({ name: 'Lily\'s phone', status: 'It keeps buzzing', kind: 'rumor', where: 'Home - Lily\'s room', hint: 'Lily\'s phone keeps buzzing on her bed upstairs. It\'s always Freya.' });
       else add('The 2 AM Taco Bell run', f.tacoRunDone && 'Fourthmeal!', 'Sneak out with Lily', 'Home - Lily\'s room', 'Check Lily\'s bed. Sneak out at 2 AM without waking Mom or Dad, then order for the whole car at the drive-thru.');
@@ -16204,6 +16204,7 @@
   // is following Nate, he's called in (S.callIn). `at` is where Abe stands to reach (tiles).
   const ABE_REACH = {
     fridge: {
+      extra: true, // (still there, but not counted for 100% or the journal)
       map: 'condoDown', at: [11, 4.75],
       look: 'A stainless fridge. Nate checks it, just in case. Nobody\'s inside. Good.',
       high: 'There\'s something on top of the fridge, way at the back. Way too high.',
@@ -16224,6 +16225,7 @@
       },
     },
     bookshelf: {
+      extra: true, // (still there, but not counted for 100% or the journal)
       map: 'condoUp', at: [2, 4.75],
       look: 'A tall bookshelf packed with books, flowers on top, and a little lighthouse lamp glowing on the bottom shelf.',
       high: 'There\'s a shoebox way up on top of the bookshelf, behind the flowers. Way too high.',
@@ -16232,6 +16234,7 @@
       *reward() { yield* S.bossStash(30, 'Abe gives you his old collection: {y}30 shark teeth{/}. (Probably.)'); },
     },
     giftShop: {
+      extra: true, // (still there, but not counted for 100% or the journal)
       map: 'chkdLobby', at: [19.5, 11.75],
       look: 'The gift shop: teddy bears, balloons, and a lot of very soft things. Nobody\'s at the register.',
       high: 'Way up on the top shelf, there\'s a stuffed shark with a little pouch tied to its fin. Way too high.',
@@ -16284,9 +16287,10 @@
       *reward() { yield* S.photoGive('atticSelfie'); },
     },
   };
-  G.abeReachCount = () => Object.keys(ABE_REACH).filter((id) => flags()['reach_' + id]).length + (flags().gardenOpen ? 1 : 0);
-  // (every spot, and the hedge)
-  G.ABE_REACH_TOTAL = Object.keys(ABE_REACH).length + 1;
+  const REACH_COUNTED = Object.keys(ABE_REACH).filter((id) => !ABE_REACH[id].extra);
+  G.abeReachCount = () => REACH_COUNTED.filter((id) => flags()['reach_' + id]).length + (flags().gardenOpen ? 1 : 0);
+  // (every counted spot, and the hedge; the extras don't count)
+  G.ABE_REACH_TOTAL = REACH_COUNTED.length + 1;
   const abeFollower = () => G.play.world.ents.find((e) => e instanceof G.Follower && e.id === 'abe' && !e.dead);
   S.abeReach = function* (id) {
     const f = flags(), s = G.state, spot = ABE_REACH[id];
