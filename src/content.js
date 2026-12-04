@@ -3943,11 +3943,13 @@
     rock.done = true;
     G.audio.sfx('boom');
     G.play.shake(24, 4);
-    // smashed to bits: the boulder's gone (until the next visit, when there's another one)
+    // smashed to bits: the boulder's gone (the basalt comes back next visit; the dolomite ledge
+    // by Van Wickle is gone for good)
     const bits = basalt ? ['#2e2e34', '#46464e', '#5a5a64'] : ['#8a8c90', '#a8aaae', '#c0c2c6'];
     w.burst(rock.x, rock.y - 10, bits, 34, { speed: 2.4, up: 1.4, g: 0.1, life: 40, size: 3 });
     w.burst(rock.x, rock.y - 4, bits, 14, { speed: 1, up: 0.6, g: 0.12, life: 30, size: 2 });
     rock.dead = true;
+    if (!basalt) flags().dolomiteSplit = true;
     yield G.wait(30);
     yield G.say('Doron', basalt ? 'Rock. Meet ground.' : '...SPLIT!');
     d.hold = false;
@@ -4987,6 +4989,12 @@
     }
   };
 
+  // Puzzles don't swap anybody in: the right person has to be following Nate. When they're in the
+  // party but somebody else is along, Nate says who could do it, and how to bring them.
+  S.needAlong = function* (id, line) {
+    yield G.say('Nate', line);
+    yield G.say(null, '(' + G.PARTY_INFO[id].name + ' is in your party. Bring them along from {y}PEOPLE{/}, in the menu.)');
+  };
   // Some jokes need a particular person: swap them in as Nate's companion for it.
   // Returns whether they're there now.
   S.callIn = function* (id, line) {
@@ -5217,7 +5225,7 @@
 
   // Doron always comes running for a suplex, whoever Nate brought along.
   S.suplexTime = function* () {
-    yield* S.callIn('doron', 'Did somebody say ROCK?');
+    if (!G.with('doron')) { yield* S.needAlong('doron', 'Doron could move this. He suplexes rocks for fun.'); return; }
     yield* S.boulderSmash();
   };
 
@@ -5484,7 +5492,8 @@
       }
       w.addProp({ img: G.spr.cart, tx: 22, ty: 14, h: 2, dx: -2, solid: [22, 14, 2, 2], hit: [22, 14, 2, 2], talk: S.vendor });
       // a big dolomite ledge by Van Wickle that only Doron can crack
-      if (G.state.items.hammer) w.add(new G.BigRock(28 * 16, 22 * 16 + 12, 'dolomite', (r) => G.script.run(S.bigRockLift(r))));
+      // (once Doron splits it, it's gone for good: flags.dolomiteSplit)
+      if (G.state.items.hammer && !flags().dolomiteSplit) w.add(new G.BigRock(28 * 16, 22 * 16 + 12, 'dolomite', (r) => G.script.run(S.bigRockLift(r))));
 
       const npc = (sprite, name, tx, ty, talk, o = {}) =>
         w.add(new G.NPC(Object.assign({ sprite, name, x: tx * 16 + 8, y: ty * 16 + 14, talk }, o)));
@@ -5522,7 +5531,7 @@
       if (!flags().boulderGone) w.add(new G.Boulder(20 * 16, 28 * 16 + 15, S.boulderHit));
       // with Doron along, walking up to the boulder starts the suplex
       w.addTrigger(17, 25, 6, 2, () => {
-        if (!flags().boulderGone && G.state.party.includes('doron')) G.script.run(S.suplexTime());
+        if (!flags().boulderGone && G.with('doron')) G.script.run(S.suplexTime());
       });
       w.addTrigger(18, 29, 4, 1, () => G.play.warp('home', 1, 53, 'right'));
       w.add(new G.Sign(37, 11, 'EAST: Easton Fairgrounds. Tonight: {y}MICRO MAYHEM WRESTLING{/}!'));
@@ -13101,6 +13110,8 @@
       w.addProp({ img: G.spr.furnaceRuin, tx: 19, ty: 16, dx: -2, solid: [19, 16, 2, 1], hit: [19, 16, 2, 1], talk: look('The ruins of the old Andover iron furnace, first fired in the 1760s.', 'During the Revolution, the Continental Congress took it over and made cannonballs and steel for the army here.') });
       w.addProp({ img: G.spr.suv, tx: 24, ty: 11, h: 3, dx: 3, solid: [24, 12, 2, 2], hit: [24, 12, 2, 2], talk: S.andoverCar });
       w.add(new G.Sign(21, 12, ['ANDOVER IRON MINE', 'The biggest hematite deposit in New Jersey. Worked before the Revolution, seized by the Continental Congress, reopened 1848, closed 1880.']));
+      // right by the mine entrance: where to crack open the geodes you bring up
+      w.add(new G.Sign(8, 5, ['Geodes can be opened with a rock crusher.', 'There\'s one in Van Wickle Hall, at Lafayette.']));
       w.add(new G.Sign(26, 15, ['PRIVATE PROPERTY', '(Nate has a key. The tag says "FOR THE ROCK BOY.")']));
       const at = (x, y, zone) => { const v = w.add(new G.OreVein(x * 16 + 8, y * 16 + 14, zone)); return v; };
       for (const [x, y] of [[9, 6], [13, 7], [16, 6], [20, 8], [22, 6], [6, 11], [10, 12], [14, 11]]) at(x, y, 'dump');
@@ -13277,7 +13288,8 @@
       return;
     }
     yield G.say('Nate', 'Somebody rolled a boulder right over the winze. That\'s the way down to the lower levels.');
-    yield* S.callIn('doron', 'You need a rock moved?');
+    if (!G.with('doron')) { yield* S.needAlong('doron', 'Doron could move it. Easy.'); return; }
+    yield G.say('Doron', 'You need a rock moved?');
     const d = w.ents.find((e) => e instanceof G.Follower && e.id === 'doron' && !e.dead);
     if (!d) return;
     yield G.say('Nate', 'The books say it gets worse down there. Floods. Bats. Worse than bats.');
@@ -13402,7 +13414,8 @@
       yield G.say('Nate', 'Somebody with a REALLY sharp voice could shatter them.');
       return;
     }
-    yield* S.callIn('lily', 'What.');
+    if (!G.with('lily')) { yield* S.needAlong('lily', 'Lily\'s "No" could shatter these. I\'ve heard it.'); return; }
+    yield G.say('Lily', 'What.');
     yield G.say('Nate', 'Lily. Can you get these crystals out of the way for me?');
     yield G.say('Lily', 'No.');
     G.audio.sfx('no');
@@ -16271,7 +16284,8 @@
       return;
     }
     yield G.say(null, spot.high.replace(' Way too high.', ''));
-    yield* S.callIn('abe', 'Need something from up high?');
+    if (!G.with('abe')) { yield* S.needAlong('abe', 'Abe could reach that.'); return; }
+    yield G.say('Abe', 'Need something from up high?');
     const abe = abeFollower();
     if (abe) {
       abe.hold = true;
@@ -16297,7 +16311,8 @@
     if (p.y < 4 * 16) { yield* S.gardenGateOpen(); return; }
     yield G.say(null, 'A tall hedge, way over Nate\'s head. There\'s a little wooden gate in it, latched shut from the inside.');
     if (!s.party.includes('abe')) { yield G.say('Nate', 'There\'s no way over that. Not without a ladder. Or a boost.'); return; }
-    yield* S.callIn('abe', 'Need a boost?');
+    if (!G.with('abe')) { yield* S.needAlong('abe', 'Abe could boost me over.'); return; }
+    yield G.say('Abe', 'Need a boost?');
     const abe = abeFollower();
     const x = G.clamp(p.x, 14 * 16 + 8, 17 * 16 + 8), ay = 5 * 16 + 12, inY = 3 * 16 + 12;
     // Abe steps up to the hedge and turns around; Nate comes up in front of him
