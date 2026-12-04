@@ -1785,8 +1785,9 @@
           TXT(ctx, G.sayable(n), gx + 15, gy + 3, n ? C.gold : C.faint);
         });
       } else if (room > 0) {
-        const tip = cur && found(cur) && cur.how ? cur.how : 'Crush them at Van Wickle.';
-        F().wrap(tip, 102).slice(0, room).forEach((l, i) => TXT(ctx, l, 10, ty + 23 + i * 9, C.dim));
+        // (nothing for a rock that isn't found yet: its own hint is on the right)
+        const tip = cur && found(cur) && cur.how ? cur.how : '';
+        if (tip) F().wrap(tip, 102).slice(0, room).forEach((l, i) => TXT(ctx, l, 10, ty + 23 + i * 9, C.dim));
       }
       // details
       const r = rocks[this.sel];
