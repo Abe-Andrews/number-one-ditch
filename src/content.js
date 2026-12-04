@@ -838,7 +838,8 @@
     if (f.auroraNews && !f.hamSign) side.push({ name: 'Aurora, NC', status: f.auroraArrived ? 'A shop down the street' : 'Go see the pile', kind: 'rumor', where: 'Aurora', hint: f.auroraArrived ? 'There\'s a little shop on Main Street, a couple of doors down from the museum. Nobody seems to go in.' : 'Tyler says the fossil pile in Aurora, NC is good right now. Drive there from the MAP.' });
     if (f.hamSign) add('The World\'s Largest August Ham', f.hamBeaten && 'Seen it!', f.hamOpen ? 'The door is open' : f.daleTooth ? 'Bring Dale his tooth' : f.daleQuest ? 'Find Dale\'s lucky tooth' : f.hamDoor ? 'Back in 5 minutes' : 'It\'s right there', 'Aurora',
       f.hamOpen ? 'Dale gave you the key. The shop is two doors down from the museum.' : f.daleTooth ? 'Dale is digging at the pile.' : f.daleQuest ? 'Sift the pile for Dale\'s lucky tooth: a big megalodon with a hole drilled through it, on a string.' : f.hamDoor ? 'The door is locked. Somebody in Aurora has to know whose place this is. Try the museum.' : 'Try the door.');
-    if (f.fcAwake) add('Father Christmas', f.fcBeaten, 'The deep stope', 'Andover - the tunnels', 'A cave-in shook loose off the east stope of the Andover tunnels.');
+    // (no name until Nate's seen him: it'd spoil the surprise)
+    if (f.fcAwake) add(f.fcMet ? 'Father Christmas' : 'Investigate the mines', f.fcBeaten, 'The deep stope', 'Andover - the tunnels', 'A cave-in shook loose off the east stope of the Andover tunnels.');
     if (f.snackQuest) {
       const n = (s.items.candyCorn ? 1 : 0) + (s.items.doritos ? 1 : 0);
       add('Dad\'s snacks', f.snacksDone, n === 2 ? 'Bring them to Dad' : G.sayable(n) + '/2 snacks', 'Home', n === 2 ? 'Dad is in his workshop.' : 'Candy corn: Mom hides it somewhere. Doritos: follow the muddy tracks.', [n, 2]);
@@ -3174,15 +3175,17 @@
   const FC_BOUNDS = [2 * 16 + 8, 5 * 16, 22 * 16 - 8, 13 * 16 + 8];
   const fcJunk = (e) => e instanceof G.FCOrnament || e instanceof G.FCGift || e instanceof G.FCCandyCane;
 
-  // 100%: everything there is to do. The `core` rows are the story, the first side quests, every rock
-  // and every photo: finishing those wakes him. They can't be the whole list, because he and the Boss
-  // Rush he unlocks are on it too (and minigames never hold the story up). Add anything new here.
+  // 100%: everything there is to do. Finishing every row but the two postgame ones (`post`: him, and
+  // the Boss Rush he unlocks) wakes him. The `core` rows are the story, the first side quests, every
+  // rock and every photo. Add anything new here.
   const HEARTS = 9; // (Nani's is a bonus: beating her is optional. The high striker gives a rock now, not a heart)
   G.completion = () => {
     const f = flags(), s = G.state, FS = s.fights || {}, J = s.jams || {}, N = s.nicu || {};
     const row = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint });
     const core = (name, ok, where, hint) => ({ name, ok: !!ok, where, hint, core: true });
     const count = (name, n, of, where, hint) => ({ name, ok: n >= of, prog: [Math.min(n, of), of], where, hint });
+    // (the two postgame rows: Father Christmas and the Boss Rush he unlocks; everything else wakes him)
+    const post = (r) => Object.assign(r, { post: true });
     const shiftsPassed = ['shift1', 'shift2', 'shift3', 'shift4'].filter((k) => N[k] && N[k].stars).length;
     return [
       core('Gus\'s lawn job', s.items.cap, 'Lafayette', 'Bonk ten sacred numbers on the quad and Gus gives your hat back.'),
@@ -3240,8 +3243,8 @@
       Object.assign(count('Every photo', G.photosFound(), G.PHOTOS.length, 'Everywhere', 'See the Photos page in COLLECTABLES. Every photo has a hint.'), { core: true }),
       count('Every pipe song', G.SIGNALS.filter((sg) => sg.known()).length, G.SIGNALS.length, 'Everywhere', 'People teach them along the way. Ask around, and don\'t skip the side quests.'),
       count('Every heart container', Math.floor((s.maxHp - 6) / 2), HEARTS, 'Everywhere', 'Gus, the Chem Final, Mom\'s stand, and most of the hardest things on this list.'),
-      f.fcAwake ? row('Father Christmas', f.fcBeaten, 'Andover - the deep stope', 'A cave-in opened up off the east stope of the tunnels.') : row('???', false, '???', 'Finish the story, every rock and every photo, and see what wakes up.'),
-      f.fcBeaten ? row('Boss Rush', s.items.goldHammer, 'Aurora - Dan Hurd', 'Dan Hurd has it, at the fossil pile in Aurora. Every boss, back to back, without fainting.') : row('???', false, '???', 'One more thing comes after that.'),
+      post(f.fcAwake ? row(f.fcMet ? 'Father Christmas' : 'Investigate the mines', f.fcBeaten, 'Andover - the deep stope', 'A cave-in opened up off the east stope of the tunnels.') : row('???', false, '???', 'Finish everything else on this list, and see what wakes up.')),
+      post(f.fcBeaten ? row('Boss Rush', s.items.goldHammer, 'Aurora - Dan Hurd', 'Dan Hurd has it, at the fossil pile in Aurora. Every boss, back to back, without fainting.') : row('???', false, '???', 'One more thing comes after that.')),
     ];
   };
   // Rows Nate hasn't come across yet show as ??? (no name, place or hint, so the list can't spoil
@@ -3310,7 +3313,8 @@
     });
   };
   // what wakes Father Christmas, and the real thing
-  G.fcReady = () => G.completion().every((c) => !c.core || c.ok);
+  // (every row on the 100% list but the two postgame ones)
+  G.fcReady = () => G.completion().every((c) => c.post || c.ok);
   G.allDone = () => G.completion().every((c) => c.ok);
   // checked every half second or so from the play loop
   const HOME_MAPS = ['home', 'homeDown', 'homeUp', 'garage', 'basement', 'bookClub', 'north'];
@@ -3355,7 +3359,7 @@
     if (f.fcAwake) return;
     yield G.wait(30);
     G.audio.sfx('fanfare');
-    yield G.banner('THE WHOLE STORY!', 'every rock and every photo', 170);
+    yield G.banner('EVERYTHING!', 'every quest on the list', 170);
     G.audio.sfx('buzz');
     yield G.say(null, 'Nate\'s phone buzzes. And buzzes. And buzzes.');
     yield G.say(null, '{c}~ FAMILY GROUP CHAT ~{/}');
@@ -3364,7 +3368,7 @@
     yield G.text('Lily', 'slowly. they said it was SLOW');
     yield G.text('Abe', 'wait. andover. didnt mom go "antiquing" up there the week of the move');
     yield G.text('Abe', 'nate. NATE. you know what this means');
-    yield G.say('Nate', '...Father Christmas.');
+    yield G.say('Nate', '...No. It can\'t be.');
     yield G.text('Lily', 'i am never going to andover. ever');
     f.fcAwake = true;
     G.audio.sfx('secret');
