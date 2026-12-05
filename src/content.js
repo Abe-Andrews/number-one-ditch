@@ -26989,14 +26989,14 @@
     // (the rest reward after every boss is one of three of these: REST_PICKS; the power-ups are in the tree)
     heart: { kind: 'heart', max: 99, name: () => 'Two Heart Containers', desc: () => 'Two more max hearts, and they come full.', take(s) { s.maxHp += 4; s.hp += 4; } },
     heal: { kind: 'heal', max: 99, w: 3, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
-    // (the rest heal grows: 3 hearts for the first five rests, then 4)
     kit: { kind: 'heal', max: 99, w: 2, name: () => 'First-Aid Kit', desc: () => 'Hannah patches you up: ' + (rushKitHeal() / 2) + ' hearts back.', take(s) { s.hp = Math.min(s.maxHp, s.hp + rushKitHeal()); } },
     feast: { kind: 'heal', max: 99, w: 1, name: () => 'Fourthmeal', desc: () => 'Every heart back, right now.', take(s) { s.hp = s.maxHp; } },
     // (the middle slot can be a utility item instead of a heal)
     packages: { kind: 'heal', max: 99, w: 2, name: () => 'Booby-Trapped Packages', desc: () => 'Three more. They stun most bosses.', take(s) { s.items.package = (s.items.package || 0) + 3; s.xItem = 'package'; } },
     dozen: { kind: 'heal', max: 99, w: 2, name: () => 'A Dozen Eggs', desc: () => '+12 eggs. Henrietta fires them from X.', take(s) { s.items.eggs = (s.items.eggs || 0) + 12; s.xItem = 'chicken'; } },
   };
-  const rushKitHeal = () => { const r = G.state.rush; return r && r.i >= 6 ? 8 : 6; };
+  // (the rest heal: 3 hearts, every rest)
+  const rushKitHeal = () => G.KIT_HEAL;
   // ---- the skill tree. One free point to start, and every boss beaten is a skill point (the first one is two). Five branches of four,
   // bought in order, each node costing more the deeper it goes (1, 1, 2, 3): 35 points for all of it, and a
   // run only earns 22, so you pick a build. r.tree[branch] = how many of that branch you own; what they do
