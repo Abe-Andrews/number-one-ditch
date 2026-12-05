@@ -27312,6 +27312,12 @@
     yield G.banner(fight.name + ' Defeated!', null, 100);
     yield G.wait(10);
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
+    // (the family round: every one of them beaten gives a heart back)
+    if (fight.group === 'family' && s.hp < s.maxHp) {
+      s.hp = Math.min(s.maxHp, s.hp + 2);
+      G.audio.sfx('heart'); w.pop(p.x, p.y - 34, '+1 HEART', '#f86868');
+      w.burst(p.x, p.y - 16, ['#f86868', '#ffffff'], 8, { speed: 1, up: 1, life: 22, size: 2 });
+    }
     // (partway through the family round: straight on to the next of them, no rest, no point yet)
     if (fight.group && RUSH[r.i].group === fight.group) { yield G.fadeOut(20); yield* S.rushNext(); return; }
     // (every third boss beaten, the family round counting as one: a heart container, one more max heart, full)
