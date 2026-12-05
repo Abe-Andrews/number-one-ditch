@@ -19664,6 +19664,9 @@
     const inHall = p.y >= 11 * 16 && p.y <= 13 * 16 + 2 && p.x < 35 * 16;
     const go = (path, next) => { c.st = 'walk'; c.path = path; c.next = next; m.hidden = false; };
     if (c.st === 'asleep') {
+      // (her first trip starts when Lily steps into the hall, so nobody can just outrun it to the stairs:
+      // the door creaks a moment later, and Lily has to duck into a room)
+      if (inHall && !c.cued) { c.cued = true; if (c.t > 130) c.t = 130; }
       if (--c.t === 110) { c.light = true; G.audio.sfx('creak'); w.pop(6 * 16 + 8, 9 * 16 - 2, '*Mom\'s door creaks*', '#f8d850'); }
       if (c.t <= 0) { m.x = 6 * 16 + 8; m.y = 9 * 16 + 14; go([[6 * 16 + 8, HALL], [16 * 16 + 8, HALL], [16 * 16 + 8, 9 * 16 + 14]], 'bath'); }
     } else if (c.st === 'bath') {
