@@ -19627,7 +19627,7 @@
   // each frame in the house at night: creaks, Mom's bathroom trips, Dad's snoring
   G.nightTick = (w, floor) => {
     const p = G.play.player, N = G.state.night;
-    if (!N || G.script.busy || !p || G.play.overlay) { if (p) w.lastP = { x: p.x, y: p.y }; return; }
+    if (!N || G.script.busy || !p || G.play.overlay) { if (p) w.lastP = { x: p.x, y: p.y }; if (N) w.nightBusy = true; return; }
     const tx = Math.floor(p.x / 16), ty = Math.floor((p.y - 3) / 16), key = tx + ',' + ty;
     if (key !== w.nightTile) {
       const first = w.nightTile == null;
@@ -19680,14 +19680,20 @@
   function nightDad(w, p) {
     const c = w.dadCtl = w.dadCtl || { st: 'snore', t: 200 }, near = Math.hypot(p.x - DAD_CHAIR[0], p.y - DAD_CHAIR[1]) < 190;
     const lp = w.lastP || p, moved = Math.hypot(p.x - lp.x, p.y - lp.y) > 0.25;
+    // (back from a line of dialogue, like grabbing the shoes: whatever he was doing, she gets a fair warning)
+    if (w.nightBusy) {
+      w.nightBusy = false;
+      if (c.st === 'quiet') c.q = Math.min(c.q || 0, -30);
+      else if (c.t < 70) c.t = 70;
+    }
     if (c.st === 'snore') {
       if (c.t % 46 === 0) { w.pop(DAD_CHAIR[0] + 6, DAD_CHAIR[1] - 30, 'Zzz...', '#f8d8a8'); G.audio.sfx('snore'); }
-      if (c.t === 34) w.pop(DAD_CHAIR[0], DAD_CHAIR[1] - 42, '*SNORT*', '#f8d850');
+      if (c.t === 60) { w.pop(DAD_CHAIR[0], DAD_CHAIR[1] - 42, '*SNORT*', '#f8d850'); G.audio.sfx('snore'); }
       if (--c.t <= 0) { c.st = 'quiet'; c.t = 100 + Math.floor(Math.random() * 50); c.q = 0; }
     } else {
       // (a moment after the snort to stop walking, then he's listening)
       c.q = (c.q || 0) + 1;
-      if (near && moved && c.q > 10) { G.script.run(S.tacoCaught('dad')); return; }
+      if (near && moved && c.q > 20) { G.script.run(S.tacoCaught('dad')); return; }
       if (--c.t <= 0) { c.st = 'snore'; c.t = 170 + Math.floor(Math.random() * 190); }
     }
   }
@@ -19725,15 +19731,16 @@
       ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
     }
     ctx.restore();
-    const sh = { shadow: '#000' }, dc = w.dadCtl, freeze = floor === 'down' && dc && dc.st === 'quiet' && Math.hypot(p.x - DAD_CHAIR[0], p.y - DAD_CHAIR[1]) < 190;
+    const sh = { shadow: '#000' }, dc = w.dadCtl, nearDad = floor === 'down' && dc && Math.hypot(p.x - DAD_CHAIR[0], p.y - DAD_CHAIR[1]) < 190;
+    // (from the snort on, a warning: "Dad's stirring...", then FREEZE! while he's quiet)
+    const stir = nearDad && dc.st === 'snore' && dc.t <= 60, freeze = (nearDad && dc.st === 'quiet') || stir;
     ctx.fillStyle = 'rgba(6,8,30,0.7)'; ctx.fillRect(62, 1, 116, freeze ? 34 : 23);
     FT().draw(ctx, 'NOISE', 86, 4, '#c8c0d8', sh);
     for (let i = 0; i < 3; i++) { ctx.fillStyle = i < N.noise ? '#f86858' : '#3a3450'; ctx.fillRect(118 + i * 9, 5, 7, 6); }
     const goal = N.shoes ? 'Out the side door (mudroom)' : 'Get your shoes (mudroom)';
     FT().draw(ctx, goal, 120 - Math.round(FT().width(goal) / 2), 14, '#f8d850', sh);
-    if (freeze && (G.tick >> 3) % 2) {
-      FT().draw(ctx, 'FREEZE!', 120 - Math.round(FT().width('FREEZE!') / 2), 26, '#f86858', sh);
-    }
+    if (stir) FT().draw(ctx, 'Dad\'s stirring...', 120 - Math.round(FT().width('Dad\'s stirring...') / 2), 26, '#f8d850', sh);
+    else if (freeze) FT().draw(ctx, 'FREEZE!', 120 - Math.round(FT().width('FREEZE!') / 2), 26, (G.tick >> 3) % 2 ? '#f86858' : '#ffb0a8', sh);
   };
 
   // ---- 2. THE RIDE, then 3. THE PARKING LOT FIGHT (G.MAPS.tacoLot)
