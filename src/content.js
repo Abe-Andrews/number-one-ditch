@@ -26961,7 +26961,8 @@
   const rushDamage = () => (1 + 0.25 * boon('might')) * (boon('glass') ? 2 : 1) * (1 + ((G.state.rush && G.state.rush.tooth) || 0));
   G.rushDamage = rushDamage;
   // Quick Hands: swings, egg shots and the "No." wind-up all go this much faster
-  G.rushSpeed = () => 1 + 0.15 * boon('speed');
+  // (r.boons.speed counts in 5% steps: Quick Hands is 20%, Quick Hands II another 30%)
+  G.rushSpeed = () => 1 + 0.05 * boon('speed');
   const DODGE = [0, 0.2, 0.33, 0.45];
   // little icons for the picks (and the row of what you have)
   const boonIcon = (() => {
@@ -27023,9 +27024,9 @@
       { icon: 'glass', name: 'Glass Cannon', desc: 'Hit twice as hard. Lose a max heart.', cost: 3, give(s, b) { b.glass = 1; s.maxHp -= 2; s.hp = Math.min(s.hp, s.maxHp); } },
     ] },
     { id: 'quick', name: 'QUICK', col: '#9ae0ff', nodes: [
-      { icon: 'speed', name: 'Quick Hands', desc: 'Swings, eggs and No\'s, 15% faster.', cost: 1, give(s, b) { b.speed = (b.speed || 0) + 1; } },
+      { icon: 'speed', name: 'Quick Hands', desc: 'Swings, eggs and No\'s, 20% faster.', cost: 1, give(s, b) { b.speed = (b.speed || 0) + 4; } },
       { icon: 'eggs', name: 'Henrietta\'s Fury', desc: 'Egg shots fire one extra. +12 eggs.', cost: 1, give(s, b) { b.eggs = (b.eggs || 0) + 1; s.items.eggs = (s.items.eggs || 0) + 12; } },
-      { icon: 'speed', name: 'Quick Hands II', desc: 'Another 30% faster.', cost: 2, give(s, b) { b.speed = (b.speed || 0) + 2; } },
+      { icon: 'speed', name: 'Quick Hands II', desc: 'Another 30% faster.', cost: 2, give(s, b) { b.speed = (b.speed || 0) + 6; } },
       { icon: 'eggs', name: 'Henrietta\'s Fury II', desc: 'Egg shots fire two extra. +12 eggs.', cost: 3, give(s, b) { b.eggs = (b.eggs || 0) + 1; s.items.eggs = (s.items.eggs || 0) + 12; } },
     ] },
     { id: 'doron', name: 'DORON', col: '#f8f8f0', nodes: [
