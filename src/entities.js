@@ -653,19 +653,32 @@
         ctx.drawImage(img, Math.round(this.x - w2 / 2) - cx, Math.round(this.y + 2 - h2) - cy, w2, h2);
         return;
       }
-      const can = this.held === G.spr.wateringCan, mega = this.held === G.spr.megaphone;
+      const can = this.held === G.spr.wateringCan, mega = this.held === G.spr.megaphone, pan = this.held === G.spr.goldPan;
       if (can && this.dir === 'up') this.drawCan(ctx, cx, cy);
       if (mega && this.dir === 'up') this.drawMegaphone(ctx, cx, cy);
+      if (pan && this.dir === 'up') this.drawPan(ctx, cx, cy);
       // (z: up in the air, e.g. Abe leaping out of a bush)
       ctx.drawImage(img, Math.round(this.x - 8) - cx, Math.round(this.y - S.h + 2 - (this.z || 0)) - cy);
       if (can && this.dir !== 'up') this.drawCan(ctx, cx, cy);
       else if (mega) { if (this.dir !== 'up') this.drawMegaphone(ctx, cx, cy); }
+      else if (pan) { if (this.dir !== 'up') this.drawPan(ctx, cx, cy); }
       else if (this.held && !can) {
         // (heldAt: [dx, dy] to hold it off to one side, e.g. Mikey's bouquet, so it doesn't cover him)
         const [hx, hy] = this.heldAt || [0, 0];
         ctx.drawImage(this.held, Math.round(this.x - this.held.width / 2 + hx) - cx, Math.round(this.y - S.h + 10 + hy - (this.z || 0)) - cy);
       }
       if (this.emote) ctx.drawImage(this.emote, Math.round(this.x - 2) - cx, Math.round(this.y - S.h - 10) - cy);
+    }
+
+    // Dan Hurd's gold pan, held in both hands at his waist. Facing the fossil pile (his back to you) it's out
+    // in front of him, behind him on screen, swirling slowly while he works the gravel; facing you it's in
+    // front at his belt; to the side it's held out that way. It bobs along when he walks.
+    drawPan(ctx, cx, cy) {
+      const d = this.dir, S = this.S, img = G.spr.goldPan, bob = this.moving ? ((this.anim >> 3) & 1) : 0;
+      const swirl = d === 'up' && !this.moving && !G.script.busy ? Math.round(Math.sin(G.tick / 14) * 1.5) : 0;
+      const x = d === 'left' ? this.x - 8 - img.width + 6 : d === 'right' ? this.x + 2 : this.x - Math.floor(img.width / 2) + swirl;
+      const y = this.y - S.h + (d === 'up' ? 9 : d === 'down' ? 13 : 12) + bob;
+      ctx.drawImage(img, Math.round(x) - cx, Math.round(y - (this.z || 0)) - cy);
     }
 
     // The protest organizer's megaphone: up at her mouth when she's turned to the side, down at her

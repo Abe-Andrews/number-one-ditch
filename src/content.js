@@ -13621,7 +13621,7 @@
       mineChest(w, 18, 32, 'mineVault', 100, 'dark', 3);
       // Dan Hurd, panning at the pool (he came down the rope ladder)
       const dan = w.add(new G.NPC({ sprite: 'danHurd', name: 'Dan Hurd', x: 24 * 16 + 8, y: 30 * 16 + 14, dir: 'right', talk: S.danHurd }));
-      dan.held = G.spr.goldPan; dan.heldAt = [5, 5];
+      dan.held = G.spr.goldPan;
       mineLadder(w, 16, 28, () => G.play.warp('andoverMine', 10, 12, 'left'), 'A rope ladder, straight up. All the way to the tunnels.');
       w.gate = w.addProp({ img: f.mine_ironBeaten ? G.spr.ironGateOpen : G.spr.ironGate, tx: 20, ty: 26, base: 26 * 16 + 15 });
       if (!f.mine_ironBeaten) {
@@ -22091,7 +22091,7 @@
     yield G.wait(40);
     yield G.say('Lily', '...He can come home.');
     yield G.say('Abe', '...Really?');
-    yield G.say('Lily', 'In the box. In the attic. FAR back in the attic.');
+    yield G.say('Lily', 'On the mantel. The FAR end of the mantel.');
     yield G.say('Hannah', 'Is everybody okay? Nate, let me see your hands.');
     if (fam.romulus) { yield G.walkTo(fam.romulus, p.x + 12, p.y + 4, 1.6); fam.romulus.dir = 'left'; }
     yield G.say(null, 'Romulus flops down right on Nate\'s feet.');
@@ -23444,7 +23444,7 @@
       if (s.party.includes('hannah')) npc('hannah', 'Hannah', 9, 16, 'up', S.auroraHannah);
       w.tyler = npc('tyler', 'Tyler', 12, 11, 'down', S.auroraTyler);
       // (Dan's here if Nate met him in the mines, or once Father Christmas is beaten: he hands out the Boss Rush)
-      if (f.danMet || f.fcBeaten) { w.dan = npc('danHurd', 'Dan Hurd', 5, 16, 'up', S.auroraDan); w.dan.held = sp.goldPan; w.dan.heldAt = [5, 5]; }
+      if (f.danMet || f.fcBeaten) { w.dan = npc('danHurd', 'Dan Hurd', 5, 16, 'up', S.auroraDan); w.dan.held = sp.goldPan; }
       w.dale = npc('dale', 'Dale', 17, 12, 'left', S.auroraDale);
       npc('pitKid', 'Kid', 15, 16, 'up', look(['Kid', 'I found a megalodon tooth once. It was this big.'], 'He holds his fingers about an inch apart.', ['Kid', 'It was a baby one.']), { wander: 10 });
       // the Jeep, parked on Main Street
@@ -26779,19 +26779,12 @@
     },
   });
   // (in story order. x: what has to be on X for this one. hp: the ones that already take a lot of hits get less extra.)
+  // (in the order you meet them in the story, then the postgame: Old Iron's room only opens after Eggmas)
   const RUSH = G.RUSH = [
-    { name: 'MIKEY', as: 'lily', map: 'goldenHour', at: [3, 5, 'right'], flags: { mikeyBeaten: false }, start: (w) => w.ents.find((e) => e instanceof G.MikeyBoss) },
     { name: 'EL EEENGLISH', map: 'ring', at: [4, 5, 'right'], flags: { dadBeaten: false }, start: (w) => w.ents.find((e) => e instanceof G.ElEnglish) },
+    { name: 'MIKEY', as: 'lily', map: 'goldenHour', at: [3, 5, 'right'], flags: { mikeyBeaten: false }, start: (w) => w.ents.find((e) => e instanceof G.MikeyBoss) },
     { name: 'THE GLOBGLOGABGALAB', map: 'basement', at: [15, 9, 'left'], flags: { globBeaten: false, globMet: true }, start(w) { w.glob.noBar = false; w.glob.hidden = false; return w.glob; } },
     { name: 'ICE JJ FISH', map: 'north', at: [10, 13, 'up'], hp: 1.25, flags: { jjBeaten: false, jjGig: true }, start: (w) => w.jj },
-    { name: 'OLD IRON', map: 'andoverVault', at: [28, 17, 'left'], song: 'boss', hp: 1.25, flags: { mine_ironBeaten: false },
-      start(w) {
-        w.ironFight = true;
-        w.blockTiles(28, 13, 2, 2);
-        w.rubble = w.addProp({ img: G.spr.bigMine, tx: 28, ty: 13, dx: -2, dy: 0, h: 2 });
-        w.iron.state = 'walk'; w.iron.t = 80; w.iron.noBar = false;
-        return w.iron;
-      } },
     { name: 'THE TWO-LITER', map: 'chesTunnel', at: [8, 14, 'up'], song: 'boss', flags: { popBeaten: false },
       start(w) {
         w.popFight = true;
@@ -26825,6 +26818,14 @@
       start(w) { const b = w.eggmas; b.cracks = 1; b.extraNeed = 2; b.beginTurn('nate'); b.hp = b.maxHp = b.need; return b; } },
     { name: 'AUGUST HAM', map: 'hamStand', at: [12, 11, 'up'], song: 'boss', hp: 1.25, flags: { hamBeaten: false, hamHint: true },
       start(w) { const h = w.ham; h.y = 7 * 16; h.z = 0; h.wake(); w.hamFight = true; return h; } },
+    { name: 'OLD IRON', map: 'andoverVault', at: [28, 17, 'left'], song: 'boss', hp: 1.25, flags: { mine_ironBeaten: false },
+      start(w) {
+        w.ironFight = true;
+        w.blockTiles(28, 13, 2, 2);
+        w.rubble = w.addProp({ img: G.spr.bigMine, tx: 28, ty: 13, dx: -2, dy: 0, h: 2 });
+        w.iron.state = 'walk'; w.iron.t = 80; w.iron.noBar = false;
+        return w.iron;
+      } },
     { name: 'FATHER CHRISTMAS', map: 'andoverDeep', at: [11, 11, 'up'], song: 'fc', hp: 1.25, flags: { fcAwake: true, fcBeaten: false, fcMet: true },
       start(w) {
         w.fcBox.still = true;
