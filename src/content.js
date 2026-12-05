@@ -26837,7 +26837,7 @@
   G.rushClock = rushClock;
   G.rushOk = () => !G.state.playAs && !G.state.night && !G.flashback && !G.play.bossFight();
 
-  // ---- power-ups between fights. The run starts at five hearts (up to ten with Heart Containers); after every boss, pick one of three.
+  // ---- power-ups between fights. The run starts at five hearts (up to fifteen with Heart Containers); after every boss, pick one of three.
   // They stack (each has a cap) and last the whole run: r.boons[id] = how many. Damage boons don't touch
   // the hits themselves: each boss starts with that much less health (rushDamage), so they work on every
   // attack in the game, Lily's "No." included.
@@ -26865,6 +26865,10 @@
     };
     return (id) => {
       if (id === 'heart' || id === 'heal') return G.spr.heart.full;
+      if (id === 'kit') return G.spr.firstAidIcon;
+      if (id === 'feast') return G.spr.tacoBag;
+      if (id === 'packages') return G.spr.gift;
+      if (id === 'dozen') return G.spr.chickens.white.right[0];
       if (id === 'might') return G.spr.hammer.up || G.spr.heart.full;
       if (id === 'tooth') return G.spr.tooth;
       return cache[id] || (cache[id] = make(id));
@@ -26873,8 +26877,14 @@
   // each pick: max stacks, weight (how often it comes up), ok (can it be offered now), the name and line for
   // the NEXT one you'd get (n = how many you have), and what it does
   const RUSH_PICKS = {
-    heal: { max: 99, w: 0, ok: (s) => s.hp < s.maxHp, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
-    heart: { max: 5, w: 4, name: (n) => 'Heart Container' + ROMAN[n + 1], desc: () => 'One more heart, and it comes full.', take(s) { s.maxHp += 2; s.hp += 2; } },
+    // (every rest offers one of each kind: two more hearts, a heal, and a modifier; see rushOffers)
+    heart: { kind: 'heart', max: 99, name: () => 'Two Heart Containers', desc: () => 'Two more max hearts, and they come full.', take(s) { s.maxHp += 4; s.hp += 4; } },
+    heal: { kind: 'heal', max: 99, w: 3, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
+    kit: { kind: 'heal', max: 99, w: 2, name: () => 'First-Aid Kit', desc: () => 'Hannah patches you up: 3 hearts back.', take(s) { s.hp = Math.min(s.maxHp, s.hp + G.KIT_HEAL); } },
+    feast: { kind: 'heal', max: 99, w: 1, name: () => 'Fourthmeal', desc: () => 'Every heart back, right now.', take(s) { s.hp = s.maxHp; } },
+    // (the middle slot can be a utility item instead of a heal)
+    packages: { kind: 'heal', max: 99, w: 2, name: () => 'Booby-Trapped Packages', desc: () => 'Three more. They stun most bosses.', take(s) { s.items.package = (s.items.package || 0) + 3; s.xItem = 'package'; } },
+    dozen: { kind: 'heal', max: 99, w: 2, name: () => 'A Dozen Eggs', desc: () => '+12 eggs. Henrietta fires them from X.', take(s) { s.items.eggs = (s.items.eggs || 0) + 12; s.xItem = 'chicken'; } },
     wind: { max: 1, w: 2, name: () => 'Second Wind', desc: () => 'Faint once: Hannah gets you back up.', take() {} },
     might: { max: 6, w: 4, name: (n) => 'Heavy Hammer' + ROMAN[n + 1], desc: (n) => 'Hit 25% harder (x' + (1 + 0.25 * (n + 1)).toFixed(2) + ' in all).', take() {} },
     speed: { max: 3, w: 3, name: (n) => 'Quick Hands' + ROMAN[n + 1], desc: () => 'Swings, eggs and No\'s, 15% faster.', take() {} },
@@ -26884,19 +26894,24 @@
     glass: { max: 1, w: 1, ok: (s) => s.maxHp > 4, name: () => 'Glass Cannon', desc: () => 'Hit twice as hard. Lose a max heart.', take(s) { s.maxHp -= 2; s.hp = Math.min(s.hp, s.maxHp); } },
     tooth: { max: 1, w: 1, name: () => 'Shark Tooth Necklace', desc: () => 'No-hit boss wins: +10% damage each.', take() {} },
   };
-  // three different picks, weighted; hurt badly (half or less) and one of them is always the heal
+  // every rest: two more max hearts, a heal or a utility item (weighted: the small heal most often, Fourthmeal
+  // least; or three more packages, or a dozen eggs), and
+  // one modifier (weighted, under its cap). At the heart cap (RUSH_MAX_HP) the hearts slot is a second modifier.
+  const RUSH_MAX_HP = 30;
   function rushOffers(r) {
-    const s = G.state, b = r.boons, out = [];
-    if (s.hp * 2 <= s.maxHp) out.push('heal');
-    const pool = Object.keys(RUSH_PICKS).filter((id) => RUSH_PICKS[id].w > 0 && (b[id] || 0) < RUSH_PICKS[id].max && (!RUSH_PICKS[id].ok || RUSH_PICKS[id].ok(s)));
-    while (out.length < 3 && pool.length) {
-      const tot = pool.reduce((a, id) => a + RUSH_PICKS[id].w, 0);
+    const s = G.state, b = r.boons;
+    const draw = (ids) => {
+      if (!ids.length) return null;
+      const tot = ids.reduce((a, id) => a + RUSH_PICKS[id].w, 0);
       let k = Math.random() * tot, i = 0;
-      while ((k -= RUSH_PICKS[pool[i]].w) > 0) i++;
-      out.push(pool.splice(i, 1)[0]);
-    }
-    while (out.length < 3) out.push('heal');
-    return out;
+      while ((k -= RUSH_PICKS[ids[i]].w) > 0 && i < ids.length - 1) i++;
+      return ids[i];
+    };
+    const mods = () => Object.keys(RUSH_PICKS).filter((id) => !RUSH_PICKS[id].kind && (b[id] || 0) < RUSH_PICKS[id].max && (!RUSH_PICKS[id].ok || RUSH_PICKS[id].ok(s)));
+    const heal = draw(Object.keys(RUSH_PICKS).filter((id) => RUSH_PICKS[id].kind === 'heal'));
+    const m1 = draw(mods()) || 'heal';
+    const first = s.maxHp < RUSH_MAX_HP ? 'heart' : draw(mods().filter((id) => id !== m1)) || 'kit';
+    return [first, heal, m1];
   }
   // a fight starts: Romulus gets in position, the hit-free streak starts over
   function rushFightStart(r) {
@@ -26937,7 +26952,8 @@
     return true;
   };
   // the rest between fights: pick one
-  function rushRest() {
+  // (bonus: the second pick after the first fight, a fresh three to choose from)
+  function rushRest(bonus) {
     const s = G.state, r = s.rush, ids = rushOffers(r), next = RUSH[r.i], FB = G.font, sh = { shadow: '#0c0814' };
     return {
       t: 0, sel: 0, leave: 0,
@@ -26953,8 +26969,8 @@
           inp.eat('a');
           const id = ids[this.sel];
           RUSH_PICKS[id].take(s);
-          if (id !== 'heal') r.boons[id] = (r.boons[id] || 0) + 1;
-          G.audio.sfx(id === 'heal' || id === 'heart' || id === 'wind' ? 'heart' : 'select');
+          if (RUSH_PICKS[id].kind !== 'heal') r.boons[id] = (r.boons[id] || 0) + 1;
+          G.audio.sfx(id === 'heart' || id === 'heal' || id === 'kit' || id === 'feast' || id === 'wind' ? 'heart' : 'select');
           this.leave = 26;
         }
         return false;
@@ -26962,7 +26978,7 @@
       draw(ctx) {
         ctx.fillStyle = 'rgba(12,8,20,0.84)'; ctx.fillRect(0, 0, G.W, G.H);
         G.hud.draw(ctx);
-        const head = 'BOSS ' + G.sayable(r.i) + ' OF ' + G.sayable(RUSH.length) + ' DOWN';
+        const head = bonus ? 'FIRST ONE DOWN: PICK ONE MORE!' : 'BOSS ' + G.sayable(r.i) + ' OF ' + G.sayable(RUSH.length) + ' DOWN';
         const hy = 8 + Math.ceil(s.maxHp / 20) * 8 + (s.admin ? 9 : 0);
         FB.draw(ctx, head, Math.round((G.W - FB.width(head)) / 2), hy, '#f8d850', sh);
         ids.forEach((id, i) => {
@@ -27062,6 +27078,8 @@
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
     G.audio.play('house');
     yield rushRest();
+    // (after the very first fight, a second pick from a fresh three, to get the run going)
+    if (r.i === 1) yield rushRest(true);
     yield G.fadeOut(20);
     yield* S.rushNext();
   };
