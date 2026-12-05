@@ -3366,10 +3366,8 @@
     yield G.text('Lily', 'nate');
     // (no hint at who it is: that waits for the box)
     yield G.text('Lily', 'the news says people are hearing weird noises coming out of the old andover mines');
-    yield G.text('Lily', 'a deep voice. really slow');
-    yield G.text('Abe', 'probably just a bat');
-    yield G.text('Lily', 'bats dont have deep voices abe');
-    yield G.say('Nate', '...I should go take a look.');
+    yield G.text('Lily', 'slowly. they said it was SLOW');
+    yield G.text('Abe', 'wait. andover. didnt michelle go "antiquing" up there the week of the move');
     yield G.text('Lily', 'i am never going to andover. ever');
     f.fcAwake = true;
     G.audio.sfx('secret');
@@ -3394,6 +3392,8 @@
     G.play.shake(20, 3);
     w.fcBox.still = true;
     const b = w.fc = w.add(new G.FatherChristmas(bx, 4 * 16 + 14, FC_BOUNDS));
+    // (no health bar while he's climbing out and talking: it shows up when the fight does)
+    b.noBar = true;
     b.alpha = 0;
     w.burst(bx, 4 * 16 + 4, ['#d83030', '#2e9a4a', '#d8b040', '#ece4d0', '#ffffff'], 24, { speed: 1.8, up: 1.2, g: 0.08, life: 40, size: 2 });
     yield { update() { b.alpha = Math.min(1, b.alpha + 0.03); return b.alpha >= 1; } };
@@ -3444,6 +3444,7 @@
       G.play.autosave();
     }
     w.fcFight = true;
+    b.noBar = false;
     yield G.banner('FATHER CHRISTMAS', 'the original', 150);
     G.audio.play('fc');
   };
