@@ -27018,7 +27018,7 @@
     { id: 'hannah', name: 'HANNAH', col: '#f8a8c8', nodes: [
       { icon: 'heart', name: 'Heart Container', desc: 'Two more max hearts, and they come full.', cost: 1, give(s, b) { heartsUp(4)(s); b.heart = (b.heart || 0) + 1; } },
       { icon: 'heart', name: 'Heart Container II', desc: 'Two more max hearts, and they come full.', cost: 1, give(s, b) { heartsUp(4)(s); b.heart = (b.heart || 0) + 1; } },
-      { icon: 'wind', name: 'Second Wind', desc: 'Faint once: Hannah gets you back up.', cost: 2, give(s, b) { b.wind = 1; } },
+      { icon: 'wind', name: 'Second Wind', desc: 'Faint once: Hannah gets you up, full health.', cost: 2, give(s, b) { b.wind = 1; } },
       { icon: 'heart', name: 'Big Heart', desc: 'FOUR more max hearts, all full.', cost: 3, give(s, b) { heartsUp(8)(s); b.heart = (b.heart || 0) + 2; } },
     ] },
     { id: 'hammer', name: 'HAMMER', col: '#f8d850', nodes: [
@@ -27164,7 +27164,8 @@
     const s = G.state, r = s.rush, p = G.play.player;
     if (!r || !(r.boons.wind > 0)) return false;
     r.boons.wind = 0;
-    s.hp = Math.min(s.maxHp, 4);
+    // (back up with every heart: Hannah doesn't do things halfway)
+    s.hp = s.maxHp;
     p.state = 'walk'; p.inv = 120;
     G.audio.sfx('heart');
     // Hannah runs in with her first-aid kit, patches him up, and runs back out (G.RushCameo)
@@ -27232,6 +27233,8 @@
     // (the plain chicken in the rush: Mom's garden upgrades stay on the real save; Quick Hands and Henrietta's Fury
     // in the skill tree are the rush's own upgrades)
     f.chickenUp = 0;
+    // (and the plain Portable Bidet: no lab carboy tank, no turbo nozzle; the real save keeps them)
+    f.bidetBig = false; f.bidetNozzle = false;
     G.state = s;
     G.toasts.clear();
     Object.assign(G.play, { menu: null, dying: 0, healQ: 0, warping: false });
