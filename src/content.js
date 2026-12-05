@@ -26877,7 +26877,7 @@
   // State (on the real save): s.rushBest, s.rushWins, s.rushTime. On the copy: s.rush.
   const RUSH_HP = 1.5, RUSH_HEAL = 4;
   const famFight = (id, k) => ({
-    name: id === 'romulus' ? 'ROMULUS' : G.POSSESSED[id].name, map: 'ditchFinal', at: [7, 14, 'up'], song: 'possessed',
+    name: id === 'romulus' ? 'ROMULUS' : G.POSSESSED[id].name, map: 'ditchFinal', at: [7, 14, 'up'], song: 'possessed', group: 'family',
     x: id === 'romulus' ? 'bidet' : null, hp: id === 'romulus' ? 1 : RUSH_HP, flags: { fin_done: false, fin_intro: true, fin_freed: k },
     start(w) {
       finFam(w)[id].dead = true;
@@ -26941,6 +26941,11 @@
         return (w.fc = w.add(new G.FatherChristmas(w.fcBox.x + 9, 6 * 16 + 4, FC_BOUNDS)));
       } },
   ];
+  // (the finale's family fights are one boss in the count, the FAMILY ROUND: back to back, no rest between,
+  // one skill point for the lot. rushShown(i): how many bosses (so counted) come before index i)
+  const rushShown = (i) => { let n = 0; for (let k = 0; k < i && k < RUSH.length; k++) { if (RUSH[k].group && RUSH[k + 1] && RUSH[k + 1].group === RUSH[k].group) continue; n++; } return n; };
+  const RUSH_TOTAL = rushShown(RUSH.length);
+  G.rushShown = rushShown; G.RUSH_TOTAL = RUSH_TOTAL;
   const rushClock = (frames) => { const t = Math.floor(frames / 60), m = Math.floor(t / 60); return G.sayable(m) + 'm ' + G.sayable(t % 60) + 's'; };
   G.rushClock = rushClock;
   G.rushOk = () => !G.state.playAs && !G.state.night && !G.flashback && !G.play.bossFight();
@@ -27183,7 +27188,7 @@
       draw(ctx) {
         ctx.fillStyle = 'rgba(12,8,20,0.84)'; ctx.fillRect(0, 0, G.W, G.H);
         G.hud.draw(ctx);
-        const head = 'BOSS ' + G.sayable(r.i) + ' OF ' + G.sayable(RUSH.length) + ' DOWN: A REST';
+        const head = 'BOSS ' + G.sayable(rushShown(r.i)) + ' OF ' + G.sayable(RUSH_TOTAL) + ' DOWN: A REST';
         const hy = 8 + Math.ceil(s.maxHp / 20) * 8 + (s.admin ? 9 : 0);
         FB.draw(ctx, head, Math.round((G.W - FB.width(head)) / 2), hy, '#f8d850', sh);
         ids.forEach((id, i) => {
@@ -27263,7 +27268,9 @@
     rushFightStart(r);
     if (fight.song) G.audio.play(fight.song);
     yield G.fadeIn(20);
-    yield G.banner(fight.name, 'Boss ' + G.sayable(r.i + 1) + ' of ' + G.sayable(RUSH.length), 110);
+    // (in the family round, which of the family this is, too)
+    const fam = fight.group ? RUSH.filter((f) => f.group === fight.group) : null;
+    yield G.banner(fight.name, 'Boss ' + G.sayable(rushShown(r.i) + 1) + ' of ' + G.sayable(RUSH_TOTAL) + (fam ? ': the family, ' + G.sayable(fam.indexOf(fight) + 1) + ' of ' + G.sayable(fam.length) : ''), 110);
     // (with the shield, Romulus trots in, sits by Nate a moment, and trots off: he's got his back)
     // (a free point before the very first fight: spend it now, with the first boss waiting behind the tree)
     if (r.i === 0 && !r.startTree) { r.startTree = true; yield rushTree(); rushFightStart(r); }
@@ -27287,6 +27294,8 @@
     if (boon('tooth')) { r.tooth = (r.tooth || 0) + 0.05; G.audio.sfx('tooth'); w.pop(p.x, p.y - 32, '+5% DAMAGE', '#f8f0d0'); }
     yield G.wait(30);
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
+    // (partway through the family round: straight on to the next of them, no rest, no point yet)
+    if (fight.group && RUSH[r.i].group === fight.group) { yield G.fadeOut(20); yield* S.rushNext(); return; }
     G.audio.play('house');
     // a skill point for the boss (two for the first), a rest reward, then the skill tree
     r.points = (r.points || 0) + (r.i === 1 ? 2 : 1);
@@ -27325,9 +27334,10 @@
       G.script.reset();
       G.scene = this;
       G.fade = 0;
-      Object.assign(this, { t: 0, sel: 0, won, quit, beaten: r.i, time: (cur.playTime || 0) - r.t0, foe: RUSH[Math.min(r.i, RUSH.length - 1)].name, who: cur.playAs === 'lily' ? 'Lily' : 'Nate', first: won && !home.items.goldHammer });
+      Object.assign(this, { t: 0, sel: 0, won, quit, beaten: rushShown(r.i), time: (cur.playTime || 0) - r.t0, foe: RUSH[Math.min(r.i, RUSH.length - 1)].name, who: cur.playAs === 'lily' ? 'Lily' : 'Nate', first: won && !home.items.goldHammer });
       home.playTime = cur.playTime;
-      home.rushBest = Math.max(home.rushBest || 0, r.i);
+      // (best run, in bosses as counted: older saves counted the family fights one by one, so cap those)
+      home.rushBest = Math.max(Math.min(home.rushBest || 0, RUSH_TOTAL), rushShown(r.i));
       // (the time: a full clear is a personal best if it beats the last one)
       this.pb = home.rushTime || 0;
       if (won) {
@@ -27362,7 +27372,7 @@
       const glow = ctx.createRadialGradient(120, 58, 4, 120, 58, 90);
       glow.addColorStop(0, this.won ? 'rgba(200,150,40,0.4)' : 'rgba(120,30,50,0.45)'); glow.addColorStop(1, 'rgba(12,8,20,0)');
       ctx.fillStyle = glow; ctx.fillRect(0, 0, G.W, G.H);
-      const n = G.sayable(RUSH.length), title = this.won ? 'BOSS RUSH CLEAR!' : this.quit ? 'Called it off' : this.who + ' fainted...';
+      const n = G.sayable(RUSH_TOTAL), title = this.won ? 'BOSS RUSH CLEAR!' : this.quit ? 'Called it off' : this.who + ' fainted...';
       if (this.won) ctx.drawImage(G.spr.hammerGold.up, 96, 8, 48, 48);
       FB.drawBig(ctx, title, Math.round((G.W - FB.bigWidth(title, 2)) / 2), this.won ? 62 : 34, 2, (r) => (this.won ? (r < 2 ? '#fff0a8' : r < 4 ? '#f8d850' : '#c89838') : r < 2 ? '#ffb0a8' : r < 4 ? '#f86858' : '#c83848'), '#1c1424');
       if (this.won) {

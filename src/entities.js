@@ -7627,6 +7627,8 @@
       this.z = 0;
       this.vz = 2.2;
       this.life = 600;
+      // (no healing drops in the boss rush, from anything: minions, phase changes, all of it)
+      if ((kind === 'heart' || kind === 'rofo') && G.state && G.state.rush) this.dead = true;
     }
 
     get img() {
