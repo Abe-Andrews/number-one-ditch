@@ -1093,14 +1093,17 @@
         { wave: 'noise', vol: 0.05, notes: 'k:2 h:2 s:2 h:2 k:2 h:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 h:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 h:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 s:2 s:2 s:2' },
       ],
     },
-    // Father Christmas: a music box gone wrong, in D minor, with sleigh bells (original)
+    // Father Christmas: an epic boss theme in D minor (original). A galloping bass, a big square lead, the old
+    // music box still tinkling up top as an arpeggio, a low sub, and drums with a fill every eight bars. (fc2 and
+    // fc3, below, are this one faster as he gets angrier.)
     fc: {
-      bpm: 132,
+      bpm: 144,
       tracks: [
-        { wave: 'sine', vol: 0.1, notes: 'D5:4 F5:2 E5:2 D5:4 | A4:4 A#4:4 A4:4 | G4:4 A#4:2 A4:2 G4:4 | F4:4 E4:4 C#5:4 | D5:4 F5:2 G5:2 A5:4 | A#5:4 A5:4 G5:4 | F5:2 E5:2 D5:2 C#5:2 E5:4 | D5:8 R:4' },
-        { wave: 'triangle', vol: 0.15, notes: 'D3:4 A3:4 A3:4 | D3:4 A3:4 A3:4 | G2:4 D3:4 D3:4 | A2:4 E3:4 E3:4 | D3:4 A3:4 A3:4 | G2:4 D3:4 D3:4 | A2:4 E3:4 E3:4 | D3:4 A2:4 D2:4' },
-        { wave: 'square', vol: 0.018, notes: 'R:4 F4:4 F4:4 | R:4 F4:4 F4:4 | R:4 A#3:4 A#3:4 | R:4 G4:4 G4:4 | R:4 F4:4 F4:4 | R:4 A#3:4 A#3:4 | R:4 G4:4 G4:4 | R:4 F4:4 R:4' },
-        { wave: 'noise', vol: 0.025, notes: 'k:2 h:2 h:2 h:2 h:2 h:2 | k:2 h:2 h:2 h:2 h:2 h:2 | k:2 h:2 h:2 h:2 h:2 h:2 | k:2 h:2 h:2 h:2 s:2 h:2 | k:2 h:2 h:2 h:2 h:2 h:2 | k:2 h:2 h:2 h:2 h:2 h:2 | k:2 h:2 h:2 h:2 h:2 h:2 | k:2 h:2 s:2 h:2 s:2 s:2' },
+        { wave: 'square', vol: 0.05, notes: 'D5:6 A4:2 D5:4 E5:4 | F5:6 E5:2 D5:4 A4:4 | A#4:6 C5:2 D5:4 F5:4 | E5:8 C#5:4 A4:4 | D5:6 A4:2 D5:4 E5:4 | F5:4 G5:4 A5:4 A#5:4 | G5:6 F5:2 E5:4 C5:4 | E5:12 R:4 | G5:6 A#5:2 A5:4 G5:4 | F5:6 E5:2 D5:4 F5:4 | F5:4 E5:4 D5:4 C5:4 | C#5:8 E5:4 A5:4 | D6:6 C6:2 A#5:4 A5:4 | A#5:6 A5:2 G5:4 F5:4 | G5:4 F5:4 E5:4 C#5:4 | D5:12 R:4' },
+        { wave: 'sawtooth', vol: 0.045, notes: 'D2:2 D2:2 D3:2 D2:2 D2:2 D2:2 D3:2 D2:2 | D2:2 D2:2 D3:2 D2:2 D2:2 D2:2 D3:2 D2:2 | A#2:2 A#2:2 A#3:2 A#2:2 A#2:2 A#2:2 A#3:2 A#2:2 | A2:2 A2:2 A3:2 A2:2 A2:2 A2:2 A3:2 A2:2 | D2:2 D2:2 D3:2 D2:2 D2:2 D2:2 D3:2 D2:2 | A#2:2 A#2:2 A#3:2 A#2:2 A#2:2 A#2:2 A#3:2 A#2:2 | C2:2 C2:2 C3:2 C2:2 C2:2 C2:2 C3:2 C2:2 | A2:2 A2:2 A3:2 A2:2 A2:2 A2:2 A3:2 A2:2 | G2:2 G2:2 G3:2 G2:2 G2:2 G2:2 G3:2 G2:2 | D2:2 D2:2 D3:2 D2:2 D2:2 D2:2 D3:2 D2:2 | A#2:2 A#2:2 A#3:2 A#2:2 A#2:2 A#2:2 A#3:2 A#2:2 | A2:2 A2:2 A3:2 A2:2 A2:2 A2:2 A3:2 A2:2 | D2:2 D2:2 D3:2 D2:2 D2:2 D2:2 D3:2 D2:2 | A#2:2 A#2:2 A#3:2 A#2:2 A#2:2 A#2:2 A#3:2 A#2:2 | G2:2 G2:2 G3:2 G2:2 A2:2 A2:2 A3:2 A2:2 | D2:2 D2:2 D3:2 D2:2 D2:2 D2:2 D3:2 D2:2' },
+        { wave: 'sine', vol: 0.06, notes: 'D6:2 A5:2 F5:2 A5:2 D6:2 A5:2 F5:2 A5:2 | D6:2 A5:2 F5:2 A5:2 D6:2 A5:2 F5:2 A5:2 | A#5:2 F5:2 D5:2 F5:2 A#5:2 F5:2 D5:2 F5:2 | A5:2 E5:2 C#5:2 E5:2 A5:2 E5:2 C#5:2 E5:2 | D6:2 A5:2 F5:2 A5:2 D6:2 A5:2 F5:2 A5:2 | A#5:2 F5:2 D5:2 F5:2 A#5:2 F5:2 D5:2 F5:2 | C6:2 G5:2 E5:2 G5:2 C6:2 G5:2 E5:2 G5:2 | A5:2 E5:2 C#5:2 E5:2 A5:2 E5:2 C#5:2 E5:2 | A#5:2 G5:2 D5:2 G5:2 A#5:2 G5:2 D5:2 G5:2 | D6:2 A5:2 F5:2 A5:2 D6:2 A5:2 F5:2 A5:2 | A#5:2 F5:2 D5:2 F5:2 A#5:2 F5:2 D5:2 F5:2 | A5:2 E5:2 C#5:2 E5:2 A5:2 E5:2 C#5:2 E5:2 | D6:2 A5:2 F5:2 A5:2 D6:2 A5:2 F5:2 A5:2 | A#5:2 F5:2 D5:2 F5:2 A#5:2 F5:2 D5:2 F5:2 | A#5:2 G5:2 D5:2 G5:2 A5:2 E5:2 C#5:2 E5:2 | D6:2 A5:2 F5:2 A5:2 D6:2 A5:2 F5:2 A5:2' },
+        { wave: 'triangle', vol: 0.14, notes: 'D2:16 | D2:16 | A#1:16 | A1:16 | D2:16 | A#1:16 | C2:16 | A1:16 | G1:16 | D2:16 | A#1:16 | A1:16 | D2:16 | A#1:16 | G1:8 A1:8 | D2:16' },
+        { wave: 'noise', vol: 0.05, notes: 'k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | s:2 s:2 s:2 s:2 k:2 s:2 s:2 s:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | s:2 s:2 s:2 s:2 k:2 s:2 s:2 s:2' },
       ],
     },
     // the frozen pond: a slow, soulful ballad in A minor (original)
@@ -26821,13 +26824,14 @@
   G.rushClock = rushClock;
   G.rushOk = () => !G.state.playAs && !G.state.night && !G.flashback && !G.play.bossFight();
 
-  // what the rests offer: healing right now, or something for later
+  // what the rests offer: healing right now, or something for the fights
   const rushItem = (name, desc, icon, id, n, x, cap) => ({ name, desc, icon, take(s) { s.items[id] = Math.min(cap || Infinity, (s.items[id] || 0) + n); s.xItem = x || id; } });
   const RUSH_PICKS = {
     heal: { name: 'Catch Your Breath', desc: 'Two hearts back, right now.', icon: () => G.spr.heart.full, take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
-    firstAid: rushItem('First-Aid Kit', 'One patch-up for later: 3 hearts.', () => G.spr.firstAidIcon, 'firstAid', 1),
+    // (no healing items in a boss fight, and every rush fight is one: these two heal right away instead)
+    firstAid: { name: 'First-Aid Kit', desc: 'A patch-up, right now: 3 hearts.', icon: () => G.spr.firstAidIcon, take(s) { s.hp = Math.min(s.maxHp, s.hp + G.KIT_HEAL); } },
     doosh: rushItem('Doosh De Luche', 'One for later: 4 hearts.', () => G.spr.doosh, 'doosh', 1, null, 3),
-    tacoBag: rushItem('Fourthmeal', 'One for later: every heart back.', () => G.spr.tacoBag, 'tacoBag', 1),
+    tacoBag: { name: 'Fourthmeal', desc: 'Eat it now: every heart back.', icon: () => G.spr.tacoBag, take(s) { s.hp = s.maxHp; } },
     package: rushItem('Booby-Trapped Packages', 'Three more. They stun most bosses.', () => G.spr.gift, 'package', 3),
     eggs: rushItem('A Dozen Eggs', 'Henrietta fires them from X.', () => G.spr.chickens.white.right[0], 'eggs', 12, 'chicken'),
     heart: { name: 'Heart Container', desc: 'One more heart, for the rest of the run.', icon: () => G.spr.heart.full, take(s) { s.maxHp += 2; s.hp += 2; } },

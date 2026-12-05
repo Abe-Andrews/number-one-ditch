@@ -383,7 +383,7 @@
       const s = G.state;
       if (s.xItem === 'doosh') {
         if (s.items.doosh <= 0) { G.audio.sfx('bump'); return; }
-        // (no snacking in the middle of a boss fight)
+        // (no healing items in the middle of a boss fight: not Doosh, Fourthmeal or the first-aid kit)
         if (this.bossFight()) { G.audio.sfx('bump'); this.world.pop(this.player.x, this.player.y - 30, 'No time for Doosh! Not in a boss fight.', '#f8f8f0'); return; }
         if (s.hp >= s.maxHp) {
           G.script.run((function* () { yield G.say('Nate', 'I\'m not hungry yet. (Your hearts are full.)'); })());
@@ -400,6 +400,7 @@
         // the bag from Lily's 2 AM Taco Bell run: every heart back
         const p = this.player, w = this.world;
         if (!(s.items.tacoBag > 0)) { G.audio.sfx('bump'); w.pop(p.x, p.y - 30, 'All gone. Lily could do another run...', '#f8f8f0'); return; }
+        if (this.bossFight()) { G.audio.sfx('bump'); w.pop(p.x, p.y - 30, 'No time to eat! Not in a boss fight.', '#f8f8f0'); return; }
         if (s.hp >= s.maxHp) { G.script.run((function* () { yield G.say('Nate', 'I\'m not hungry yet. (Your hearts are full.)'); })()); return; }
         if (this.healQ > 0) return;
         s.items.tacoBag--;
@@ -411,6 +412,7 @@
         // Hannah's first-aid kit: a few hearts back per use; restock it at a supply closet
         const p = this.player, w = this.world;
         if (!(s.items.firstAid > 0)) { G.audio.sfx('bump'); w.pop(p.x, p.y - 30, 'EMPTY! Restock at a supply closet.', '#f8f8f0'); return; }
+        if (this.bossFight()) { G.audio.sfx('bump'); w.pop(p.x, p.y - 30, 'No time to patch up! Not in a boss fight.', '#f8f8f0'); return; }
         if (s.hp >= s.maxHp) { G.audio.sfx('bump'); w.pop(p.x, p.y - 30, 'Your hearts are full.', '#f8f8f0'); return; }
         if (this.healQ > 0) return;
         s.items.firstAid--;
