@@ -27195,6 +27195,9 @@
     Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 5, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
     Object.assign(f, { doronDeal: true, hadDoosh: true, ateDoosh: true, ateTaco: true, tacoRunDone: true, kitGot: true, menuTaught: true, signal_crack: true });
     Object.assign(f, { bossFinishHint: true, popRefillHint: true, tylerBlockHint: true, romSoakHint: true });
+    // (the plain chicken in the rush: Mom's garden upgrades stay on the real save; Quick Hands and Henrietta's Fury
+    // in the skill tree are the rush's own upgrades)
+    f.chickenUp = 0;
     G.state = s;
     G.toasts.clear();
     Object.assign(G.play, { menu: null, dying: 0, healQ: 0, warping: false });
