@@ -25977,6 +25977,93 @@
     n8: { name: 'THE FLOSS', len: 48 }, n9: { name: 'JUMPING JACKS', len: 52 }, n0: { name: 'THE DAB', len: 56 },
   };
   G.REN_DANCES = REN_DANCES;
+  // ---- dance anywhere (an easter egg, nothing counts it): once the game's beaten, the chapel's number-key moves
+  // work everywhere, and anybody standing close by joins in. (The chapel keeps its own, with the kids' cheers.)
+  G.danceAnywhere = (w) => {
+    const s = G.state, f = s.flags, P = G.play.player;
+    if (!f.fin_done || s.rush || s.playAs || s.night || G.flashback || !P || P.inBoat || !w || w.def === G.MAPS.renChapel) return;
+    const d = w.anyDance || (w.anyDance = { move: null, mt: 0, joiners: [] });
+    if (d.move) {
+      const fn = REN_DANCE_DRAW[d.key], k = 1 - d.mt / d.move.len, draw = (ctx, p, cx, cy) => fn(ctx, p, cx, cy, k);
+      P.danceDraw = draw;
+      for (const e of d.joiners) if (!e.dead) e.danceDraw = draw;
+      if (P.moving || P.state !== 'walk' || --d.mt <= 0) {
+        d.move = null; P.danceDraw = null; P.dir = 'down';
+        for (const e of d.joiners) { e.danceDraw = null; if (e.prevDir) e.dir = e.prevDir; }
+        d.joiners = [];
+      }
+    }
+    if (G.script.busy || G.play.menu || P.state !== 'walk') return;
+    for (const key in REN_DANCES) {
+      if (!G.input.hit(key)) continue;
+      G.input.eat(key);
+      const m = REN_DANCES[key];
+      for (const e of d.joiners) e.danceDraw = null;
+      d.move = m; d.key = key; d.mt = m.len;
+      // whoever's standing close by (people, not critters or bosses) joins in
+      d.joiners = w.ents.filter((e) => e instanceof G.NPC && !e.dead && !e.hidden && G.sprites[e.sprite] && G.CAST[e.sprite]
+        && G.sprites[e.sprite].h >= 19 && G.sprites[e.sprite].h <= 28 && Math.hypot(e.x - P.x, e.y - P.y) < 72);
+      for (const e of d.joiners) { e.spr = G.sprites[e.sprite]; e.cast = G.CAST[e.sprite]; e.prevDir = e.prevDir || e.dir; }
+      G.audio.sfx('blip');
+      if (d.joiners.length && Math.random() < 0.4) { const e = d.joiners[Math.floor(Math.random() * d.joiners.length)]; w.pop(e.x, e.y - 30, ['WHOO!', 'YEAH!', 'GO NATE!', 'I KNOW THIS ONE!'][Math.floor(Math.random() * 4)], '#f8f8f0'); }
+      break;
+    }
+  };
+  // ---- the title screen parade (an easter egg, nothing counts it): leave the title alone for two minutes and
+  // everybody Nate's met walks across the bottom, family first, then every boss he's fought, in the order he
+  // met them. Only the ones the latest save has met: the family by party and flags, bosses by save.seen (every
+  // enemy Nate's laid eyes on, by class). Each one is drawn by its own game code, walking right.
+  G.titleParade = (save) => {
+    if (!save) return [];
+    const f = save.flags || {}, seen = save.seen || {}, party = save.party || [], out = [];
+    const person = (id) => ({ w: 22, draw(ctx, x, y, t) {
+      const S = G.sprites[id]; if (!S) return;
+      const img = S.right[[1, 0, 2, 0][Math.floor(t / 8) % 4]] || S.right[0];
+      G.drawShadow(ctx, x + 8, y, 0, 0);
+      ctx.drawImage(img, Math.round(x), Math.round(y - S.h + 2));
+    } });
+    const dog = { w: 30, draw(ctx, x, y, t) {
+      const set = G.spr.romulus.right, img = set[['run1', 'run2', 'run3', 'run2'][Math.floor(t / 5) % 4]] || set.stand;
+      G.drawShadow(ctx, x + 10, y, 0, 0, true);
+      ctx.drawImage(img, Math.round(x + 10 - img.width / 2), Math.round(y - 22));
+    } };
+    // a boss, drawn by its own draw(): made once, faced right, walking
+    const boss = (key, w, make) => {
+      if (!seen[key]) return;
+      let e = null;
+      try { e = make(); } catch (err) { return; }
+      e.world = { ents: [], pop() {}, burst() {}, fx: [], add(q) { return q; }, tileAt() { return 'o'; }, tileSolid() { return false; } };
+      out.push({ w, draw(ctx, x, y, t) {
+        try {
+          Object.assign(e, { x: x + w / 2, y, dir: 'right', face: 1, moving: true, anim: t, t, hurtT: 0, stunT: 0, hidden: false });
+          e.draw(ctx, 0, 0);
+        } catch (err) { /* (a boss that won't draw out of its fight just sits this one out) */ }
+      } });
+    };
+    out.push(person(save.items && save.items.cap ? 'nate' : 'nate_nocap'));
+    if (party.includes('doron')) out.push(person('doron'));
+    if (party.includes('lily') || f.lilySaved) out.push(person('lily'));
+    if ((save.visited || {}).home) { out.push(person('dad')); out.push(person('michelle')); }
+    if (party.includes('abe') || f.condoScare) out.push(person('abe'));
+    if (party.includes('hannah')) out.push(person('hannahCasual'));
+    if (f.romulusMet) out.push(dog);
+    const B = [0, 0, 9999, 9999];
+    boss('ElEnglish', 34, () => new G.ElEnglish(0, 0));
+    boss('MikeyBoss', 26, () => new G.MikeyBoss(0, 0));
+    boss('IceJJ', 26, () => new G.IceJJ(0, 0));
+    if (seen.TacoFoe) { boss('TacoFoe', 30, () => new G.TacoFoe(0, 0, 'wrap')); boss('TacoFoe', 30, () => new G.TacoFoe(0, 0, 'baja')); }
+    boss('TwoLiter', 40, () => new G.TwoLiter(0, 0, B));
+    boss('TylerBoss', 26, () => new G.TylerBoss(0, 0));
+    boss('Romulus', 30, () => new G.Romulus(0, 0, 'roam'));
+    boss('ShoolbyBones', 44, () => new G.ShoolbyBones(0, 0, B, []));
+    boss('Rhonda', 26, () => new G.Rhonda(0, 0));
+    boss('MechaBaby', 40, () => new G.MechaBaby(0, 0, B));
+    boss('EggmasBoss', 44, () => new G.EggmasBoss(0, 0, B));
+    boss('AugustHam', 44, () => new G.AugustHam(0, 0, B));
+    boss('OldIron', 44, () => new G.OldIron(0, 0));
+    boss('FatherChristmas', 40, () => new G.FatherChristmas(0, 0, B));
+    return out;
+  };
   const REN_CHEERS = ['GO MR. NATE!', 'HE CAN DANCE!', 'DO THE ROBOT!', 'AGAIN! AGAIN!', 'MR. NATE IS SO COOL.'];
   function renDanceTick(w) {
     const P = G.play.player, d = w.dance || (w.dance = { t: 0, lastT: -99, combo: 0, move: null, mt: 0 });

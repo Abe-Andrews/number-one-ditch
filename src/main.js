@@ -647,6 +647,8 @@
 
       G.state.playTime = (G.state.playTime || 0) + 1;
       if (G.tick % 30 === 0 && !G.script.busy && !this.warping && !G.state.rush && G.postgameTick) G.postgameTick();
+      // (an easter egg: after the finale, the chapel's dance moves work anywhere)
+      if (G.danceAnywhere && !this.menu && !this.warping) G.danceAnywhere(this.world);
       if (G.tick % 30 === 15 && !G.script.busy && !this.warping && !this.menu && !G.state.rush) G.questWatch();
       if (this.eggCool > 0) this.eggCool--;
       if (this.siftCool > 0) this.siftCool--;
@@ -792,6 +794,8 @@
       // (New Game+ is off the menu)
       this.opts = (G.hasSave() ? ['Continue', 'Load File', 'New Game'] : ['New Game']).concat(G.adminShown ? ['Admin'] : [], 'Manual', 'Get the App');
       this.code = [];
+      // (the parade: two minutes with no buttons and everybody Nate's met walks across)
+      this.idle = 0; this.parade = null; this.paradeT = 0;
       // which landmarks drift by: the places the latest save has been to
       const v = ((G.hasSave() && G.readSave(G.latestSave())) || {}).visited || {};
       this.reached = [['campus'], ['fair'], ['home'], ['cbbtToll', 'cbbt'], ['chkd'], ['ditchFinal', 'ditchDay']]
@@ -801,6 +805,10 @@
     update() {
       this.t++;
       const inp = G.input;
+      // (any button resets the parade clock, and sends the parade home)
+      if (['a', 'b', 'start', 'up', 'down', 'left', 'right'].some((k) => inp.down(k))) { this.idle = 0; this.parade = null; }
+      else if (++this.idle === 7200 && G.titleParade) { this.parade = G.titleParade(G.hasSave() && G.readSave(G.latestSave())); this.paradeT = 0; }
+      if (this.parade) this.paradeT++;
       // the secret: up, down, left, right, three times over, and Admin shows up on the menu
       if (!G.adminShown) {
         for (const k of ['up', 'down', 'left', 'right']) if (inp.hit(k)) this.code.push(k);
@@ -847,6 +855,13 @@
       ctx.drawImage(eg, 206, 92 + 31 - eg.height);
       // menu
       // (five, six or seven options: the rows close up a little so the box still clears the logo and the bottom)
+      // the parade: everybody walking left to right along the bottom, round and round (behind the menu)
+      if (this.parade && this.parade.length) {
+        const gap = 10, total = this.parade.reduce((a, e) => a + e.w + gap, 0), x0 = this.paradeT * 0.6 - total;
+        let x = x0 + total;
+        for (const e of this.parade) { x -= e.w + gap; if (x > -60 && x < G.W + 10) e.draw(ctx, x, G.H - 3, this.paradeT); }
+        if (x0 > G.W + 20) this.paradeT = 0;
+      }
       const n = this.opts.length, rh = n > 6 ? 10 : n > 4 ? 11 : 12, w = 84, h = n * rh + 8, x = Math.round((G.W - w) / 2), y = n > 6 ? 78 : n > 5 ? 80 : n > 4 ? 90 : n > 3 ? 100 : n > 2 ? 108 : 114;
       G.box(ctx, x, y, w, h);
       this.opts.forEach((o, i) => {
@@ -855,9 +870,12 @@
       const cy = y + 6 + this.sel * rh, b = (this.t >> 3) & 1;
       ctx.fillStyle = '#f8d850';
       ctx.fillRect(x + 8 + b, cy, 1, 5); ctx.fillRect(x + 9 + b, cy + 1, 1, 3); ctx.fillRect(x + 10 + b, cy + 2, 1, 1);
-      F().draw(ctx, 'Z: select', 4, G.H - 10, '#ffffff', { shadow: '#1c1424' });
-      // (which version this is: handy when somebody reports a bug)
-      if (G.version) F().draw(ctx, G.version, G.W - 4 - F().width(G.version), G.H - 10, '#c8c0d8', { shadow: '#1c1424' });
+      // (not while the parade's going by: it walks right where these go)
+      if (!this.parade) {
+        F().draw(ctx, 'Z: select', 4, G.H - 10, '#ffffff', { shadow: '#1c1424' });
+        // (which version this is: handy when somebody reports a bug)
+        if (G.version) F().draw(ctx, G.version, G.W - 4 - F().width(G.version), G.H - 10, '#c8c0d8', { shadow: '#1c1424' });
+      }
     },
 
     // ---- the scrolling landscape (each layer slower the farther away it is)
