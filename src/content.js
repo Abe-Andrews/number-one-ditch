@@ -3366,7 +3366,7 @@
     yield G.text('Lily', 'nate');
     yield G.text('Lily', 'the news says people are hearing HO HO HO coming out of the old andover mines');
     yield G.text('Lily', 'slowly. they said it was SLOW');
-    yield G.text('Abe', 'wait. andover. didnt mom go "antiquing" up there the week of the move');
+    yield G.text('Abe', 'wait. andover. didnt michelle go "antiquing" up there the week of the move');
     yield G.text('Abe', 'nate. NATE. you know what this means');
     yield G.say('Nate', '...No. It can\'t be.');
     yield G.text('Lily', 'i am never going to andover. ever');
@@ -5742,8 +5742,9 @@
       // kitchen counters
       fill(26, 3, 10, 1, 'Q');
       fill(26, 16, 9, 1, 'Q');
-      // (2 AM: creaky boards in the front hall, across the kitchen and in the mudroom)
-      if (G.night()) for (const [x, y] of [[19, 9], [20, 9], [18, 11], [21, 12], [24, 12], [25, 13], [33, 12], [33, 13], [34, 13], [34, 14], [35, 12], [38, 14], [40, 15], [40, 16]]) set(x, y, '\u00ee');
+      // (2 AM: creaky boards in the front hall, across the kitchen and in the mudroom; not the spot in front of
+      // the shoe bench, where she has to stand)
+      if (G.night()) for (const [x, y] of [[19, 9], [20, 9], [18, 11], [21, 12], [24, 12], [25, 13], [33, 12], [33, 13], [34, 13], [34, 14], [35, 12], [40, 15], [40, 16]]) set(x, y, '\u00ee');
       return g.map((r) => r.join(''));
     },
     setup(w) {
@@ -16291,7 +16292,7 @@
       high: 'The attic hatch, up in the hallway ceiling. Way too high.',
       after: 'The attic hatch. Abe tied a new pull cord on it, up where only Abe can reach it.',
       reach: 'Abe reaches up, pops the hatch open, and feels around in the attic.',
-      lines: [['Abe', 'Got something. A shoebox. Mom wrote on the lid: OLD PHOTOS (DO NOT LET DAD LABEL).'], ['Nate', 'Why can\'t Dad label?'], ['Abe', 'He labeled the Christmas decorations "MISC. JOY."']],
+      lines: [['Abe', 'Got something. A shoebox. Michelle wrote on the lid: OLD PHOTOS (DO NOT LET DAD LABEL).'], ['Nate', 'Why can\'t Dad label?'], ['Abe', 'He labeled the Christmas decorations "MISC. JOY."']],
       *reward() { yield* S.photoGive('atticSelfie'); },
     },
   };
@@ -19612,6 +19613,13 @@
       yield G.say('Michelle', '...Lily? Is that you?');
       yield G.say('Lily', '*whispering* ...No.');
       yield G.say('Michelle', 'Go back to bed, Bones.');
+    } else if (who === 'dadNoise') {
+      yield G.say(null, 'That floorboard was LOUD. Dad\'s rocker creaks back.');
+      yield G.say('Dad', '*snort* ...Lily? Was that you?');
+      yield G.say('Lily', 'Water.');
+      yield G.say('Dad', 'The water\'s in the kitchen.');
+      yield G.say('Lily', '...Right.');
+      yield G.say('Lily', '*whispering* Three creaks. Stay on the rug.');
     } else {
       yield G.say('Dad', '*snort* ...Lily? What are you doing up?');
       yield G.say('Lily', 'Water.');
@@ -19636,7 +19644,9 @@
       if (!first && (ch === 'î' || ch === 'ò')) {
         N.noise++; N.decay = 0;
         G.audio.sfx('creak'); w.pop(p.x, p.y - 30, '*creeeak*', '#d8c8a8');
-        if (N.noise >= 3) { G.script.run(N.abe ? S.lastUpCaught() : S.tacoCaught(floor === 'up' ? 'mom' : 'dad')); return; }
+        if (N.noise >= 3) { G.script.run(N.abe ? S.lastUpCaught() : S.tacoCaught(floor === 'up' ? 'mom' : 'dadNoise')); return; }
+        // (one more and somebody wakes up: say so, loud and clear)
+        if (N.noise === 2) w.pop(p.x, p.y - 42, 'ONE MORE CREAK...', '#f86858');
       }
     }
     if (N.noise > 0 && ++N.decay > 360) { N.noise--; N.decay = 0; }
@@ -19741,6 +19751,12 @@
     FT().draw(ctx, goal, 120 - Math.round(FT().width(goal) / 2), 14, '#f8d850', sh);
     if (stir) FT().draw(ctx, 'Dad\'s stirring...', 120 - Math.round(FT().width('Dad\'s stirring...') / 2), 26, '#f8d850', sh);
     else if (freeze) FT().draw(ctx, 'FREEZE!', 120 - Math.round(FT().width('FREEZE!') / 2), 26, (G.tick >> 3) % 2 ? '#f86858' : '#ffb0a8', sh);
+    // (and right over Lily's head too, where you're already looking)
+    const hx = Math.round(p.x - cam.x), hy = Math.round(p.y - cam.y) - 40;
+    if (freeze && !stir) { const tw = FT().bigWidth('FREEZE!', 1); FT().drawBig(ctx, 'FREEZE!', hx - Math.round(tw / 2), hy - 4, 1, '#f86858', '#1c0810'); }
+    else if (stir) FT().draw(ctx, '!', hx - 1, hy, '#f8d850', sh);
+    // (no room-name banner over all this at night)
+    if (G.areaBanner) G.areaBanner.t = 0;
   };
 
   // ---- 2. THE RIDE, then 3. THE PARKING LOT FIGHT (G.MAPS.tacoLot)
@@ -19860,7 +19876,8 @@
       yield G.say('Crunchwrap Supreme', 'LILY. Every week. Every single week, at two in the morning.');
       yield G.say('Baja Blast', 'We are DONE being your usual!');
       yield G.say('Freya', 'Is your FOOD yelling at you?');
-      yield G.say('Lily', 'It\'s 2 AM. Everything yells at me. Hold my phone.');
+      yield G.say('Lily', 'It\'s 2 AM. Everything yells at me.');
+      yield G.say('Lily', 'Fine. I was going to eat them anyway.');
       f.tacoFoeMet = true;
     } else {
       yield G.say('Crunchwrap Supreme', 'BACK FOR MORE?');
@@ -19871,7 +19888,6 @@
       f.tacoFoeHow = true;
       yield G.say(null, 'You\'re playing as {p}Lily{/}! Walk right up and press {y}Z{/} to take a {y}bite{/} of the Crunchwrap, or a {y}sip{/} of the Baja Blast.');
       yield G.say(null, 'Bumping into them stings, so bite and back off. Dodge the toppings and ice cubes. When the Crunchwrap rolls, get out of the way: it\'s dizzy after, and that\'s the time to dig in.');
-      yield G.say('Lily', 'I was going to eat you anyway.');
       yield G.say('Freya', 'And I\'ll be on the HORN. They hate the horn. Probably.');
     }
   };
@@ -19944,10 +19960,15 @@
       ['Lily', 'She almost did. She has the ears of a bat. A bat that never sleeps.'],
       ['Freya', 'Okay. Music. Your pick.'],
       ['Lily', '...You know my pick.'],
-      ['Freya', 'Same order as always?'],
-      ['Lily', f.nateOrder ? 'Same order as always. And Nate wants two bean burritos. Don\'t ask how he knows.' : 'Same order as always. And the group chat\'s going to want stuff. It always wants stuff.'],
-      ['Freya', 'Your family is SO weird.'],
-      ['Lily', 'The best kind of weird. Don\'t tell them I said that.'],
+      ['Freya', 'Crunchwrap Supreme and a Baja Blast?'],
+      ['Lily', f.nateOrder ? 'Every week. And two bean burritos for Nate. Don\'t ask how he knew.' : 'Every week. Same order. It\'s tradition.'],
+      // (a heads-up for what's waiting in the parking lot)
+      ['Freya', 'Weird thing. On the way here, their sign said CLOSED: FOOD EMERGENCY.'],
+      ['Lily', 'What\'s a food emergency?'],
+      ['Freya', 'No idea. The lights were on, and something inside was YELLING.'],
+      ['Lily', 'I\'m not turning around. I\'d fight a Crunchwrap for a Crunchwrap.'],
+      ['Freya', 'You are SO weird.'],
+      ['Lily', 'You picked me up at 2 AM for tacos. We\'re both weird.'],
     ];
     return {
       start() { this.t = 0; this.c = chat(lines); G.play.overlay = this; },
@@ -19979,18 +20000,17 @@
   function hangoutCmd(r) {
     const f = flags(), lines = [
       ['Freya', 'Okay. Real question.'],
-      ['Lily', 'No.'],
-      ['Freya', 'I didn\'t even ASK yet.'],
-      ['Lily', 'It\'s 2:40 in the morning. The answer to every question is no.'],
+      ['Lily', 'It\'s 2:40 in the morning. Make it a quick one.'],
       ['Freya', 'Is it weird that this is my favorite part of the whole week?'],
-      ['Lily', '...No. That one\'s a no too. Same.'],
+      ['Lily', '...Not weird. Same.'],
       f.mikeyBeaten ? ['Freya', 'So your family\'s fighting an egg now? Like, a whole egg?'] : ['Freya', 'Did Mikey REALLY show up with heart balloons?'],
-      f.mikeyBeaten ? ['Lily', 'Father Eggmas. Yeah. Nate\'s handling it. Mostly. With help.'] : ['Lily', 'Heart-SHAPED ones. I said no. I\'ll say it again.'],
+      f.mikeyBeaten ? ['Lily', 'Father Eggmas. Yeah. Nate\'s handling it. Mostly. With help.'] : ['Lily', 'Heart-SHAPED ones. And a song. Do not ask about the song.'],
       ['Lily', 'But this part? 2 AM, a Crunchwrap, you? This part\'s mine.'],
       ['Freya', 'Same time tomorrow?'],
       ['Lily', '...Obviously.'],
     ];
-    lines.splice(2, 0, ['Freya', 'RIP to the first Baja Blast. It had a family.'], ['Lily', 'It threw ICE at me.']);
+    // (after the fight: just before "But this part?")
+    lines.splice(lines.length - 3, 0, ['Freya', 'RIP to the first Baja Blast. It had a family.'], ['Lily', 'It threw ICE at me.']);
     return {
       start() { this.t = 0; this.c = chat(lines); G.play.overlay = this; },
       update() { this.t++; if (quitHit()) return true; return this.c.update(G.input) && this.t > 60; },
