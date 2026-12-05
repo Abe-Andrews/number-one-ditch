@@ -26985,13 +26985,13 @@
     };
   }
 
-  // the copy of the save the run plays on: everyone's real gear, nothing left in the pockets but three packages
+  // the copy of the save the run plays on: everyone's real gear, nothing left in the pockets but five packages
   function rushBegin() {
     const home = G.state, s = JSON.parse(JSON.stringify(home)), f = s.flags;
     s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0 };
     // (everybody starts the rush at five hearts, and builds up from there)
     Object.assign(s, { playAs: null, follower: null, maxHp: 10, hp: 10, xItem: 'package' });
-    Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 3, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
+    Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 5, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
     Object.assign(f, { doronDeal: true, hadDoosh: true, ateDoosh: true, ateTaco: true, tacoRunDone: true, kitGot: true, menuTaught: true, signal_crack: true });
     Object.assign(f, { bossFinishHint: true, popRefillHint: true, tylerBlockHint: true, romSoakHint: true });
     G.state = s;
