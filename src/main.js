@@ -1169,6 +1169,8 @@
     speakers(lily) {
       const s = G.state, nate = G.sprites[s.items.cap ? 'nate' : 'nate_nocap'].down[0];
       if (atDitch()) return [{ who: 'Nate', msg: FIN_FAINT[s.playAs || 'nate'] || FIN_FAINT.nate, face: nate }];
+      // (the 2 AM Taco Bell run: Freya's there, not Nate)
+      if (lily && s.tacoFight && G.sprites.freya) return [{ who: 'Freya', msg: 'Lily! Get UP! Your Crunchwrap is getting away!', face: G.sprites.freya.down[0] }];
       if (lily) return [{ who: 'Nate', msg: 'Get up, Lily. Mikey is still singing.', face: nate }];
       const id = G.activeFollower();
       if (id && FAINT_LINES[id] && G.sprites[id]) return [{ who: G.PARTY_INFO[id].name, msg: FAINT_LINES[id], face: G.sprites[id].down[0] }];

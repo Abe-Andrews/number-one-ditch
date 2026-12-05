@@ -19445,26 +19445,13 @@
   //     hall when she comes. Dad fell asleep in his den rocker: when he stops snoring, FREEZE. The front door's
   //     deadbolt is too loud, so: shoes off the mudroom bench, out the side door. Nate's up, and whispers his order.
   //  2. THE RIDE (rideCmd): Freya's car, the radio on ("2 AM", an original tune).
-  //  3. THE DRIVE-THRU (driveThruCmd): three rounds of orders (Freya out loud, the group chat on Lily's phone)
-  //     ordered from memory, the speaker reading it back WRONG (catch the mistakes), then the window (catch the bags).
+  //  3. THE FIGHT (G.MAPS.tacoLot): her usual order comes to life in the parking lot, a CRUNCHWRAP SUPREME and
+  //     a BAJA BLAST (G.TacoFoe), and Lily tells them no. Freya honks from the car. G.state.tacoFight is set
+  //     for the fight (fainting comes back to its start).
   //  4. THE PARKING LOT (hangoutCmd), and the morning after (S.tacoMorning): a Taco Bell bag in the recycling.
-  // The first run gets Nate the Fourthmeal bag (items.tacoBag); every run after restocks it. Best stars:
-  // flags.tacoStars. Flags: tacoRunMet, tacoRunDone, tacoSneakHow, tacoHow, nateOrder.
+  // The first run gets Nate the Fourthmeal bag (items.tacoBag); every run after restocks it. Best stars (by
+  // hearts left): flags.tacoStars. Flags: tacoRunMet, tacoRunDone, tacoSneakHow, tacoFoeMet, tacoFoeHow, nateOrder.
   const TACO_MAX = 2;
-  const TACO_MENU = [
-    { id: 'crunchwrap', short: 'Crunchwrap' }, { id: 'baja', short: 'Baja Blast' },
-    { id: 'gordita', short: 'Gordita Crunch' }, { id: 'doritos', short: 'Doritos Taco' },
-    { id: 'burrito', short: 'Bean Burrito' }, { id: 'nachos', short: 'Nachos' },
-    { id: 'twists', short: 'Cinnamon Twists' }, { id: 'pizza', short: 'Mexican Pizza' },
-  ];
-  const LILY_USUAL = ['crunchwrap', 'baja'];   // Lily's usual
-  const tacoShort = (id) => TACO_MENU.find((m) => m.id === id).short;
-  const TACO_HOW = [
-    'Freya freezes up at drive-thrus. Lily orders for the whole car.',
-    'LISTEN as everybody says what they want (Z skips ahead), then ORDER it all from memory: ↑↓ and Z. X asks again, but the car behind you honks.',
-    'The speaker reads the order back and gets something WRONG. Your order is next to each line: Z marks a wrong one, X says "Yep, that\'s it."',
-    'Don\'t let the HONK bar fill up. Then catch the bags at the window!',
-  ];
   G.night = () => !!(G.state && G.state.night);
   const DAD_CHAIR = [42 * 16 + 8, 5 * 16 + 14];
 
@@ -19749,29 +19736,147 @@
     }
   };
 
-  // ---- 2. THE RIDE
+  // ---- 2. THE RIDE, then 3. THE PARKING LOT FIGHT (G.MAPS.tacoLot)
   S.tacoOut = function* () {
-    const f = flags(), s = G.state;
+    const s = G.state;
     yield G.say(null, 'Lily eases the side door shut behind her. Freya\'s car is idling at the end of the driveway, headlights off.');
     yield G.say('Freya', '*whisper-yelling* GET IN.');
     s.night = null;
     yield G.fadeOut(24);
     G.audio.play('twoAM');
     yield rideCmd();
-    if (!f.tacoHow) { f.tacoHow = true; yield howToCmd('THE DRIVE-THRU', TACO_HOW, (ctx, title) => { driveBack(ctx, G.tick); ctx.fillStyle = 'rgba(12,8,20,0.75)'; ctx.fillRect(0, 0, G.W, 12); FT().draw(ctx, title, 4, 2, '#f8d850', { shadow: '#000' }); }); }
-    const r = yield driveThruCmd();
-    if (!r.quit) yield hangoutCmd(r);
+    G.play.overlay = null;
+    // (the save lands here, so fainting comes back to the start of the fight: tacoLot's onEnter)
+    s.tacoFight = true;
+    G.play.loadMap('tacoLot', TACO_LILY[0], TACO_LILY[1], 'up', true);
+    G.play.autosave();
+    yield* S.tacoLotIntro();
+  };
+  const TACO_LILY = [7 * 16 + 8, 8 * 16 + 14];
+  // The lot: the restaurant glowing purple along the top (the drive-thru window on its right), a lamp at
+  // each end, the parking stalls, and Freya's car parked at the bottom left with Freya leaning on it.
+  G.MAPS.tacoLot = {
+    name: 'Taco Bell, 2 AM',
+    music: 'boss',
+    noFollower: true,
+    tiles() {
+      const W = 16, H = 11;
+      const g = Array.from({ length: H }, () => Array(W).fill('a'));
+      for (let x = 0; x < W; x++) { g[0][x] = 'f'; g[H - 1][x] = 'f'; }
+      for (let y = 0; y < H; y++) { g[y][0] = 'f'; g[y][W - 1] = 'f'; }
+      for (const x of [3, 6, 9, 12]) g[4][x] = 'l';
+      return g.map((r) => r.join(''));
+    },
+    setup(w) {
+      // the restaurant
+      const shop = w.addProp({ img: null, tx: 1, ty: 0, solid: [1, 1, 14, 2] });
+      shop.base = 3 * 16;
+      shop.draw = function (ctx, cx, cy) {
+        const x = 16 - cx, y = -cy;
+        ctx.fillStyle = '#2a1840'; ctx.fillRect(x, y + 4, 14 * 16, 44); ctx.fillStyle = '#3a2258'; ctx.fillRect(x, y + 4, 14 * 16, 3);
+        ctx.fillStyle = '#7a3aa8'; ctx.fillRect(x + 64, y + 13, 96, 13); ctx.fillStyle = '#c878f0'; ctx.fillRect(x + 64, y + 13, 96, 1);
+        G.font.draw(ctx, 'TACO BELL', x + 112 - Math.round(G.font.width('TACO BELL') / 2), y + 16, '#ffffff', { shadow: '#3a1058' });
+        // windows, the door, and the drive-thru window lit up on the right
+        ctx.fillStyle = '#f8d8a0'; for (const wx of [12, 36, 176]) ctx.fillRect(x + wx, y + 28, 18, 12);
+        ctx.fillStyle = '#4a3060'; ctx.fillRect(x + 104, y + 28, 16, 20);
+        ctx.fillStyle = '#fff0c8'; ctx.fillRect(x + 200, y + 26, 18, 14); ctx.fillStyle = '#c8a070'; ctx.fillRect(x + 200, y + 33, 18, 1);
+      };
+      // two lamps
+      for (const tx of [1, 14]) {
+        const lamp = w.addProp({ img: null, tx, ty: 3, solid: [tx, 3, 1, 1] });
+        lamp.base = 3 * 16 + 15;
+        lamp.draw = function (ctx, cx, cy) { const x = tx * 16 + 7 - cx, y = 3 * 16 - cy; ctx.fillStyle = '#3a3a44'; ctx.fillRect(x, y - 22, 2, 37); ctx.fillStyle = '#f8f0c0'; ctx.fillRect(x - 2, y - 24, 6, 3); };
+      }
+      // Freya's car, and Freya
+      const car = w.addProp({ img: null, tx: 1, ty: 8, solid: [1, 8, 4, 2] });
+      car.base = 9 * 16 + 15;
+      car.draw = function (ctx, cx, cy) {
+        const x = 16 + 2 - cx, y = 8 * 16 - 2 - cy, honk = (w.honkFlash || 0) > 0;
+        ctx.fillStyle = '#6a90b0'; ctx.fillRect(x, y + 12, 60, 14); ctx.fillStyle = '#86aac8'; ctx.fillRect(x, y + 12, 60, 2);
+        ctx.fillStyle = '#5a7a98'; ctx.fillRect(x + 12, y + 2, 36, 11); ctx.fillStyle = '#2a3448'; ctx.fillRect(x + 15, y + 4, 14, 8); ctx.fillRect(x + 31, y + 4, 14, 8);
+        ctx.fillStyle = '#1c1c22'; ctx.fillRect(x + 8, y + 24, 10, 6); ctx.fillRect(x + 42, y + 24, 10, 6);
+        ctx.fillStyle = honk ? '#ffffa0' : '#f8f0a0'; ctx.fillRect(x + 57, y + 15, 3, 3);
+        if (honk) { ctx.fillStyle = 'rgba(255,255,160,0.35)'; ctx.fillRect(x + 60, y + 10, 40, 14); }
+      };
+      w.freya = w.add(new G.NPC({ sprite: 'freya', name: 'Freya', x: 5 * 16 + 10, y: 9 * 16 + 12, dir: 'up', talk: function* () { yield G.say('Freya', 'I am NOT getting out of arm\'s reach of this car.'); } }));
+      w.honkT = 300;
+      if (G.state.tacoFight) {
+        w.add(new G.TacoFoe(5 * 16, 5 * 16 + 14, 'wrap'));
+        w.add(new G.TacoFoe(11 * 16, 5 * 16 + 14, 'baja'));
+      }
+    },
+    // Freya leans on the horn every so often: HONK, and they both stop to stare at her
+    tick(w) {
+      if (w.honkFlash > 0) w.honkFlash--;
+      if (!G.state.tacoFight || G.script.busy || !w.ents.some((e) => e instanceof G.TacoFoe && e.state !== 'down')) return;
+      if (--w.honkT > 0) return;
+      w.honkT = 440;
+      w.honkFlash = 30;
+      G.audio.sfx('honk');
+      w.pop(4 * 16, 8 * 16 - 6, 'HONK!', '#f8f080');
+      if (w.freya) w.pop(w.freya.x, w.freya.y - 30, ['GET AWAY FROM HER!', 'BACK OFF, BURRITO!', 'SHOO!', 'I HAVE A HORN AND I WILL USE IT!'][(w.honks = (w.honks || 0) + 1) % 4], '#f8c8e8');
+      for (const e of w.ents) if (e instanceof G.TacoFoe) e.honked();
+    },
+    tint(ctx) {
+      ctx.fillStyle = 'rgba(14,10,44,0.38)'; ctx.fillRect(0, 0, G.W, G.H);
+      const g = ctx.createLinearGradient(0, 0, 0, 70); g.addColorStop(0, 'rgba(170,90,230,0.22)'); g.addColorStop(1, 'rgba(170,90,230,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, G.W, 70);
+    },
+    onEnter() {
+      return (function* () { if (G.state.tacoFight) yield* S.tacoLotIntro(); })();
+    },
+  };
+  // the order comes to life (shorter after the first time)
+  S.tacoLotIntro = function* () {
+    const f = flags(), w = G.play.world, s = G.state;
+    s.hp = s.maxHp;
+    yield G.fadeIn(24);
+    if (!f.tacoFoeMet) {
+      yield G.say(null, 'Freya parks under the sign. The drive-thru speaker crackles.');
+      yield G.say('Speaker', '*crackle* ...Sorry. We\'re having a problem with tonight\'s order. A BIG problem.');
+      yield G.say('Lily', 'What kind of problem?');
+      G.audio.sfx('boom'); G.play.shake(6, 2);
+      yield G.wait(30);
+      yield G.say(null, 'The back door bangs open, and out stomp a giant Crunchwrap Supreme... and a giant Baja Blast.');
+      yield G.say('Crunchwrap Supreme', 'LILY. Every week. Every single week, at two in the morning.');
+      yield G.say('Baja Blast', 'We are DONE being your usual!');
+      yield G.say('Freya', 'Is your FOOD yelling at you?');
+      yield G.say('Lily', 'It\'s 2 AM. Everything yells at me. Hold my phone.');
+      f.tacoFoeMet = true;
+    } else {
+      yield G.say('Crunchwrap Supreme', 'BACK FOR MORE?');
+      yield G.say('Lily', 'I\'m back for my order.');
+    }
+    yield G.banner('THE 2 AM RUN', 'LILY  vs.  HER USUAL', 170);
+    if (!f.tacoFoeHow) {
+      f.tacoFoeHow = true;
+      yield G.say(null, 'You\'re playing as {p}Lily{/}! {y}Hold Z{/} to wind up a {y}"No."{/} and let go to say it. Only a full "No." hurts them.');
+      yield G.say(null, 'A "No." swats toppings and ice cubes out of the air too. When the Crunchwrap rolls, get out of the way: it\'s dizzy after.');
+      yield G.say('Freya', 'And I\'ll be on the HORN. They hate the horn. Probably.');
+    }
+  };
+  // both of them down: the window makes it right, then the parking lot, then home
+  S.tacoBossDefeated = function* () {
+    const f = flags(), w = G.play.world, s = G.state;
+    G.audio.stop();
+    for (const e of w.ents) if (e instanceof G.TacoShot) { e.dead = true; w.burst(e.x, e.y - 6, ['#a8fff0', '#f8d040'], 4); }
+    G.audio.sfx('bell');
+    yield G.shakeCmd(24, 3);
+    yield G.wait(40);
+    yield G.banner('YOU WIN!', 'Lily said no. To her own order.', 160);
+    const stars = s.hp >= s.maxHp ? 3 : s.hp * 2 >= s.maxHp ? 2 : 1;
+    s.tacoFight = null;
+    yield G.say('Freya', '...Did we just beat up our food?');
+    yield G.say('Lily', 'Our food started it.');
+    yield G.say('Speaker', '*crackle* Wow. Okay. Thank you. Pull up to the window. Fresh ones. On the house.');
+    yield G.say('Lily', 'Are THESE ones going to fight me?');
+    yield G.say('Speaker', '*crackle* ...Probably not.');
+    if (f.nateOrder) yield G.say('Lily', 'And two bean burritos. For my brother. He owes me so much now.');
+    yield hangoutCmd({ stars });
     yield G.fadeOut(30);
     G.play.overlay = null;
     s.playAs = null;
-    if (r.quit) {
-      G.play.loadMap('homeUp', 31 * 16 + 8, 6 * 16 + 14, 'down', true);
-      G.play.setFollower('lily');
-      yield G.fadeIn(24);
-      yield G.say('Lily', 'Freya panicked and drove us home. We\'ll try again tomorrow. I mean tonight.');
-      return;
-    }
-    yield* S.tacoMorning(r);
+    yield* S.tacoMorning({ stars });
   };
   // a talk strip (face, name, line) along the bottom of the ride and the parking lot
   function talkStrip(ctx, who, line) {
@@ -19850,218 +19955,6 @@
     };
   }
 
-  // ---- 3. THE DRIVE-THRU
-  // the restaurant at night, glowing purple, the speaker post, the car behind waiting with its headlights on,
-  // and Freya's car at the speaker (Lily leaning across Freya out the window to order)
-  function driveBack(ctx, t, atWindow) {
-    nightSky(ctx, t);
-    ctx.fillStyle = '#2a1840'; ctx.fillRect(0, 12, 118, 50);
-    ctx.fillStyle = '#3a2258'; ctx.fillRect(0, 12, 118, 3);
-    ctx.fillStyle = '#7a3aa8'; ctx.fillRect(10, 18, 66, 12); ctx.fillStyle = '#c878f0'; ctx.fillRect(10, 18, 66, 1);
-    FT().draw(ctx, 'TACO BELL', 43 - Math.round(FT().width('TACO BELL') / 2), 20, '#ffffff', { shadow: '#3a1058' });
-    ctx.fillStyle = atWindow ? '#fff0c8' : '#f8d8a0'; ctx.fillRect(84, 20, 22, 14); ctx.fillStyle = '#c8a070'; ctx.fillRect(84, 27, 22, 1);
-    ctx.fillStyle = '#2a2a30'; ctx.fillRect(0, 62, 118, 8); ctx.fillStyle = '#f0d040'; for (let x = 4; x < 118; x += 14) ctx.fillRect(x, 66, 7, 1);
-    if (!atWindow) { ctx.fillStyle = '#3a3a44'; ctx.fillRect(99, 40, 3, 24); ctx.fillStyle = '#1c1c22'; ctx.fillRect(95, 32, 11, 10); ctx.fillStyle = '#5a5a64'; for (let y = 34; y < 41; y += 2) ctx.fillRect(97, y, 7, 1); }
-    ctx.fillStyle = 'rgba(248,240,160,0.22)'; ctx.fillRect(0, 48, 16, 12); ctx.fillStyle = '#f8f0a0'; ctx.fillRect(0, 52, 3, 3);
-    freyaCar(ctx, atWindow ? 22 : 16, 34, t, true);
-  }
-  // Three rounds. LISTEN as everybody says what they want (Freya out loud; Nate, Doron and Abe in the group
-  // chat on Lily's phone), ORDER it all from memory off the menu board (↑↓, Z; X asks again), then the speaker
-  // READS IT BACK with something wrong: mark the wrong lines (Z) and say "Yep" (X). Wrong orders, asking
-  // again and missed mistakes all honk; a full HONK bar and they go around and try that round again. After
-  // the last round, the WINDOW: catch each bag as it comes out (Z when it's over the hand).
-  // Result: { won, stars, dropped } or { quit }.
-  function driveThruCmd() {
-    const f = flags();
-    const pick = (n) => { const out = []; while (out.length < n) { const id = TACO_MENU[Math.floor(Math.random() * TACO_MENU.length)].id; if (!out.includes(id)) out.push(id); } return out; };
-    const ROUNDS = [
-      () => [['Freya', 'Okay. Okay. I want...', pick(2)]],
-      () => [['Freya', 'Wait. I changed my mind. Make mine...', pick(2)], ['Nate', f.nateOrder ? 'you know what i want' : 'i know you\'re out. get me...', f.nateOrder ? ['burrito', 'burrito'] : pick(2)]],
-      () => [['Freya', 'And also...', pick(2)], ['Doron', 'TACO BELL??? GET ME...', pick(2)], ['Abe', 'is this the group chat? ...', pick(1)], ['Lily', 'And my usual.', LILY_USUAL.slice()]],
-    ];
-    const TEXTERS = { Nate: 1, Doron: 1, Abe: 1 };
-    const HONK = [0.05, 0.042, 0.035];
-    return {
-      start() { Object.assign(this, { t: 0, round: 0, sel: 0, msg: null, msgT: 0, fails: 0, misses: 0, dropped: 0 }); this.newRound(); G.play.overlay = this; },
-      newRound() {
-        this.orders = ROUNDS[this.round]();
-        this.need = {}; for (const o of this.orders) for (const id of o[2]) this.need[id] = (this.need[id] || 0) + 1;
-        this.total = this.orders.reduce((a, o) => a + o[2].length, 0);
-        this.got = []; this.honk = 0; this.phase = 'listen'; this.li = 0; this.lt = 0;
-      },
-      say(who, m) { this.msg = [who, m]; this.msgT = 160; },
-      // each person's order, filled in as Lily orders their things ('?' for what's still to order)
-      filled() {
-        const rows = this.orders.map((o) => ({ who: o[0], want: o[2], have: o[2].map(() => null) }));
-        for (const id of this.got) { for (const r of rows) { const k = r.want.findIndex((w, j) => w === id && !r.have[j]); if (k >= 0) { r.have[k] = id; break; } } }
-        return rows;
-      },
-      // the speaker reads the order back, getting some of it wrong
-      readBack() {
-        this.lines = this.got.map((id) => ({ id, wrong: false, mark: false }));
-        const n = this.round === 2 ? 2 : 1, idx = [...this.lines.keys()].sort(() => Math.random() - 0.5).slice(0, n);
-        // (a wrong line is always something nobody ordered, so it can't look like a right one)
-        const off = TACO_MENU.map((m) => m.id).filter((id) => !this.got.includes(id));
-        for (const i of idx) { if (!off.length) break; const L = this.lines[i]; L.said = L.id; L.id = off.splice(Math.floor(Math.random() * off.length), 1)[0]; L.wrong = true; }
-        for (const L of this.lines) if (!L.said) L.said = L.id;
-        this.phase = 'readback'; this.sel2 = 0; G.audio.sfx('buzz');
-      },
-      update() {
-        const inp = G.input;
-        this.t++; if (this.msgT > 0) this.msgT--;
-        if (G.fade > 0) G.fade = Math.max(0, G.fade - 0.05);
-        if (quitHit()) { this.result = { quit: true }; return true; }
-        if (this.phase === 'listen') {
-          this.lt++;
-          if (this.lt > 190 || (this.lt > 20 && inp.hit('a'))) { inp.eat('a'); this.lt = 0; if (++this.li >= this.orders.length) this.phase = 'order'; }
-          return false;
-        }
-        if (this.phase === 'between' || this.phase === 'fail') {
-          if (--this.endT <= 0) { if (this.phase === 'between' && this.round >= ROUNDS.length) this.startWindow(); else this.newRound(); }
-          return false;
-        }
-        if (this.phase === 'window') return this.windowUpdate(inp);
-        if (this.phase === 'done') return --this.endT <= 0 && (this.result = { won: true, stars: this.stars(), dropped: this.dropped }, true);
-        this.honk += HONK[this.round];
-        if (this.phase === 'order') {
-          if (inp.hit('up') && this.sel > 0) { this.sel--; G.audio.sfx('menu'); }
-          if (inp.hit('down') && this.sel < TACO_MENU.length - 1) { this.sel++; G.audio.sfx('menu'); }
-          if (inp.hit('b')) {
-            inp.eat('b'); this.phase = 'listen'; this.li = 0; this.lt = 0; this.honk += 15;
-            G.audio.sfx('honk'); this.say('Lily', '...Wait. What did everybody want?');
-          } else if (inp.hit('a')) {
-            inp.eat('a');
-            const id = TACO_MENU[this.sel].id, have = this.got.filter((g) => g === id).length;
-            if (have < (this.need[id] || 0)) { this.got.push(id); G.audio.sfx('select'); if (this.got.length >= this.total) this.readBack(); }
-            else { this.honk += 18; this.misses++; G.audio.sfx('bump'); this.say('Freya', ['Nobody said that!', 'Lily. NO.', 'That\'s not on anybody\'s list!'][this.t % 3]); }
-          }
-        } else if (this.phase === 'readback') {
-          if (inp.hit('up') && this.sel2 > 0) { this.sel2--; G.audio.sfx('menu'); }
-          if (inp.hit('down') && this.sel2 < this.lines.length - 1) { this.sel2++; G.audio.sfx('menu'); }
-          if (inp.hit('a')) { inp.eat('a'); const L = this.lines[this.sel2]; L.mark = !L.mark; G.audio.sfx(L.mark ? 'no' : 'menu'); }
-          if (inp.hit('b')) {
-            inp.eat('b');
-            if (this.lines.every((L) => L.mark === L.wrong)) {
-              this.round++; this.phase = 'between'; this.endT = 150; G.audio.sfx('secret');
-              this.say('Freya', ['You CAUGHT that? Okay. Wait. The group chat wants stuff.', 'Okay, now EVERYBODY wants stuff.', 'Lily. You\'re a LEGEND. Pull up!'][this.round - 1]);
-            } else {
-              this.honk += 22; this.misses++; G.audio.sfx('bump');
-              this.say('Freya', this.lines.some((L) => L.wrong && !L.mark) ? 'That\'s NOT what we ordered! Fix it!' : 'No, that one was RIGHT. Lily!');
-              this.readBack();
-            }
-          }
-        }
-        if (this.honk >= 100) {
-          this.phase = 'fail'; this.endT = 170; this.fails++; G.audio.sfx('honk');
-          this.say(null, 'HOOOONK! Lily panics and orders forty Cinnamon Twists. They go around and try again.');
-        }
-        return false;
-      },
-      // the window: four things come out one at a time; Z when it's over Lily's hand
-      startWindow() { this.phase = 'window'; this.wi = 0; this.wx = 0; this.wv = 1.5; this.catchT = 0; this.handed = []; this.say('Employee', 'That\'ll be twenty-four fifteen. Here you go...'); },
-      windowUpdate(inp) {
-        const ITEMS = ['bag', 'bag', 'baja', 'baja'];
-        if (this.catchT > 0) { if (--this.catchT === 0) { this.wi++; this.wx = 0; this.wv += 0.35; if (this.wi >= ITEMS.length) { this.phase = 'done'; this.endT = 120; G.audio.sfx('fanfare'); } } return false; }
-        this.wx += this.wv; if (this.wx > 100) this.wv = -Math.abs(this.wv); if (this.wx < 0) this.wv = Math.abs(this.wv);
-        if (inp.hit('a')) {
-          inp.eat('a');
-          const ok = Math.abs(this.wx - 50) < 11;
-          this.handed.push(ok); this.catchT = 40;
-          if (ok) { G.audio.sfx('select'); this.say('Lily', ['Got it.', 'Got it!', 'Baja Blast. Secured.', 'Both Baja Blasts. Nobody panic.'][this.wi]); }
-          else { this.dropped++; G.audio.sfx('bump'); this.say('Freya', this.wi >= 2 ? 'NOT THE BAJA BLAST!' : 'NOOO, the BAG!'); }
-        }
-        return false;
-      },
-      stars() { return Math.max(1, 3 - (this.fails > 0 ? 1 : 0) - (this.misses >= 3 ? 1 : 0) - (this.dropped >= 2 ? 1 : 0)); },
-      draw(ctx) {
-        driveBack(ctx, this.t, this.phase === 'window' || this.phase === 'done');
-        const sh = { shadow: '#000' };
-        // the menu board
-        ctx.fillStyle = '#120a20'; ctx.fillRect(120, 4, 118, 118); ctx.fillStyle = '#7a3aa8'; ctx.fillRect(120, 4, 118, 12);
-        FT().draw(ctx, 'MENU', 179 - Math.round(FT().width('MENU') / 2), 6, '#ffffff', { shadow: '#3a1058' });
-        TACO_MENU.forEach((m, i) => {
-          const y = 18 + i * 13, on = this.phase === 'order' && i === this.sel;
-          if (on) { ctx.fillStyle = '#5a2a7a'; ctx.fillRect(122, y, 114, 13); }
-          ctx.drawImage(G.spr.menuIcon[m.id], 124, y);
-          FT().draw(ctx, m.short, 139, y + 3, on ? '#f8d850' : '#f0e8ff', sh);
-        });
-        ctx.fillStyle = 'rgba(12,8,20,0.9)'; ctx.fillRect(2, 72, 116, 50);
-        if (this.phase === 'listen') {
-          const [who, line, items] = this.orders[this.li];
-          if (TEXTERS[who]) {
-            // the group chat, on Lily's phone
-            ctx.fillStyle = '#1c1c24'; ctx.fillRect(18, 66, 84, 58); ctx.fillStyle = '#e8eef4'; ctx.fillRect(21, 70, 78, 50);
-            FT().draw(ctx, 'group chat', 60 - Math.round(FT().width('group chat') / 2), 71, '#6a6a80');
-            ctx.fillStyle = '#d8e4f8'; ctx.fillRect(23, 80, 74, 38);
-            FT().draw(ctx, who.toLowerCase(), 25, 81, '#3a5aa8');
-            items.forEach((id, k) => { ctx.drawImage(G.spr.menuIcon[id], 25, 91 + k * 13); FT().draw(ctx, tacoShort(id).toLowerCase().replace('cinnamon ', '').replace('mexican', 'mex'), 39, 94 + k * 13, '#1c1c24'); });
-          } else {
-            FT().draw(ctx, who, 6, 75, G.NAME_COLORS[who] || '#f8f8f0', sh);
-            FT().draw(ctx, FT().wrap(line, 110)[0], 6, 84, '#f8f8f0', sh);
-            items.forEach((id, k) => { ctx.drawImage(G.spr.menuIcon[id], 6, 94 + k * 13); FT().draw(ctx, tacoShort(id), 21, 97 + k * 13, '#f8d850', sh); });
-          }
-          const n = G.sayable(this.li + 1) + '/' + G.sayable(this.orders.length);
-          FT().draw(ctx, n, 114 - FT().width(n), 75, '#9890a8', sh);
-        } else if (this.phase === 'order') {
-          const rows = this.filled(), left = this.total - this.got.length;
-          // (four people fill the whole box: then the header gives way)
-          const big = rows.length > 3, n = G.sayable(left) + ' to go';
-          if (!big) FT().draw(ctx, 'ORDER IT ALL!', 6, 75, '#f8d850', sh);
-          FT().draw(ctx, n, 114 - FT().width(n), 75, '#9890a8', sh);
-          rows.forEach((r, k) => {
-            const y = big ? 76 + k * 12 : 87 + k * 12;
-            FT().draw(ctx, r.who, 6, y + 1, G.NAME_COLORS[r.who] || '#f8f8f0', sh);
-            r.have.forEach((id, j) => {
-              const ix = 48 + j * 13;
-              if (id) ctx.drawImage(G.spr.menuIcon[id], ix, y - 2);
-              else { ctx.fillStyle = '#2a2240'; ctx.fillRect(ix, y - 2, 12, 11); FT().draw(ctx, '?', ix + 4, y, '#6a6080'); }
-            });
-          });
-        } else if (this.phase === 'readback') {
-          // the speaker, reading it back (with mistakes)
-          ctx.fillStyle = 'rgba(12,8,20,0.94)'; ctx.fillRect(2, 2, 116, 120);
-          FT().draw(ctx, '*kshh* SO THAT\'S...', 6, 4, '#a8e8a8', sh);
-          FT().draw(ctx, 'SPEAKER', 6, 14, '#6a8a6a'); FT().draw(ctx, 'YOU', 116 - FT().width('YOU'), 14, '#ff98d0');
-          this.lines.forEach((L, k) => {
-            const y = 25 + k * 13, on = k === this.sel2;
-            if (on) { ctx.fillStyle = '#3a2a5a'; ctx.fillRect(4, y - 2, 112, 13); }
-            ctx.drawImage(G.spr.menuIcon[L.id], 6, y - 1);
-            FT().draw(ctx, tacoShort(L.id), 21, y + 2, L.mark ? '#f86858' : '#f0e8ff', sh);
-            if (L.mark) { ctx.fillStyle = '#f86858'; ctx.fillRect(20, y + 5, FT().width(tacoShort(L.id)) + 2, 1); }
-            // (what Lily actually said, at the end of the line)
-            ctx.globalAlpha = 0.85; ctx.drawImage(G.spr.menuIcon[L.said], 103, y - 1); ctx.globalAlpha = 1;
-          });
-        } else if (this.phase === 'window' || this.phase === 'done') {
-          // catch the bags: the marker swings over a hand
-          FT().draw(ctx, this.phase === 'done' ? 'GOT EVERYTHING!' : 'CATCH IT! (Z)', 6, 76, '#f8d850', sh);
-          ctx.fillStyle = '#2a2240'; ctx.fillRect(8, 92, 104, 10); ctx.fillStyle = '#3a8a4a'; ctx.fillRect(8 + 39, 92, 26, 10);
-          if (this.phase === 'window') {
-            const img = ['bag', 'bag', 'baja', 'baja'][this.wi] === 'bag' ? G.spr.tacoBag : G.spr.menuIcon.baja;
-            ctx.drawImage(img, 8 + Math.round(this.wx) - Math.round(img.width / 2), 86 - (this.catchT > 0 ? 40 - this.catchT : 0));
-          }
-          this.handed.forEach((ok, k) => FT().draw(ctx, ok ? '✓' : 'x', 10 + k * 10, 108, ok ? '#78e070' : '#f86858', sh));
-          if (this.phase === 'done') { const st = this.stars(); for (let k = 0; k < 3; k++) FT().draw(ctx, '★', 70 + k * 12, 106, k < st ? '#f8d850' : '#3a3450', sh); }
-        }
-        if (this.msgT > 0 && this.msg) {
-          const [who, m] = this.msg, rows = FT().wrap((who ? who + ': ' : '') + m, 112).slice(0, 2);
-          ctx.fillStyle = 'rgba(12,8,20,0.85)'; ctx.fillRect(2, 0, 116, 4 + rows.length * 10);
-          rows.forEach((r, k) => FT().draw(ctx, r, 5, 2 + k * 10, who === 'Freya' ? '#a8e878' : who === 'Lily' ? '#ff98d0' : '#f8f8f0', sh));
-        }
-        // the bottom bar: what Lily's ordered so far, and the honk meter
-        ctx.fillStyle = '#0c0814'; ctx.fillRect(0, 124, G.W, 36);
-        if (this.phase === 'window') FT().draw(ctx, 'Z when it\'s over the green', 4, 142, '#f8d850', sh);
-        FT().draw(ctx, this.phase === 'window' || this.phase === 'done' ? 'THE WINDOW' : 'ROUND ' + G.sayable(Math.min(this.round + 1, 3)) + '/3', 4, 127, '#c8c0d8', sh);
-        if (this.phase !== 'window' && this.phase !== 'done') {
-          const hint = { listen: 'Remember it!   Z: next', order: '↑↓ pick   Z: order   X: ask again', readback: 'Z: that\'s wrong!   X: yep, that\'s it', between: 'Nice!', fail: 'Around again...' }[this.phase];
-          if (hint) FT().draw(ctx, hint, 4, 142, '#f8d850', sh);
-          FT().draw(ctx, 'HONK', 168, 127, '#f86858', sh);
-          ctx.fillStyle = '#2a2240'; ctx.fillRect(168, 142, 68, 8);
-          ctx.fillStyle = this.honk > 70 ? '#f86858' : '#f8d850'; ctx.fillRect(168, 142, Math.round(68 * Math.min(1, this.honk / 100)), 8);
-        }
-      },
-    };
-  }
-
   // ---- 4. THE PARKING LOT: parked under the sign, eating, the radio on
   function hangoutCmd(r) {
     const f = flags(), lines = [
@@ -20077,7 +19970,7 @@
       ['Freya', 'Same time tomorrow?'],
       ['Lily', '...Obviously.'],
     ];
-    if (r.dropped >= 2) lines.splice(2, 0, ['Freya', 'RIP to the Baja Blast. It had a family.']);
+    lines.splice(2, 0, ['Freya', 'RIP to the first Baja Blast. It had a family.'], ['Lily', 'It threw ICE at me.']);
     return {
       start() { this.t = 0; this.c = chat(lines); G.play.overlay = this; },
       update() { this.t++; if (quitHit()) return true; return this.c.update(G.input) && this.t > 60; },

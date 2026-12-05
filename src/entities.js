@@ -1286,6 +1286,219 @@
   }
   G.MikeyBoss = MikeyBoss;
 
+  // ============================================================== THE 2 AM TACO BELL RUN (Lily vs. her order)
+  // Lily's order comes to life in the parking lot: the CRUNCHWRAP SUPREME and the BAJA BLAST, side by side.
+  // Only a full "No." hurts them; toppings and ice cubes sting, but a "No." swats them out of the air. Freya
+  // honks the horn from the car now and then, and the honk stuns them both for a moment. Beat one and the
+  // other gets ANGRY. Both down: G.SCRIPTS.tacoBossDefeated. (Original designs: a hexagon wrap with a face,
+  // and a teal cup with a lid and a straw.)
+  class TacoShot extends Ent {
+    constructor(x, y, vx, vy, kind) {
+      super(x, y);
+      Object.assign(this, { vx, vy, kind, life: 240, spin: Math.random() * 6 });
+    }
+    hurtBox() { return [this.x - 4, this.y - 11, this.x + 4, this.y - 3]; }
+    onNo() { this.dead = true; this.world.burst(this.x, this.y - 7, this.kind === 'ice' ? ['#d8f8ff', '#ffffff'] : ['#5ac83a', '#e84030', '#f8d040'], 4); return false; }
+    update(w) {
+      if (G.script.busy) return;
+      this.x += this.vx; this.y += this.vy; this.spin += 0.2;
+      if (--this.life <= 0 || w.tileSolid(Math.floor(this.x / 16), Math.floor((this.y - 6) / 16))) { this.dead = true; return; }
+      const p = G.play.player;
+      if (G.overlap(this.hurtBox(), p.hurtBox())) { this.dead = true; p.hurt(1, this.x, this.y); }
+    }
+    draw(ctx, cx, cy) {
+      const x = Math.round(this.x) - cx, y = Math.round(this.y - 8) - cy, k = this.kind;
+      if (k === 'ice') {
+        ctx.fillStyle = '#a8e8f8'; ctx.fillRect(x - 3, y - 3, 7, 7); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2, y - 2, 2, 2); ctx.fillStyle = '#68b8d8'; ctx.fillRect(x - 3, y + 3, 7, 1);
+      } else if (k === 'soda') {
+        ctx.fillStyle = '#2ac8b8'; ctx.fillRect(x - 3, y - 2, 6, 5); ctx.fillRect(x - 2, y - 3, 4, 7); ctx.fillStyle = '#a8fff0'; ctx.fillRect(x - 1, y - 2, 1, 1);
+      } else if (k === 'tomato') {
+        ctx.fillStyle = '#e84030'; ctx.fillRect(x - 3, y - 2, 6, 5); ctx.fillRect(x - 2, y - 3, 4, 7); ctx.fillStyle = '#f8a090'; ctx.fillRect(x - 1, y - 1, 2, 2);
+      } else if (k === 'cheese') {
+        ctx.fillStyle = '#f8c830'; const o = Math.round(Math.sin(this.spin) * 2); ctx.fillRect(x - 3, y - 1 + o, 7, 2); ctx.fillRect(x - 1, y - 3 - o, 2, 6);
+      } else {
+        ctx.fillStyle = '#5ac83a'; ctx.fillRect(x - 4, y - 1, 8, 3); ctx.fillStyle = '#9ae070'; ctx.fillRect(x - 3, y - 2, 5, 1); ctx.fillStyle = '#3a9a2a'; ctx.fillRect(x - 2, y + 1, 5, 1);
+      }
+    }
+  }
+  G.TacoShot = TacoShot;
+
+  const WRAP_OUCH = ['MY SHELL!', 'I\'M SUPREME!', 'HOW DARE YOU.', 'YOU ORDERED ME!', 'SOGGY...'];
+  const BAJA_OUCH = ['BRAIN FREEZE!', 'I\'M LOSING FIZZ!', 'NOT THE LID!', 'SO FLAT...', 'WE WERE A COMBO!'];
+  class TacoFoe extends Ent {
+    constructor(x, y, kind) {
+      super(x, y);
+      this.kind = kind;
+      this.enemy = true; this.boss = true;
+      this.name = kind === 'wrap' ? 'CRUNCHWRAP SUPREME' : 'BAJA BLAST';
+      this.hp = this.maxHp = 5;
+      this.hb = { w: 18, h: 8 };
+      this.state = 'drift'; this.t = kind === 'wrap' ? 70 : 130;
+      this.hurtT = 0; this.stun = 0; this.kb = { x: 0, y: 0 }; this.cycle = 0; this.anim = 0; this.hop = 0;
+    }
+    get partner() { return this.world && this.world.ents.find((e) => e instanceof TacoFoe && e !== this); }
+    get angry() { const o = this.partner; return !o || o.state === 'down'; }
+    hurtBox() { return [this.x - 12, this.y - 26, this.x + 12, this.y]; }
+    noBox() { return [this.x - 14, this.y - 30, this.x + 14, this.y + 2]; }
+    hit() { G.audio.sfx('bump'); }
+    onNo(shot) {
+      if (this.state === 'down') return false;
+      const w = this.world;
+      if (shot.weak) { w.pop(this.x, this.y - 38, this.kind === 'wrap' ? '...EXTRA SAUCE?' : '...A REFILL?', '#f8f8f0'); return true; }
+      this.hp--;
+      this.hurtT = 14;
+      const dx = this.x - shot.x, dy = this.y - shot.y, m = Math.hypot(dx, dy) || 1;
+      this.kb = { x: (dx / m) * 2.4, y: (dy / m) * 2.4 };
+      G.audio.sfx('hit');
+      const ouch = this.kind === 'wrap' ? WRAP_OUCH : BAJA_OUCH;
+      w.pop(this.x, this.y - 38, ouch[(this.maxHp - this.hp) % ouch.length], this.kind === 'wrap' ? '#f8d080' : '#a8fff0');
+      if (this.hp <= 0) {
+        this.state = 'down'; this.hurtT = 0; this.enemy = false;
+        w.burst(this.x, this.y - 12, this.kind === 'wrap' ? ['#e8c070', '#5ac83a', '#e84030'] : ['#2ac8b8', '#a8fff0', '#ffffff'], 16, { speed: 1.6, life: 26 });
+        G.audio.sfx('poof');
+        const o = this.partner;
+        if (o && o.state !== 'down') { w.pop(o.x, o.y - 40, o.kind === 'wrap' ? 'MY COMBO!!' : 'NOOO! MY WRAP!', '#ff7878'); G.audio.sfx('yell'); }
+        else G.script.run(G.SCRIPTS.tacoBossDefeated(this));
+      }
+      return true;
+    }
+    // Freya's horn: both of them jump and stand there for a moment
+    honked() { if (this.state === 'down') return; this.stun = 60; if (this.state === 'roll') { this.state = 'drift'; this.t = 50; } }
+    shoot(kind, a, sp) { this.world.add(new TacoShot(this.x, this.y - 12, Math.cos(a) * sp, Math.sin(a) * sp, kind)); }
+    update(w) {
+      if (G.script.busy || this.state === 'down') return;
+      this.anim++;
+      if (this.hurtT > 0) {
+        this.hurtT--;
+        w.move(this, this.kb.x, 0); w.move(this, 0, this.kb.y);
+        this.kb.x *= 0.8; this.kb.y *= 0.8;
+        return;
+      }
+      if (this.stun > 0) { this.stun--; return; }
+      const p = G.play.player, dx = p.x - this.x, dy = p.y - this.y, dist = Math.hypot(dx, dy) || 1, mad = this.angry ? 1.35 : 1;
+      if (G.overlap(this.hurtBox(), p.hurtBox())) p.hurt(1, this.x, this.y);
+      const aim = Math.atan2(dy, dx);
+      if (this.state === 'drift') {
+        // keep a little way off from Lily, sliding around her
+        const want = dist > 96 ? 1 : dist < 60 ? -1 : 0, side = Math.sin(this.anim / 50 + (this.kind === 'wrap' ? 0 : 3));
+        const sp = 0.45 * mad;
+        w.move(this, (dx / dist) * sp * want - (dy / dist) * sp * side, 0);
+        w.move(this, 0, (dy / dist) * sp * want + (dx / dist) * sp * side);
+        if (--this.t <= 0) {
+          const moves = this.kind === 'wrap' ? ['toppings', 'roll', 'toppings', 'roll'] : ['spit', 'fizz', 'hop', 'fizz'];
+          this.state = moves[this.cycle++ % moves.length];
+          this.t = { toppings: 60, roll: 40, spit: 60, fizz: 50, hop: 46 }[this.state];
+          if (this.state === 'roll') w.pop(this.x, this.y - 38, 'ROLL OUT!', '#f8d080');
+          if (this.state === 'fizz') { G.audio.sfx('spray'); w.pop(this.x, this.y - 40, '*FSSSSS*', '#a8fff0'); }
+        }
+      } else if (this.state === 'toppings') {
+        // a fan of lettuce, tomato and cheese
+        if (this.t === 44 || this.t === 16 || (this.angry && this.t === 30)) {
+          const n = this.angry ? 5 : 4, kinds = ['lettuce', 'tomato', 'cheese'];
+          for (let i = 0; i < n; i++) this.shoot(kinds[(i + this.t) % 3], aim + (i - (n - 1) / 2) * 0.3, 1.15);
+          G.audio.sfx('squelch');
+        }
+        if (--this.t <= 0) { this.state = 'drift'; this.t = Math.round(80 / mad); }
+      } else if (this.state === 'roll') {
+        // wind up (shaking), then roll at her like a wheel, off the walls
+        if (this.t > 0) { this.t--; if (this.t === 0) { this.vx = Math.cos(aim) * 2.4 * mad; this.vy = Math.sin(aim) * 2.4 * mad; this.bounces = 0; this.rollT = 110; } return; }
+        const h = w.move(this, this.vx, 0), v = w.move(this, 0, this.vy);
+        if (h.hitX) { this.vx = -this.vx; this.bounces++; G.audio.sfx('bump'); }
+        if (v.hitY) { this.vy = -this.vy; this.bounces++; G.audio.sfx('bump'); }
+        if (this.bounces >= 3 || --this.rollT <= 0) {
+          // (dizzy for a second after: a good time to tell it no)
+          this.state = 'dizzy'; this.t = 70; w.pop(this.x, this.y - 38, '@_@', '#f8f8f0');
+        }
+      } else if (this.state === 'dizzy') {
+        if (--this.t <= 0) { this.state = 'drift'; this.t = 60; }
+      } else if (this.state === 'spit') {
+        // aimed soda blobs, one after another
+        if (this.t % 16 === 0) { this.shoot('soda', aim + (Math.random() - 0.5) * 0.2, 1.6 * (this.angry ? 1.15 : 1)); G.audio.sfx('blip'); }
+        if (--this.t <= 0) { this.state = 'drift'; this.t = Math.round(80 / mad); }
+      } else if (this.state === 'fizz') {
+        // a ring of ice cubes (two, when it's angry)
+        if (this.t === 30 || (this.angry && this.t === 10)) {
+          const n = 10, off = this.t === 10 ? Math.PI / n : 0;
+          for (let i = 0; i < n; i++) this.shoot('ice', off + (i / n) * Math.PI * 2, 1);
+          G.audio.sfx('crack');
+        }
+        if (--this.t <= 0) { this.state = 'drift'; this.t = Math.round(90 / mad); }
+      } else if (this.state === 'hop') {
+        // a big hop to land near Lily (the shadow shows where)
+        if (this.t === 46) { const a = aim + (Math.random() - 0.5) * 1.2, r = Math.min(dist, 70); this.hx = (this.x + Math.cos(a) * r - this.x) / 46; this.hy = (this.y + Math.sin(a) * r - this.y) / 46; }
+        w.move(this, this.hx, 0); w.move(this, 0, this.hy);
+        this.hop = Math.sin(((46 - this.t) / 46) * Math.PI) * 26;
+        if (--this.t <= 0) { this.hop = 0; G.audio.sfx('boom'); G.play.shake(4, 1); this.state = 'drift'; this.t = 60; }
+      }
+    }
+    draw(ctx, cx, cy) {
+      const x = Math.round(this.x) - cx, y = Math.round(this.y) - cy;
+      if (this.state === 'down') {
+        // what's left: a flattened wrapper, or a tipped cup in a puddle
+        if (this.kind === 'wrap') { ctx.fillStyle = '#c8a058'; ctx.fillRect(x - 10, y - 4, 20, 4); ctx.fillStyle = '#e8c070'; ctx.fillRect(x - 9, y - 5, 18, 2); }
+        else { ctx.fillStyle = 'rgba(42,200,184,0.5)'; ctx.fillRect(x - 12, y - 3, 24, 4); ctx.fillStyle = '#f0f0f0'; ctx.fillRect(x - 6, y - 7, 12, 5); ctx.fillStyle = '#2ac8b8'; ctx.fillRect(x - 5, y - 6, 9, 3); }
+        return;
+      }
+      drawShadow(ctx, this.x, this.y, cx, cy, true);
+      const shake = (this.state === 'roll' && this.t > 0) || this.stun > 0 ? ((G.tick >> 1) % 2 ? 1 : -1) : 0;
+      const ox = x + shake, oy = y - Math.round(this.hop) - (this.state === 'drift' ? (this.anim >> 4) % 2 : 0);
+      const flash = this.hurtT && (this.hurtT >> 1) & 1;
+      if (this.kind === 'wrap') this.drawWrap(ctx, ox, oy, flash); else this.drawCup(ctx, ox, oy, flash);
+      if (this.stun > 0) { G.font.draw(ctx, '!', ox - 1, oy - 40, '#f8d850', { shadow: '#000' }); }
+      if (this.state === 'dizzy') for (let i = 0; i < 3; i++) { const a = G.tick * 0.12 + (i * Math.PI * 2) / 3; ctx.fillStyle = '#f8d850'; ctx.fillRect(Math.round(ox + Math.cos(a) * 12), Math.round(oy - 32 + Math.sin(a) * 3), 2, 2); }
+    }
+    // a big grilled hexagon wrap on its edge, with a face, and the fillings peeking out of its seams
+    drawWrap(ctx, x, y, flash) {
+      const rolling = this.state === 'roll' && this.t <= 0, top = y - 28;
+      const rows = [];
+      for (let j = 0; j < 26; j++) { const half = 12 - Math.max(0, Math.abs(j - 12.5) - 6); rows.push(half); }
+      rows.forEach((half, j) => { ctx.fillStyle = flash ? '#ffffff' : j < 2 || j > 23 ? '#c89848' : '#e8c070'; ctx.fillRect(x - half, top + j, half * 2, 1); });
+      if (!flash) {
+        ctx.fillStyle = '#b8883a';
+        const g = rolling ? (G.tick >> 1) % 6 : 0;
+        for (let k = 0; k < 3; k++) ctx.fillRect(x - 9, top + 5 + ((k * 8 + g) % 22), 18, 1);
+        // fillings at the seams
+        ctx.fillStyle = '#5ac83a'; ctx.fillRect(x - 12, top + 12, 2, 3); ctx.fillRect(x + 10, top + 10, 2, 3);
+        ctx.fillStyle = '#e84030'; ctx.fillRect(x - 12, top + 15, 2, 2); ctx.fillRect(x + 10, top + 14, 2, 2);
+        ctx.fillStyle = '#f8f0e0'; ctx.fillRect(x + 10, top + 17, 2, 2);
+        if (!rolling) {
+          // the face: angry brows, eyes, a big grin
+          ctx.fillStyle = '#3a2410'; ctx.fillRect(x - 7, top + 8, 4, 1); ctx.fillRect(x + 3, top + 8, 4, 1); ctx.fillRect(x - 6, top + 7, 2, 1); ctx.fillRect(x + 4, top + 7, 2, 1);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 6, top + 10, 3, 3); ctx.fillRect(x + 3, top + 10, 3, 3);
+          ctx.fillStyle = '#1c1424'; ctx.fillRect(x - 5, top + 11, 2, 2); ctx.fillRect(x + 4, top + 11, 2, 2);
+          ctx.fillStyle = '#5a2010'; ctx.fillRect(x - 5, top + 16, 10, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 4, top + 16, 8, 1);
+          if (this.state === 'dizzy') { ctx.fillStyle = '#e8c070'; ctx.fillRect(x - 6, top + 10, 3, 3); ctx.fillRect(x + 3, top + 10, 3, 3); ctx.fillStyle = '#3a2410'; ctx.fillRect(x - 6, top + 11, 3, 1); ctx.fillRect(x + 3, top + 11, 3, 1); }
+        }
+      }
+      // little arms and stubby legs
+      ctx.fillStyle = flash ? '#ffffff' : '#c89848';
+      if (!rolling) { ctx.fillRect(x - 15, top + 13 + ((this.anim >> 3) % 2), 3, 2); ctx.fillRect(x + 12, top + 13 + ((this.anim >> 3 + 1) % 2), 3, 2); ctx.fillRect(x - 5, y - 2, 3, 2); ctx.fillRect(x + 2, y - 2, 3, 2); }
+    }
+    // a big teal cup with a white lid and a straw, a frosty face, and fizz coming off the top
+    drawCup(ctx, x, y, flash) {
+      const top = y - 34;
+      for (let j = 0; j < 26; j++) { const half = 9 - Math.floor(j / 9); ctx.fillStyle = flash ? '#ffffff' : j < 3 ? '#a8f0e8' : '#2ac8b8'; ctx.fillRect(x - half, top + 6 + j, half * 2, 1); }
+      ctx.fillStyle = flash ? '#ffffff' : '#f0f0f0'; ctx.fillRect(x - 10, top + 3, 20, 4); ctx.fillStyle = flash ? '#ffffff' : '#c8c8d0'; ctx.fillRect(x - 10, top + 6, 20, 1);
+      ctx.fillStyle = flash ? '#ffffff' : '#e85898'; ctx.fillRect(x + 2, top - 8, 2, 12); ctx.fillRect(x + 2, top - 8, 5, 2);
+      if (flash) return;
+      // a band around the middle, frost speckles
+      ctx.fillStyle = '#1a9a8c'; ctx.fillRect(x - 8, top + 23, 16, 3);
+      ctx.fillStyle = '#d8fff8'; for (const [dx, dy] of [[-6, 9], [5, 12], [-3, 26], [6, 28]]) ctx.fillRect(x + dx, top + dy, 1, 1);
+      // the face
+      ctx.fillStyle = '#0c5a52'; ctx.fillRect(x - 6, top + 12, 4, 1); ctx.fillRect(x + 2, top + 12, 4, 1);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 5, top + 14, 3, 3); ctx.fillRect(x + 2, top + 14, 3, 3);
+      ctx.fillStyle = '#1c1424'; ctx.fillRect(x - 4, top + 15, 2, 2); ctx.fillRect(x + 3, top + 15, 2, 2);
+      ctx.fillStyle = '#0c3a36'; ctx.fillRect(x - 3, top + 19, 6, 2);
+      if (this.state === 'fizz' || this.state === 'spit') { ctx.fillRect(x - 3, top + 19, 6, 3); }
+      // fizz
+      ctx.fillStyle = '#d8fff8'; for (let i = 0; i < 3; i++) { const k = ((this.anim + i * 9) % 27) / 27; ctx.fillRect(x - 4 + i * 4, top + 2 - Math.round(k * 8), 1, 1); }
+      // little legs
+      ctx.fillStyle = '#1a9a8c'; ctx.fillRect(x - 5, y - 2, 3, 2); ctx.fillRect(x + 2, y - 2, 3, 2);
+      ctx.fillRect(x - 12, top + 18 + ((this.anim >> 3) % 2), 3, 2); ctx.fillRect(x + 9, top + 18 + ((this.anim >> 3 + 1) % 2), 3, 2);
+    }
+  }
+  G.TacoFoe = TacoFoe;
+
   // ============================================================== HOME CRITTERS
   // Shared enemy plumbing for the home area: knockback, hurt flash, the Peace
   // halo, contact damage, a one-time "what IS that" line, and a poof (plus a

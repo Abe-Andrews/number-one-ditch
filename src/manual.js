@@ -406,7 +406,7 @@
     { name: 'The Refrigerator Game', art: () => S().milk, seen: (f) => f.badlandsMet, d: 'Mix the drink. Win the game.' },
     { name: 'Not My Dahlias', art: () => S().snapdragon, seen: (f) => f.gardenMet || f.shopOpen, d: 'Mom\'s garden at night. Plant flowers and keep the critters off the dahlias.' },
     { name: 'Dad\'s Workshop', art: () => S().pipe, seen: (f) => f.pipeBench, d: 'Turn pipes on the lathe and blend tobacco from Dad\'s journal.' },
-    { name: 'The 2 AM Taco Bell Run', art: () => S().tacoBag, seen: (f) => f.tacoRunMet, d: 'Sneak out. Don\'t wake anyone. Get the order right.' },
+    { name: 'The 2 AM Taco Bell Run', art: () => S().tacoBag, seen: (f) => f.tacoRunMet, d: 'Sneak out. Don\'t wake anyone. Then tell your own order no.' },
     { name: 'Hannah\'s Book Club', art: () => S().bookmarkIcon, seen: (f) => f.clubMet, d: 'Read a book, talk about it, earn some teeth.' },
     { name: 'Fishing with Matt', art: () => S().rodIcon, seen: (f) => f.mattMet, d: 'Out on the bay. Catch one of everything for his survey.' },
     { name: 'Jamming with Abe', art: () => S().abeBassIcon, seen: (f) => f.jamMet, d: 'Hit the notes, keep the groove, win the instruments.' },
