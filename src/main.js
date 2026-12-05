@@ -788,10 +788,9 @@
       this.t = 0;
       this.sel = 0;
       // (Manual: the instruction booklet, src/manual.js)
-      // (New Game+ shows up once any file has cleared the Boss Rush: it has the golden hammer)
-      const ngReady = [1, 2, 3].some((n) => { const sv = G.readSave(n); return sv && sv.items && sv.items.goldHammer && !sv.admin; });
       // (Admin is hidden: up, down, left, right three times on this screen makes it appear, till the page reloads)
-      this.opts = (G.hasSave() ? ['Continue', 'Load File', 'New Game'] : ['New Game']).concat(ngReady ? ['New Game+'] : [], G.adminShown ? ['Admin'] : [], 'Manual', 'Get the App');
+      // (New Game+ is off the menu)
+      this.opts = (G.hasSave() ? ['Continue', 'Load File', 'New Game'] : ['New Game']).concat(G.adminShown ? ['Admin'] : [], 'Manual', 'Get the App');
       this.code = [];
       // which landmarks drift by: the places the latest save has been to
       const v = ((G.hasSave() && G.readSave(G.latestSave())) || {}).visited || {};

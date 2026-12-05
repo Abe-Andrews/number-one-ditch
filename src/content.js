@@ -27009,7 +27009,7 @@
   };
   // (the rest heal: 3 hearts, every rest)
   const rushKitHeal = () => G.KIT_HEAL;
-  // ---- the skill tree. One free point to start, and every boss beaten is a skill point (the first one is two). Five branches of four,
+  // ---- the skill tree. Two free points to start, and every boss beaten is a skill point. Five branches of four,
   // bought in order, each node costing more the deeper it goes (1, 1, 2, 3): 35 points for all of it, and a
   // run only earns 22, so you pick a build. r.tree[branch] = how many of that branch you own; what they do
   // lands in r.boons, same as before (the rest of the rush reads those).
@@ -27224,7 +27224,7 @@
   // the copy of the save the run plays on: everyone's real gear, nothing left in the pockets but five packages
   function rushBegin() {
     const home = G.state, s = JSON.parse(JSON.stringify(home)), f = s.flags;
-    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0, points: 1, tree: {} };
+    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0, points: 2, tree: {} };
     // (everybody starts the rush at five hearts, and builds up from there)
     Object.assign(s, { playAs: null, follower: null, maxHp: 10, hp: 10, xItem: 'package' });
     Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 5, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
@@ -27288,7 +27288,7 @@
     const fam = fight.group ? RUSH.filter((f) => f.group === fight.group) : null;
     yield G.banner(fight.name, 'Boss ' + G.sayable(rushShown(r.i) + 1) + ' of ' + G.sayable(RUSH_TOTAL) + (fam ? ': the family, ' + G.sayable(fam.indexOf(fight) + 1) + ' of ' + G.sayable(fam.length) : ''), 110);
     // (with the shield, Romulus trots in, sits by Nate a moment, and trots off: he's got his back)
-    // (a free point before the very first fight: spend it now, with the first boss waiting behind the tree)
+    // (two free points before the very first fight: spend them now, with the first boss waiting behind the tree)
     if (r.i === 0 && !r.startTree) { r.startTree = true; yield rushTree(); rushFightStart(r); }
     if (r.shield || r.fetched) { const p = P(); w.add(new G.RushCameo('romulusSit', p)); w.pop(p.x, p.y - 32, r.fetched ? 'Romulus fetched 2 packages!' : 'Romulus has your back.', '#f8c890'); r.fetched = false; }
   };
@@ -27328,8 +27328,8 @@
       yield G.banner('HEART CONTAINER!', 'Every third boss beaten: one more heart.', 110);
     }
     G.audio.play('house');
-    // a skill point for the boss (two for the first), a rest reward, then the skill tree
-    r.points = (r.points || 0) + (r.i === 1 ? 2 : 1);
+    // a skill point for the boss, a rest reward, then the skill tree
+    r.points = (r.points || 0) + 1;
     yield rushRest();
     yield rushTree();
     yield G.fadeOut(20);
