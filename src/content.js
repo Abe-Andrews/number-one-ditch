@@ -26893,6 +26893,10 @@
     { name: 'MIKEY', as: 'lily', map: 'goldenHour', at: [3, 5, 'right'], flags: { mikeyBeaten: false }, start: (w) => w.ents.find((e) => e instanceof G.MikeyBoss) },
     { name: 'THE GLOBGLOGABGALAB', map: 'basement', at: [15, 9, 'left'], hp: 1, flags: { globBeaten: false, globMet: true }, start(w) { w.glob.noBar = false; w.glob.hidden = false; return w.glob; } },
     { name: 'ICE JJ FISH', map: 'north', at: [10, 13, 'up'], hp: 1.25, flags: { jjBeaten: false, jjGig: true }, start: (w) => w.jj },
+    // (Lily's 2 AM Taco Bell run: the Crunchwrap Supreme and the Baja Blast, both at once, bitten and sipped. Two
+    // bosses: the first is the one the rush watches, the other its partner, scaled the same; see rushNext)
+    { name: 'CRUNCHWRAP & BAJA BLAST', as: 'lily', map: 'tacoLot', at: [7, 8, 'up'], song: 'boss', hp: 1, state: { tacoFight: true }, flags: {},
+      start(w) { const foes = w.ents.filter((e) => e instanceof G.TacoFoe); w.rushPartner = foes[1]; return foes[0]; } },
     { name: 'THE TWO-LITER', map: 'chesTunnel', at: [8, 14, 'up'], song: 'boss', flags: { popBeaten: false },
       start(w) {
         w.popFight = true;
@@ -27254,6 +27258,9 @@
   S.rushNext = function* () {
     const s = G.state, r = s.rush, fight = RUSH[r.i], k = fight.hp == null ? RUSH_HP : fight.hp;
     Object.assign(s.flags, fight.flags);
+    // (state a fight needs on the save itself, like the Taco Bell lot's tacoFight; cleared for every other fight)
+    s.tacoFight = null;
+    if (fight.state) Object.assign(s, fight.state);
     s.playAs = fight.as || null;
     r.x = s.xItem;
     if (fight.x) s.xItem = fight.x;
@@ -27269,6 +27276,8 @@
     const hk = (k * ng) / rushDamage();
     b.ngScaled = true;
     if (hk !== 1) b.hp = b.maxHp = Math.max(1, Math.ceil(b.maxHp * hk));
+    // (a second boss in the same fight, like the Baja Blast: same treatment)
+    if (w.rushPartner) { const q = w.rushPartner; rushStunnable(q); q.ngScaled = true; if (hk !== 1) q.hp = q.maxHp = Math.max(1, Math.ceil(q.maxHp * hk)); }
     rushFightStart(r);
     if (fight.song) G.audio.play(fight.song);
     yield G.fadeIn(20);
@@ -27324,7 +27333,7 @@
   }
   // in a rush, every boss ends the same way, and nobody stops to explain anything
   const inRush = (name, fn) => { const story = S[name]; S[name] = function (...a) { return G.state.rush ? fn(...a) : story.apply(this, a); }; };
-  for (const name of ['mikeyDefeated', 'dadDefeated', 'globDefeated', 'jjDefeated', 'oldIronDefeated', 'popDefeated', 'tylerDefeated', 'romulusBeaten', 'mechDefeated', 'finFreed', 'finTagOut', 'hamDefeated', 'fcDefeated', 'sblDefeated', 'rhondaDefeated']) inRush(name, (b) => S.rushDown(b));
+  for (const name of ['tacoBossDefeated', 'mikeyDefeated', 'dadDefeated', 'globDefeated', 'jjDefeated', 'oldIronDefeated', 'popDefeated', 'tylerDefeated', 'romulusBeaten', 'mechDefeated', 'finFreed', 'finTagOut', 'hamDefeated', 'fcDefeated', 'sblDefeated', 'rhondaDefeated']) inRush(name, (b) => S.rushDown(b));
   for (const name of ['finishHint', 'romulusHint', 'tylerBlockHint', 'popRefillHint', 'hamHint', 'sblWetHint']) inRush(name, function* () {});
   // (Rhonda's down: straight to the couch, and out comes the roommate, with the rush's extra health)
   inRush('rhondaTired', function* (r) {
