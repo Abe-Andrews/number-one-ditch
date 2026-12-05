@@ -187,6 +187,7 @@
       // way, leaving a trail. With Zoomies nothing can hurt him mid-dash (see hurt)
       if (G.state.rush && G.rushBoon && G.rushBoon('dash')) {
         if (this.dashCool > 0) this.dashCool--;
+        if (this.zoomT > 0) this.zoomT--;
         if (this.dashT > 0) {
           this.dashT--;
           const [ddx, ddy] = DIRS[this.dashDir];
@@ -199,10 +200,12 @@
         for (const k of ['left', 'right', 'up', 'down']) {
           if (!inp.hit(k)) continue;
           if (this.tapK === k && G.tick - this.tapT < 15 && !(this.dashCool > 0)) {
-            Object.assign(this, { dashT: 10, dashDir: k, dir: k, dashCool: 36, tapK: null });
+            const zoom = G.rushBoon('zoomies');
+            // (with Zoomies: safe through the dash and a third of a second after it, and a shorter cooldown)
+            Object.assign(this, { dashT: 10, dashDir: k, dir: k, dashCool: zoom ? 28 : 36, tapK: null, zoomT: zoom ? 30 : 0 });
             G.audio.sfx('dash');
             w.burst(this.x, this.y - 2, ['#d8d0c0', '#a89880', '#ffffff'], 6, { speed: 1.1, life: 14, size: 2 });
-            if (G.rushBoon('zoomies')) w.pop(this.x, this.y - 30, 'ZOOMIES!', '#f8e070');
+            if (zoom) w.pop(this.x, this.y - 30, 'ZOOMIES!', '#f8e070');
             break;
           }
           this.tapK = k; this.tapT = G.tick;
@@ -385,7 +388,7 @@
       if (this.inv > 0 || G.script.busy || this.state === 'dead' || G.state.god) return;
       // (the boss rush: Romulus might block it, or Doron's footwork slip it)
       // (Zoomies: nothing lands mid-dash)
-      if (G.state.rush && this.dashT > 0 && G.rushBoon && G.rushBoon('zoomies')) return;
+      if (G.state.rush && (this.dashT > 0 || this.zoomT > 0) && G.rushBoon && G.rushBoon('zoomies')) return;
       if (G.state.rush && G.rushGuard && G.rushGuard(this, dmg, sx, sy)) return;
       // (New Game+: everything hits half again as hard, rounded up)
       if (G.state.flags.ngPlus && !G.state.rush) dmg = Math.ceil(dmg * 1.5);
@@ -471,6 +474,12 @@
       if (this.state === 'dead') { this.drawFaint(ctx, cx, cy); return; }
       if (G.state.playAs === 'romulus') { this.drawDog(ctx, cx, cy); return; }
       if (!this.noShadow) drawShadow(ctx, this.x, this.y, cx, cy);
+      // (the boss rush's Zoomies: a faint yellow glow flickers round him while nothing can touch him)
+      if (G.state.rush && (this.zoomT > 0 || this.dashT > 0) && G.rushBoon && G.rushBoon('zoomies') && (G.tick >> 1) & 1) {
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#f8e070';
+        ctx.beginPath(); ctx.ellipse(Math.round(this.x) - cx + 0.5, Math.round(this.y - 11) - cy, 10, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
       if (this.inv > 0 && this.state !== 'hurt' && (this.inv >> 2) & 1) return;
       // (dancing in the Renaissance chapel: the dance draws him)
       if (this.danceDraw) { this.danceDraw(ctx, this, cx, cy); return; }
