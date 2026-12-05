@@ -3534,7 +3534,7 @@
     G.play.autosave();
   };
 
-  // afterward he stands by the brick fireplace in his sweater
+  // afterward he sits on the living room mantel, doll-sized, in his sweater, next to Father Eggmas
   S.fcHome = function* () {
     const f = flags();
     f.fcLine = ((f.fcLine || 0) + 1) % 4;
@@ -3542,7 +3542,7 @@
     yield G.say('Father Christmas', [
       'Half a mantel. HALF. ...It\'s a start.',
       'The sweater itches. Don\'t tell Michelle.',
-      'When the egg comes back, he gets the LEFT side. The drafty side.',
+      'The egg gets the LEFT side. The drafty side.',
       'Ho. Ho. Ho. (He seems happy. It\'s hard to tell.)',
     ][f.fcLine]);
   };
@@ -5763,9 +5763,21 @@
       F.stand(sp.wingCream, 2, 3, 1, look('A cream wingback chair with a little yellow pillow.'));
       F.stand(sp.chairTufted, 3, 3, 1, look('A tufted brown leather chair. It squeaks when you sit down. Everyone pretends it doesn\'t.'));
       F.stand(sp.roundLampTable, 4, 3, 1, look('A little round table with a brass lamp and a wooden sign that says JESUS.'));
-      w.addProp({ img: sp.livingFireplace, tx: 5, ty: 1, h: 3, flat: true, solid: [5, 3, 2, 1], hit: [5, 3, 2, 1], talk: look('The corner fireplace: red brick, a big oak mantel, and a painting of a red barn over it.', '"GATHER," says the sign on the mantel, over a string of little fall flags.') });
-      if (f.fcBeaten) w.addProp({ img: sp.fc.sweater, tx: 7, ty: 3, dx: -7, solid: [7, 3, 1, 1], hit: [7, 3, 1, 1], talk: S.fcHome });
-      else F.stand(sp.windsorRed, 7, 3, 1, look('A little red chair by the fire. Too small for anybody. Just right for a pumpkin.'));
+      // (after the finale, the Christmas dolls are back on the mantel: Father Eggmas, and once he's home, Father
+      // Christmas, doll-sized, in his sweater. Talking to the fireplace talks to whoever's up there.)
+      const fireLook = look('The corner fireplace: red brick, a big oak mantel, and a painting of a red barn over it.', '"GATHER," says the sign on the mantel, over a string of little fall flags.');
+      const eggLook = look('Father Eggmas, back on the mantel where he started. Just a plush egg in a paisley suit again.', 'He looks very pleased with himself. It\'s hard to tell with the beard.');
+      w.addProp({ img: sp.livingFireplace, tx: 5, ty: 1, h: 3, flat: true, solid: [5, 3, 2, 1], hit: [5, 3, 2, 1], talk: () => (f.fcBeaten ? S.fcHome() : f.fin_done ? eggLook() : fireLook()) });
+      if (f.fin_done) {
+        w.props.push({ img: null, x: 5 * 16, y: 16, base: 3 * 16 + 2, draw(ctx, cx, cy) {
+          // (the fireplace art starts at y 20 (its bottom sits on row 4), and its mantel's top edge is its row 11:
+          // their feet go right on that edge)
+          const top = 20 + 12 - cy, x = 5 * 16 - cx;
+          ctx.drawImage(sp.eggmas, x + 1, top - 17, 14, 17);
+          if (f.fcBeaten) ctx.drawImage(sp.fc.sweater, x + 17, top - 21, 15, 21);
+        } });
+      }
+      F.stand(sp.windsorRed, 7, 3, 1, look('A little red chair by the fire. Too small for anybody. Just right for a pumpkin.'));
       F.hang(sp.frenchDoor, 8, 2, 1, look('More French doors. This house loves a French door.'), 1);
       F.stand(sp.floorLampSilver, 9, 3, 1, look('A tall floor lamp. It leans a little. It has always leaned a little.'));
       F.hang(sp.birdChart, 10, 2, 1, look('An old pull-down school chart: BIRDS. A cardinal, a blue jay, a goldfinch...'), 4);
