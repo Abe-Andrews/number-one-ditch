@@ -332,6 +332,7 @@
         if (e.enemy && G.overlap(r, e.hurtBox())) {
           this.hitSet.add(e);
           e.hit(1, this.x, this.y);
+          if (G.state.rush && G.rushHammerHit) G.rushHammerHit(e);
         } else if (e.onHammer && G.overlap(r, e.box())) {
           this.hitSet.add(e);
           e.onHammer(this);

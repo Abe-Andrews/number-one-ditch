@@ -26976,6 +26976,7 @@
       if (id === 'kit') return G.spr.firstAidIcon;
       if (id === 'feast') return G.spr.tacoBag;
       if (id === 'packages' || id === 'fetch') return G.spr.gift;
+      if (id === 'helping') return G.spr.tacoBag;
       if (id === 'dozen') return G.spr.chickens.white.right[0];
       if (id === 'might') return G.spr.hammer.up || G.spr.heart.full;
       if (id === 'tooth') return G.spr.tooth;
@@ -26988,15 +26989,17 @@
     // (the rest reward after every boss is one of three of these: REST_PICKS; the power-ups are in the tree)
     heart: { kind: 'heart', max: 99, name: () => 'Two Heart Containers', desc: () => 'Two more max hearts, and they come full.', take(s) { s.maxHp += 4; s.hp += 4; } },
     heal: { kind: 'heal', max: 99, w: 3, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
-    kit: { kind: 'heal', max: 99, w: 2, name: () => 'First-Aid Kit', desc: () => 'Hannah patches you up: 3 hearts back.', take(s) { s.hp = Math.min(s.maxHp, s.hp + G.KIT_HEAL); } },
+    // (the rest heal grows: 3 hearts for the first five rests, then 4)
+    kit: { kind: 'heal', max: 99, w: 2, name: () => 'First-Aid Kit', desc: () => 'Hannah patches you up: ' + (rushKitHeal() / 2) + ' hearts back.', take(s) { s.hp = Math.min(s.maxHp, s.hp + rushKitHeal()); } },
     feast: { kind: 'heal', max: 99, w: 1, name: () => 'Fourthmeal', desc: () => 'Every heart back, right now.', take(s) { s.hp = s.maxHp; } },
     // (the middle slot can be a utility item instead of a heal)
     packages: { kind: 'heal', max: 99, w: 2, name: () => 'Booby-Trapped Packages', desc: () => 'Three more. They stun most bosses.', take(s) { s.items.package = (s.items.package || 0) + 3; s.xItem = 'package'; } },
     dozen: { kind: 'heal', max: 99, w: 2, name: () => 'A Dozen Eggs', desc: () => '+12 eggs. Henrietta fires them from X.', take(s) { s.items.eggs = (s.items.eggs || 0) + 12; s.xItem = 'chicken'; } },
   };
-  // ---- the skill tree. Every boss beaten is a skill point (the first one is two). Five branches of four,
+  const rushKitHeal = () => { const r = G.state.rush; return r && r.i >= 6 ? 8 : 6; };
+  // ---- the skill tree. One free point to start, and every boss beaten is a skill point (the first one is two). Five branches of four,
   // bought in order, each node costing more the deeper it goes (1, 1, 2, 3): 35 points for all of it, and a
-  // run only earns 21, so you pick a build. r.tree[branch] = how many of that branch you own; what they do
+  // run only earns 22, so you pick a build. r.tree[branch] = how many of that branch you own; what they do
   // lands in r.boons, same as before (the rest of the rush reads those).
   const heartsUp = (n) => (s) => { s.maxHp += n; s.hp += n; };
   const RUSH_TREE = [
@@ -27008,8 +27011,8 @@
     ] },
     { id: 'hammer', name: 'HAMMER', col: '#f8d850', nodes: [
       { icon: 'might', name: 'Heavy Hammer', desc: 'Hit 25% harder.', cost: 1, give(s, b) { b.might = (b.might || 0) + 1; } },
-      { icon: 'might', name: 'Heavy Hammer II', desc: 'Another 25% harder (x1.5 in all).', cost: 1, give(s, b) { b.might = (b.might || 0) + 1; } },
-      { icon: 'might', name: 'Heavy Hammer III', desc: '50% harder again (x2 in all).', cost: 2, give(s, b) { b.might = (b.might || 0) + 2; } },
+      { icon: 'helping', name: 'Second Helping', desc: 'Every 10 hammer hits: half a heart back.', cost: 1, give(s, b) { b.helping = 1; } },
+      { icon: 'might', name: 'Heavy Hammer II', desc: '50% harder again (x1.75 in all).', cost: 2, give(s, b) { b.might = (b.might || 0) + 2; } },
       { icon: 'glass', name: 'Glass Cannon', desc: 'Hit twice as hard. Lose a max heart.', cost: 3, give(s, b) { b.glass = 1; s.maxHp -= 2; s.hp = Math.min(s.hp, s.maxHp); } },
     ] },
     { id: 'quick', name: 'QUICK', col: '#9ae0ff', nodes: [
@@ -27022,7 +27025,7 @@
       { icon: 'dodge', name: 'Doron\'s Footwork', desc: 'Slip hits: 20% of them miss you.', cost: 1, give(s, b) { b.dodge = 1; } },
       { icon: 'dodge', name: 'Footwork II', desc: 'Slip hits: 33% of them miss you.', cost: 1, give(s, b) { b.dodge = 2; } },
       { icon: 'dodge', name: 'Footwork III', desc: 'Slip hits: 45% of them miss you.', cost: 2, give(s, b) { b.dodge = 3; } },
-      { icon: 'tooth', name: 'Shark Tooth Necklace', desc: 'No-hit boss wins: +10% damage each.', cost: 3, give(s, b) { b.tooth = 1; } },
+      { icon: 'tooth', name: 'Shark Tooth Necklace', desc: 'Every boss beaten: +5% damage.', cost: 3, give(s, b) { b.tooth = 1; } },
     ] },
     { id: 'romulus', name: 'ROMULUS', col: '#f8c890', nodes: [
       { icon: 'shield', name: 'Romulus Shield', desc: 'He blocks your first hit every fight.', cost: 1, give(s, b) { b.shield = 1; } },
@@ -27133,6 +27136,15 @@
     r.hit = true;
     return false;
   };
+  // a hammer hit lands (from Player.swingHits): Second Helping gives half a heart back every 10 on a boss
+  G.rushHammerHit = (e) => {
+    const r = G.state.rush;
+    if (!r || !boon('helping') || !e.boss) return;
+    r.helpHits = (r.helpHits || 0) + 1;
+    if (r.helpHits % 10) return;
+    const s = G.state, p = G.play.player;
+    if (s.hp < s.maxHp) { G.play.healQ += 1; G.audio.sfx('gulp'); p.world.pop(p.x, p.y - 32, 'SECOND HELPING!', '#f8c8a8'); }
+  };
   // fainting (from G.play.die): Hannah's Second Wind gets him back up, once
   G.rushRevive = () => {
     const s = G.state, r = s.rush, p = G.play.player;
@@ -27197,7 +27209,7 @@
   // the copy of the save the run plays on: everyone's real gear, nothing left in the pockets but five packages
   function rushBegin() {
     const home = G.state, s = JSON.parse(JSON.stringify(home)), f = s.flags;
-    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0, points: 0, tree: {} };
+    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0, points: 1, tree: {} };
     // (everybody starts the rush at five hearts, and builds up from there)
     Object.assign(s, { playAs: null, follower: null, maxHp: 10, hp: 10, xItem: 'package' });
     Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 5, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
@@ -27253,6 +27265,8 @@
     yield G.fadeIn(20);
     yield G.banner(fight.name, 'Boss ' + G.sayable(r.i + 1) + ' of ' + G.sayable(RUSH.length), 110);
     // (with the shield, Romulus trots in, sits by Nate a moment, and trots off: he's got his back)
+    // (a free point before the very first fight: spend it now, with the first boss waiting behind the tree)
+    if (r.i === 0 && !r.startTree) { r.startTree = true; yield rushTree(); rushFightStart(r); }
     if (r.shield || r.fetched) { const p = P(); w.add(new G.RushCameo('romulusSit', p)); w.pop(p.x, p.y - 32, r.fetched ? 'Romulus fetched 2 packages!' : 'Romulus has your back.', '#f8c890'); r.fetched = false; }
   };
   // a boss goes down: straight to the rest, and on to the next one
@@ -27269,8 +27283,8 @@
     yield G.shakeCmd(30, 3);
     for (let i = 0; i < 3; i++) { G.audio.sfx('poof'); w.burst(b.x, b.y - 24, ['#ffffff', '#f8d850', '#f86858'], 14, { speed: 1.8, up: 1, life: 26, size: 2 }); yield G.wait(14); }
     b.dead = true;
-    // (the shark tooth necklace: a boss beaten without getting hit makes the next ones easier)
-    if (boon('tooth') && !r.hit) { r.tooth = (r.tooth || 0) + 0.1; G.audio.sfx('tooth'); w.pop(p.x, p.y - 32, 'NO HITS! +10% DAMAGE', '#f8f0d0'); }
+    // (the shark tooth necklace: every boss beaten makes the next ones a little easier)
+    if (boon('tooth')) { r.tooth = (r.tooth || 0) + 0.05; G.audio.sfx('tooth'); w.pop(p.x, p.y - 32, '+5% DAMAGE', '#f8f0d0'); }
     yield G.wait(30);
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
     G.audio.play('house');
