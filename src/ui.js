@@ -1877,12 +1877,12 @@
         row('Fighting', list[r.i].name, 58, C.red);
         row('Boss', G.sayable(r.i + 1) + ' of ' + n, 70);
         // (the clock runs, but stays hidden till the end of the run)
-        row('Power-ups', G.sayable(Object.values(r.boons || {}).reduce((a, n) => a + n, 0)), 82, C.cyan);
+        row('Skill points', G.sayable(r.points || 0) + ' to spend', 82, C.cyan);
         F().wrap(this.rushSure ? 'Press Z again and this run is over. Your save is fine either way.' : 'X items can be swapped on the ITEMS page.', 216).forEach((l, i) => TXT(ctx, l, 12, 104 + i * 10, this.rushSure ? C.red : C.dim));
         return;
       }
       TXT(ctx, 'Every boss, back to back.', 26, 40, C.gold);
-      F().wrap('You start with five hearts, and nothing drops. After each boss, pick a power-up. Faint and the run is over. Your save is safe either way.', 216).forEach((l, i) => TXT(ctx, l, 12, 54 + i * 10));
+      F().wrap('You start with five hearts, and nothing drops. Each boss earns skill points for the skill tree, and a rest. Faint and the run is over. Your save is safe either way.', 216).forEach((l, i) => TXT(ctx, l, 12, 54 + i * 10));
       const best = s.rushBest || 0, wins = s.rushWins || 0;
       TXT(ctx, 'Best run', 12, 100, C.soft); TXT(ctx, G.sayable(best) + ' of ' + n, 66, 100, best ? C.cyan : C.dim);
       TXT(ctx, 'Cleared', 12, 110, C.soft); TXT(ctx, wins ? G.sayable(wins) + (wins > 1 ? ' times' : ' time') : 'not yet', 66, 110, wins ? C.green : C.dim);

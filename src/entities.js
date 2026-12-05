@@ -645,6 +645,8 @@
       if (this.hidden) return;
       const S = this.S;
       drawShadow(ctx, this.x, this.y, cx, cy, S.h > 24);
+      // (a dance move drawn by the scene, like the family doing Nate's church moves in the final credit)
+      if (this.danceDraw) { this.danceDraw(ctx, this, cx, cy); return; }
       // (pose 'hold': arms up, e.g. Abe with Nate over his head)
       let img = this.pose === 'hold' && S.hold ? S.hold : S[this.dir][walkFrame(this.anim, this.moving)];
       if (this.pose !== 'hold' && blinking(this, S)) img = S.blink;
@@ -5548,7 +5550,10 @@
         this.kb.x *= 0.8; this.kb.y *= 0.8;
       }
       if (this.stunT > 0) { this.stunT--; return; }
-      if (G.overlap(this.hurtBox(), p.hurtBox())) p.hurt(1, this.x, this.y);
+      // (in the boss rush he's gentler: walking into him only hurts when he shimmies at you, fewer books fly,
+      // and he takes a longer breather after each move, so the run doesn't limp into Ice JJ Fish)
+      const easy = !!G.state.rush;
+      if ((!easy || this.state === 'shimmy') && G.overlap(this.hurtBox(), p.hurtBox())) p.hurt(1, this.x, this.y);
       if (this.state === 'dance') {
         // a lopsided little waltz around the middle of the room
         const sp = this.angry ? 0.034 : 0.024;
@@ -5568,20 +5573,21 @@
       } else if (this.state === 'toss') {
         // flings books at Nate in a fan
         if (this.st % 20 === 0) {
-          const a = Math.atan2(dy, dx), n = this.angry ? 5 : 3;
-          for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.28; w.add(new BookShot(this.x, this.y - 10, Math.cos(b) * 1.5, Math.sin(b) * 1.5)); }
+          const a = Math.atan2(dy, dx), n = easy ? (this.angry ? 4 : 3) : this.angry ? 5 : 3, sp = easy ? 1.3 : 1.5;
+          for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.28; w.add(new BookShot(this.x, this.y - 10, Math.cos(b) * sp, Math.sin(b) * sp)); }
           G.audio.sfx('swing');
         }
-        if (--this.st <= 0) { this.state = 'dance'; this.st = 100; }
+        if (--this.st <= 0) { this.state = 'dance'; this.st = easy ? 140 : 100; }
       } else if (this.state === 'storm') {
         // spins in place and books fly off him in a ring
         if (this.st % 30 === 0) {
           const off = (this.st / 30) * 0.3;
-          for (let i = 0; i < 10; i++) { const a = off + (i / 10) * Math.PI * 2; w.add(new BookShot(this.x, this.y - 10, Math.cos(a) * 1.2, Math.sin(a) * 1.2)); }
+          const ring = easy ? 7 : 10, rs = easy ? 1 : 1.2;
+          for (let i = 0; i < ring; i++) { const a = off + (i / ring) * Math.PI * 2; w.add(new BookShot(this.x, this.y - 10, Math.cos(a) * rs, Math.sin(a) * rs)); }
           G.audio.sfx('dash');
           w.pop(this.x, this.y - 52, '*TWIRL*', '#f8a8c8');
         }
-        if (--this.st <= 0) { this.state = 'dance'; this.st = 110; }
+        if (--this.st <= 0) { this.state = 'dance'; this.st = easy ? 150 : 110; }
       } else if (this.state === 'shimmy') {
         // shimmies straight at Nate
         if (this.st === 60) { this.vx = (dx / dist) * 2.2; this.vy = (dy / dist) * 2.2; w.pop(this.x, this.y - 52, 'SHIMMY!', '#f8a8c8'); G.audio.sfx('dash'); }

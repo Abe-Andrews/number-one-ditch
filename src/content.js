@@ -3355,6 +3355,9 @@
     yield G.say(null, 'Nate\'s phone buzzes one more time.');
     yield G.text('Jack Braun', 'what time will you be back');
     G.play.autosave();
+    // ...and one more thing (S.finalDance)
+    yield G.wait(40);
+    yield* S.finalDance();
   };
 
   S.fcWakes = function* () {
@@ -18739,6 +18742,105 @@
     onEnter() { return S.groceryEnter(); },
   };
 
+  // ---- the very end, at 100%: one last credit. The whole family, dancing with Dad in the grocery store
+  // after close (his hip hop class), shot like a home video, to the Ice JJ Fish song (the user's file).
+  // Then a black screen: "To Nate, from Abe. Love you, Nate." while the song fades out. Z goes back to the game.
+  // (S.hundred runs it.)
+  const FINAL_SONG = 'assets/music/icejj-got-that.m4a';
+  const FINAL_DANCE_T = 2700; // (about 45 seconds of dancing; the song fades out over the last card)
+  const FINAL_MOVES = ['n1', 'n2', 'n3', 'n8', 'n5', 'n9', 'n4', 'n0', 'n7'];
+  S.finalDance = function* () {
+    const s = G.state, p0 = P(), back = { map: s.map, x: p0.x, y: p0.y, dir: p0.dir };
+    flags().finalDance = true;
+    yield G.fadeOut(40);
+    G.audio.stop();
+    G.play.loadMap('grocery', 7 * 16 + 8, 9 * 16 + 14, 'up', true);
+    G.areaBanner.t = 0; G.regionCard.t = 0;
+    const w = G.play.world, p = P();
+    p.hidden = true;
+    G.play.cinema = true;
+    // (just the family tonight: the class went home)
+    for (const e of w.dancers) e.dead = true;
+    const dad = w.hipDad; dad.dir = 'down'; dad.talk = null;
+    const fam = [['lily', 5.2, 5.8], ['nate', 7.5, 5.9], ['doron', 10.6, 5.9], ['michelle', 4.6, 7.2], ['abe', 6.6, 7.3], ['hannahCasual', 8.5, 7.3]]
+      .map(([sprite, x, y]) => { const n = w.add(new G.NPC({ sprite, name: '', x: x * 16, y: y * 16 + 6, dir: 'up' })); n.dancer = true; return n; });
+    // Romulus, bouncing around at the end of the back row
+    const rom = { x: 10.9 * 16, y: 7.4 * 16 + 6, base: 7.4 * 16 + 6, hop: 0, face: -1 };
+    w.props.push({
+      img: null, x: 0, y: 0, get base() { return rom.base; },
+      draw(ctx, cx, cy) {
+        const set = G.spr.romulus[rom.face < 0 ? 'left' : 'right'], img = set[rom.hop > 2 ? 'run2' : (G.tick >> 4) & 1 ? 'happy' : 'bark'] || set.stand;
+        G.drawShadow(ctx, rom.x, rom.y, cx, cy, true);
+        ctx.drawImage(img, Math.round(rom.x - img.width / 2) - cx, Math.round(rom.y - 22 - rom.hop) - cy);
+      },
+    });
+    // the home-video look: black bars, a blinking REC, and a line along the bottom
+    w.props.push({
+      img: null, x: 0, y: 0, base: 999999,
+      draw(ctx) {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.W, 14); ctx.fillRect(0, G.H - 16, G.W, 16);
+        if ((G.tick >> 5) & 1) { ctx.fillStyle = '#e83030'; ctx.fillRect(6, 4, 5, 5); }
+        G.font.draw(ctx, 'REC', 14, 3, '#f8f8f0');
+        G.font.draw(ctx, 'TUESDAY, AFTER CLOSE', G.W - 6 - G.font.width('TUESDAY, AFTER CLOSE'), 3, '#c8c0d8');
+      },
+    });
+    const clip = G.audio.clip(FINAL_SONG);
+    yield G.fadeIn(40);
+    // everybody does Nate's moves from kids' church (G.REN_DANCE_DRAW), all together, facing the camera:
+    // the Robot, the Sprinkler, the Running Man, the Floss, the Spin, Jumping Jacks, the Moonwalk, the Dab,
+    // and the Worm, round and round
+    const cast = [dad, ...fam];
+    for (const e of cast) { e.spr = G.sprites[e.sprite]; e.cast = G.CAST[e.sprite]; e.dir = 'down'; e.dancing = true; e.z = 0; }
+    yield {
+      start() { this.t = 0; this.k = 0; this.mt = 0; this.len = 0; },
+      update() {
+        this.t++;
+        if (++this.mt > this.len) {
+          const key = FINAL_MOVES[this.k++ % FINAL_MOVES.length], fn = G.REN_DANCE_DRAW[key], len = (G.REN_DANCES[key] || {}).len || 52;
+          this.mt = 0; this.len = len;
+          const self = this;
+          for (const e of cast) e.danceDraw = (ctx, p, cx, cy) => fn(ctx, p, cx, cy, Math.min(1, self.mt / self.len));
+          rom.face = -rom.face; rom.hop = 8;
+          // every few moves: a cheer
+          if (this.k % 4 === 0) { G.audio.sfx('clap'); for (const e of fam) w.pop(e.x, e.y - 32, ['WHOO!', 'YEAH!', 'GO DAD!', '*claps*', 'AGAIN!', 'HA!'][fam.indexOf(e)], '#f8f8f0'); }
+        }
+        if (this.mt % 26 === 13) { rom.face = -rom.face; rom.hop = 8; }
+        if (rom.hop > 0) rom.hop--;
+        return this.t >= FINAL_DANCE_T;
+      },
+    };
+    for (const e of cast) e.danceDraw = null;
+    // the song fades out with the picture, and over the first few seconds of the card
+    clip.fade && clip.fade(6);
+    yield G.fadeOut(60);
+    // the last card
+    yield {
+      start() { this.t = 0; G.play.overlay = this; G.fade = 0; },
+      update() {
+        this.t++;
+        if (this.t > 200 && (G.input.hit('a') || G.input.hit('start'))) { G.input.eat('a'); G.input.eat('start'); return true; }
+        return false;
+      },
+      draw(ctx) {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.W, G.H);
+        const F = G.font, a = (from) => Math.max(0, Math.min(1, (this.t - from) / 50));
+        ctx.save();
+        ctx.globalAlpha = a(20); F.drawBig(ctx, 'To Nate', Math.round((G.W - F.bigWidth('To Nate', 2)) / 2), 46, 2, '#f8f8f0', '#000');
+        ctx.globalAlpha = a(70); F.drawBig(ctx, 'from Abe', Math.round((G.W - F.bigWidth('from Abe', 2)) / 2), 70, 2, '#f8f8f0', '#000');
+        ctx.globalAlpha = a(130); F.draw(ctx, 'Love you, Nate.', Math.round((G.W - F.width('Love you, Nate.')) / 2), 102, '#f8d850');
+        ctx.restore();
+        if (this.t > 200 && (this.t >> 5) & 1) F.draw(ctx, 'Z', G.W - 12, G.H - 12, '#5a5470');
+      },
+    };
+    clip.stop();
+    G.play.overlay = null;
+    G.play.cinema = false;
+    G.audio.stop();
+    G.play.loadMap(back.map, back.x, back.y, back.dir, true);
+    yield G.fadeIn(40);
+    G.play.autosave();
+  };
+
   G.MAPS.toms = {
     name: 'Tom\'s Pizza',
     music: 'house',
@@ -25679,6 +25781,10 @@
   // his arms move, his own arms are erased (armless copies, cached) and new ones drawn on from
   // the shoulders in his flannel: upper arm in the shirt color, forearm in the light plaid, a hand.
   const OUTL = '#1c1424';
+  // who's dancing: their colors, and how much taller (or shorter) than Nate they are. The moves were drawn
+  // on Nate; everybody's shoulders and waist sit the same distance up from their feet, so they all line up
+  // from the feet (set by danceBase; the final credit has the whole family doing these)
+  const DFIT = { dy: 0, C: null };
   const armlessCache = new WeakMap();
   const armless = (img, side) => {
     let c = armlessCache.get(img);
@@ -25686,13 +25792,13 @@
     c = G.canvas(img.width, img.height);
     const x = c.getContext('2d'); x.drawImage(img, 0, 0);
     const d = x.getImageData(0, 0, img.width, img.height), px = (xx, yy, col) => { const i = (yy * img.width + xx) * 4; if (!col) { d.data[i + 3] = 0; return; } const v = parseInt(col.slice(1), 16); d.data[i] = v >> 16; d.data[i + 1] = (v >> 8) & 255; d.data[i + 2] = v & 255; d.data[i + 3] = 255; };
-    const C = G.CAST.nate;
+    const C = DFIT.C, dy = DFIT.dy;
     if (side) {
       // facing right: the near arm hangs over the shirt at x 6-7; paint the shirt back in
-      for (let yy = 12; yy <= 16; yy++) for (const xx of [6, 7]) px(xx, yy, yy === 13 || yy === 16 ? C.plaidL : C.shirt);
+      for (let yy = 12 + dy; yy <= 16 + dy; yy++) for (const xx of [6, 7]) px(xx, yy, yy === 13 + dy || yy === 16 + dy ? C.plaidL || C.shirt : C.shirt);
     } else {
-      // facing front/back: arms are columns 4 and 11 (outlined at 3 and 12) on rows 12-16
-      for (let yy = 12; yy <= 16; yy++) { px(3, yy, null); px(12, yy, null); px(4, yy, OUTL); px(11, yy, OUTL); }
+      // facing front/back: arms are columns 4 and 11 (outlined at 3 and 12) on rows 12-16 (lower on taller folks)
+      for (let yy = 12 + dy; yy <= 16 + dy; yy++) { px(3, yy, null); px(12, yy, null); px(4, yy, OUTL); px(11, yy, OUTL); }
     }
     x.putImageData(d, 0, 0);
     armlessCache.set(img, c);
@@ -25701,27 +25807,28 @@
   // an arm: from the shoulder (sx, sy: the top-left of its 2x2), through each joint (relative to
   // the shoulder); the last point gets the hand. All in sprite pixels, at (bx, by).
   const drawArm = (ctx, bx, by, sx, sy, joints) => {
-    const C = G.CAST.nate, pts = [[0, 0]].concat(joints), cells = [];
+    const C = DFIT.C || G.CAST.nate, pts = [[0, 0]].concat(joints), cells = [];
     for (let s = 1; s < pts.length; s++) {
       const [x1, y1] = pts[s - 1], [x2, y2] = pts[s], n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1);
       for (let i = s === 1 ? 0 : 1; i <= n; i++) cells.push([Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), s]);
     }
-    const X = bx + sx, Y = by + sy;
+    const X = bx + sx, Y = by + sy + DFIT.dy;
     ctx.fillStyle = OUTL;
     for (const [x, y] of cells) ctx.fillRect(X + x - 1, Y + y - 1, 4, 4);
-    cells.forEach(([x, y, s], i) => { ctx.fillStyle = i >= cells.length - 1 ? C.skin : s === 1 ? C.shirt : C.plaidL; ctx.fillRect(X + x, Y + y, 2, 2); });
+    cells.forEach(([x, y, s], i) => { ctx.fillStyle = i >= cells.length - 1 ? C.skin : s === 1 ? C.shirt || C.coat : C.plaidL || C.coat || C.shirt; ctx.fillRect(X + x, Y + y, 2, 2); });
   };
   // shoulder anchors: front view (left arm, right arm), side view (the near arm)
   const SH_L = [3, 12], SH_R = [11, 12], SH_SIDE = [6, 12];
   const polar = (len, deg) => [Math.round(Math.cos(deg * Math.PI / 180) * len), Math.round(Math.sin(deg * Math.PI / 180) * len)];
   const ease = (k) => k * k * (3 - 2 * k);
   const lerp = (a, b, k) => a + (b - a) * k;
-  const danceBase = (P, cx, cy) => { const S = P.spr; return { S, x: Math.round(P.x - 8) - cx, y: Math.round(P.y - S.h + 2 - (P.z || 0)) - cy }; };
+  const danceBase = (P, cx, cy) => { const S = P.spr; DFIT.dy = S.h - 23; DFIT.C = P.cast || G.CAST.nate; return { S, x: Math.round(P.x - 8) - cx, y: Math.round(P.y - S.h + 2 - (P.z || 0)) - cy }; };
   // draw a sprite split at the waist (row 17), the top and the legs shifted separately
   const drawSplit = (ctx, img, x, y, topDx, legDx, legSpread) => {
-    ctx.drawImage(img, 0, 0, 16, 17, x + topDx, y, 16, 17);
-    if (legSpread) { ctx.drawImage(img, 0, 17, 8, 6, x + legDx - legSpread, y + 17, 8, 6); ctx.drawImage(img, 8, 17, 8, 6, x + legDx + 8 + legSpread, y + 17, 8, 6); }
-    else ctx.drawImage(img, 0, 17, 16, 6, x + legDx, y + 17, 16, 6);
+    const W = 17 + DFIT.dy;
+    ctx.drawImage(img, 0, 0, 16, W, x + topDx, y, 16, W);
+    if (legSpread) { ctx.drawImage(img, 0, W, 8, 6, x + legDx - legSpread, y + W, 8, 6); ctx.drawImage(img, 8, W, 8, 6, x + legDx + 8 + legSpread, y + W, 8, 6); }
+    else ctx.drawImage(img, 0, W, 16, 6, x + legDx, y + W, 16, 6);
   };
   const REN_DANCE_DRAW = {
     // 1: THE ROBOT. Four hard snaps, arms locked at right angles, a little settle on each snap and a
@@ -25857,18 +25964,19 @@
       }
       // (the lean is a shear, a row at a time, so the pixels stay crisp: head 2 over, shirt 1, feet planted)
       const snap = t < 0.25 ? 1 : 2, hold = t > 0.27 && t < 0.34 ? 1 : 0, y = b.y + hold, S = b.S;
-      for (let r = 0; r < S.h; r++) { const dx = r <= 10 ? -snap : r <= 16 ? -Math.ceil(snap / 2) : 0; ctx.drawImage(img, 0, r, 16, 1, b.x + dx, y + r, 16, 1); }
+      for (let r = 0; r < S.h; r++) { const dx = r <= 10 + DFIT.dy ? -snap : r <= 16 + DFIT.dy ? -Math.ceil(snap / 2) : 0; ctx.drawImage(img, 0, r, 16, 1, b.x + dx, y + r, 16, 1); }
       const sx = b.x - Math.ceil(snap / 2);
       drawArm(ctx, sx, y, SH_L[0], SH_L[1], [[-4, -4], [-9, -9]]);
       drawArm(ctx, sx, y, SH_R[0], SH_R[1], [[-4, -6], [-9, -5]]);
     },
   };
-  G.REN_DANCE_DRAW = REN_DANCE_DRAW;   // (for checking the poses)
+  G.REN_DANCE_DRAW = REN_DANCE_DRAW;   // (for checking the poses, and the final credit)
   const REN_DANCES = {
     n1: { name: 'THE ROBOT', len: 56 }, n2: { name: 'THE SPRINKLER', len: 52 }, n3: { name: 'THE RUNNING MAN', len: 44 },
     n4: { name: 'THE MOONWALK', len: 56 }, n5: { name: 'THE SPIN', len: 44 }, n7: { name: 'THE WORM', len: 72 },
     n8: { name: 'THE FLOSS', len: 48 }, n9: { name: 'JUMPING JACKS', len: 52 }, n0: { name: 'THE DAB', len: 56 },
   };
+  G.REN_DANCES = REN_DANCES;
   const REN_CHEERS = ['GO MR. NATE!', 'HE CAN DANCE!', 'DO THE ROBOT!', 'AGAIN! AGAIN!', 'MR. NATE IS SO COOL.'];
   function renDanceTick(w) {
     const P = G.play.player, d = w.dance || (w.dance = { t: 0, lastT: -99, combo: 0, move: null, mt: 0 });
@@ -26783,7 +26891,7 @@
   const RUSH = G.RUSH = [
     { name: 'EL EEENGLISH', map: 'ring', at: [4, 5, 'right'], flags: { dadBeaten: false }, start: (w) => w.ents.find((e) => e instanceof G.ElEnglish) },
     { name: 'MIKEY', as: 'lily', map: 'goldenHour', at: [3, 5, 'right'], flags: { mikeyBeaten: false }, start: (w) => w.ents.find((e) => e instanceof G.MikeyBoss) },
-    { name: 'THE GLOBGLOGABGALAB', map: 'basement', at: [15, 9, 'left'], flags: { globBeaten: false, globMet: true }, start(w) { w.glob.noBar = false; w.glob.hidden = false; return w.glob; } },
+    { name: 'THE GLOBGLOGABGALAB', map: 'basement', at: [15, 9, 'left'], hp: 1, flags: { globBeaten: false, globMet: true }, start(w) { w.glob.noBar = false; w.glob.hidden = false; return w.glob; } },
     { name: 'ICE JJ FISH', map: 'north', at: [10, 13, 'up'], hp: 1.25, flags: { jjBeaten: false, jjGig: true }, start: (w) => w.jj },
     { name: 'THE TWO-LITER', map: 'chesTunnel', at: [8, 14, 'up'], song: 'boss', flags: { popBeaten: false },
       start(w) {
@@ -26837,7 +26945,7 @@
   G.rushClock = rushClock;
   G.rushOk = () => !G.state.playAs && !G.state.night && !G.flashback && !G.play.bossFight();
 
-  // ---- power-ups between fights. The run starts at five hearts (up to fifteen with Heart Containers); after every boss, pick one of three.
+  // ---- power-ups. The run starts at five hearts; the power-ups come from the skill tree (RUSH_TREE, below); after every boss, pick one of three.
   // They stack (each has a cap) and last the whole run: r.boons[id] = how many. Damage boons don't touch
   // the hits themselves: each boss starts with that much less health (rushDamage), so they work on every
   // attack in the game, Lily's "No." included.
@@ -26867,7 +26975,7 @@
       if (id === 'heart' || id === 'heal') return G.spr.heart.full;
       if (id === 'kit') return G.spr.firstAidIcon;
       if (id === 'feast') return G.spr.tacoBag;
-      if (id === 'packages') return G.spr.gift;
+      if (id === 'packages' || id === 'fetch') return G.spr.gift;
       if (id === 'dozen') return G.spr.chickens.white.right[0];
       if (id === 'might') return G.spr.hammer.up || G.spr.heart.full;
       if (id === 'tooth') return G.spr.tooth;
@@ -26877,7 +26985,7 @@
   // each pick: max stacks, weight (how often it comes up), ok (can it be offered now), the name and line for
   // the NEXT one you'd get (n = how many you have), and what it does
   const RUSH_PICKS = {
-    // (every rest offers one of each kind: two more hearts, a heal, and a modifier; see rushOffers)
+    // (the rest reward after every boss is one of three of these: REST_PICKS; the power-ups are in the tree)
     heart: { kind: 'heart', max: 99, name: () => 'Two Heart Containers', desc: () => 'Two more max hearts, and they come full.', take(s) { s.maxHp += 4; s.hp += 4; } },
     heal: { kind: 'heal', max: 99, w: 3, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
     kit: { kind: 'heal', max: 99, w: 2, name: () => 'First-Aid Kit', desc: () => 'Hannah patches you up: 3 hearts back.', take(s) { s.hp = Math.min(s.maxHp, s.hp + G.KIT_HEAL); } },
@@ -26885,38 +26993,116 @@
     // (the middle slot can be a utility item instead of a heal)
     packages: { kind: 'heal', max: 99, w: 2, name: () => 'Booby-Trapped Packages', desc: () => 'Three more. They stun most bosses.', take(s) { s.items.package = (s.items.package || 0) + 3; s.xItem = 'package'; } },
     dozen: { kind: 'heal', max: 99, w: 2, name: () => 'A Dozen Eggs', desc: () => '+12 eggs. Henrietta fires them from X.', take(s) { s.items.eggs = (s.items.eggs || 0) + 12; s.xItem = 'chicken'; } },
-    wind: { max: 1, w: 2, name: () => 'Second Wind', desc: () => 'Faint once: Hannah gets you back up.', take() {} },
-    might: { max: 6, w: 4, name: (n) => 'Heavy Hammer' + ROMAN[n + 1], desc: (n) => 'Hit 25% harder (x' + (1 + 0.25 * (n + 1)).toFixed(2) + ' in all).', take() {} },
-    speed: { max: 3, w: 3, name: (n) => 'Quick Hands' + ROMAN[n + 1], desc: () => 'Swings, eggs and No\'s, 15% faster.', take() {} },
-    eggs: { max: 2, w: 2, name: (n) => 'Henrietta\'s Fury' + ROMAN[n + 1], desc: (n) => 'Egg shots fire ' + G.sayable(n + 1) + ' extra, and +12 eggs.', take(s) { s.items.eggs = (s.items.eggs || 0) + 12; s.xItem = 'chicken'; } },
-    dodge: { max: 3, w: 3, name: (n) => 'Doron\'s Footwork' + ROMAN[n + 1], desc: (n) => 'Slip some hits: ' + Math.round(DODGE[n + 1] * 100) + '% of them miss.', take() {} },
-    shield: { max: 2, w: 2, name: (n) => 'Romulus Shield' + ROMAN[n + 1], desc: (n) => (n ? 'He blocks the first TWO hits a fight.' : 'He blocks your first hit every fight.'), take() {} },
-    glass: { max: 1, w: 1, ok: (s) => s.maxHp > 4, name: () => 'Glass Cannon', desc: () => 'Hit twice as hard. Lose a max heart.', take(s) { s.maxHp -= 2; s.hp = Math.min(s.hp, s.maxHp); } },
-    tooth: { max: 1, w: 1, name: () => 'Shark Tooth Necklace', desc: () => 'No-hit boss wins: +10% damage each.', take() {} },
   };
-  // every rest: two more max hearts, a heal or a utility item (weighted: the small heal most often, Fourthmeal
-  // least; or three more packages, or a dozen eggs), and
-  // one modifier (weighted, under its cap). At the heart cap (RUSH_MAX_HP) the hearts slot is a second modifier.
-  const RUSH_MAX_HP = 30;
-  function rushOffers(r) {
-    const s = G.state, b = r.boons;
-    const draw = (ids) => {
-      if (!ids.length) return null;
-      const tot = ids.reduce((a, id) => a + RUSH_PICKS[id].w, 0);
-      let k = Math.random() * tot, i = 0;
-      while ((k -= RUSH_PICKS[ids[i]].w) > 0 && i < ids.length - 1) i++;
-      return ids[i];
+  // ---- the skill tree. Every boss beaten is a skill point (the first one is two). Five branches of four,
+  // bought in order, each node costing more the deeper it goes (1, 1, 2, 3): 35 points for all of it, and a
+  // run only earns 21, so you pick a build. r.tree[branch] = how many of that branch you own; what they do
+  // lands in r.boons, same as before (the rest of the rush reads those).
+  const heartsUp = (n) => (s) => { s.maxHp += n; s.hp += n; };
+  const RUSH_TREE = [
+    { id: 'hannah', name: 'HANNAH', col: '#f8a8c8', nodes: [
+      { icon: 'heart', name: 'Heart Container', desc: 'Two more max hearts, and they come full.', cost: 1, give(s, b) { heartsUp(4)(s); b.heart = (b.heart || 0) + 1; } },
+      { icon: 'heart', name: 'Heart Container II', desc: 'Two more max hearts, and they come full.', cost: 1, give(s, b) { heartsUp(4)(s); b.heart = (b.heart || 0) + 1; } },
+      { icon: 'wind', name: 'Second Wind', desc: 'Faint once: Hannah gets you back up.', cost: 2, give(s, b) { b.wind = 1; } },
+      { icon: 'heart', name: 'Big Heart', desc: 'FOUR more max hearts, all full.', cost: 3, give(s, b) { heartsUp(8)(s); b.heart = (b.heart || 0) + 2; } },
+    ] },
+    { id: 'hammer', name: 'HAMMER', col: '#f8d850', nodes: [
+      { icon: 'might', name: 'Heavy Hammer', desc: 'Hit 25% harder.', cost: 1, give(s, b) { b.might = (b.might || 0) + 1; } },
+      { icon: 'might', name: 'Heavy Hammer II', desc: 'Another 25% harder (x1.5 in all).', cost: 1, give(s, b) { b.might = (b.might || 0) + 1; } },
+      { icon: 'might', name: 'Heavy Hammer III', desc: '50% harder again (x2 in all).', cost: 2, give(s, b) { b.might = (b.might || 0) + 2; } },
+      { icon: 'glass', name: 'Glass Cannon', desc: 'Hit twice as hard. Lose a max heart.', cost: 3, give(s, b) { b.glass = 1; s.maxHp -= 2; s.hp = Math.min(s.hp, s.maxHp); } },
+    ] },
+    { id: 'quick', name: 'QUICK', col: '#9ae0ff', nodes: [
+      { icon: 'speed', name: 'Quick Hands', desc: 'Swings, eggs and No\'s, 15% faster.', cost: 1, give(s, b) { b.speed = (b.speed || 0) + 1; } },
+      { icon: 'eggs', name: 'Henrietta\'s Fury', desc: 'Egg shots fire one extra. +12 eggs.', cost: 1, give(s, b) { b.eggs = (b.eggs || 0) + 1; s.items.eggs = (s.items.eggs || 0) + 12; } },
+      { icon: 'speed', name: 'Quick Hands II', desc: 'Another 30% faster.', cost: 2, give(s, b) { b.speed = (b.speed || 0) + 2; } },
+      { icon: 'eggs', name: 'Henrietta\'s Fury II', desc: 'Egg shots fire two extra. +12 eggs.', cost: 3, give(s, b) { b.eggs = (b.eggs || 0) + 1; s.items.eggs = (s.items.eggs || 0) + 12; } },
+    ] },
+    { id: 'doron', name: 'DORON', col: '#f8f8f0', nodes: [
+      { icon: 'dodge', name: 'Doron\'s Footwork', desc: 'Slip hits: 20% of them miss you.', cost: 1, give(s, b) { b.dodge = 1; } },
+      { icon: 'dodge', name: 'Footwork II', desc: 'Slip hits: 33% of them miss you.', cost: 1, give(s, b) { b.dodge = 2; } },
+      { icon: 'dodge', name: 'Footwork III', desc: 'Slip hits: 45% of them miss you.', cost: 2, give(s, b) { b.dodge = 3; } },
+      { icon: 'tooth', name: 'Shark Tooth Necklace', desc: 'No-hit boss wins: +10% damage each.', cost: 3, give(s, b) { b.tooth = 1; } },
+    ] },
+    { id: 'romulus', name: 'ROMULUS', col: '#f8c890', nodes: [
+      { icon: 'shield', name: 'Romulus Shield', desc: 'He blocks your first hit every fight.', cost: 1, give(s, b) { b.shield = 1; } },
+      { icon: 'fetch', name: 'Fetch!', desc: 'He brings you 2 packages every fight.', cost: 1, give(s, b) { b.fetch = 1; } },
+      { icon: 'shield', name: 'Romulus Shield II', desc: 'He blocks the first TWO hits a fight.', cost: 2, give(s, b) { b.shield = 2; } },
+      { icon: 'shield', name: 'Good Boy', desc: 'He blocks the first THREE hits a fight.', cost: 3, give(s, b) { b.shield = 3; } },
+    ] },
+  ];
+  // the rest reward after every boss: always these three
+  const REST_PICKS = ['kit', 'packages', 'dozen'];
+  function rushOffers() { return REST_PICKS.slice(); }
+  // the tree screen: arrows move, Z buys the next node in a branch (if you have the points), X is done
+  function rushTree() {
+    const s = G.state, r = s.rush, FB = G.font, sh = { shadow: '#0c0814' };
+    r.tree = r.tree || {};
+    return {
+      t: 0, col: 0, row: 0, leave: 0, flash: 0, sel: 0,
+      start() { const c = RUSH_TREE.findIndex((br) => (r.tree[br.id] || 0) < 4); this.col = Math.max(0, c); this.row = Math.min(3, r.tree[RUSH_TREE[this.col].id] || 0); },
+      update() {
+        const inp = G.input;
+        this.t++;
+        if (this.flash) this.flash--;
+        if (this.leave) return --this.leave <= 0;
+        if (this.t < 30) return false;
+        if (inp.hit('left')) { this.col = (this.col + 4) % 5; G.audio.sfx('menu'); }
+        if (inp.hit('right')) { this.col = (this.col + 1) % 5; G.audio.sfx('menu'); }
+        if (inp.hit('up') && this.row > 0) { this.row--; G.audio.sfx('menu'); }
+        if (inp.hit('down') && this.row < 3) { this.row++; G.audio.sfx('menu'); }
+        if (inp.hit('a')) {
+          inp.eat('a');
+          const br = RUSH_TREE[this.col], own = r.tree[br.id] || 0, node = br.nodes[this.row];
+          if (this.row === own && r.points >= node.cost) {
+            r.points -= node.cost; r.tree[br.id] = own + 1; node.give(s, r.boons);
+            G.audio.sfx(br.id === 'hannah' ? 'heart' : 'select'); this.flash = 16;
+            if (this.row < 3) this.row++;
+          } else G.audio.sfx('bump');
+        }
+        if (inp.hit('b') || inp.hit('start')) { inp.eat('b'); inp.eat('start'); G.audio.sfx('select'); this.leave = 16; }
+        return false;
+      },
+      draw(ctx) {
+        ctx.fillStyle = 'rgba(12,8,20,0.9)'; ctx.fillRect(0, 0, G.W, G.H);
+        G.hud.draw(ctx);
+        const hy = 8 + Math.ceil(s.maxHp / 20) * 8 + (s.admin ? 9 : 0);
+        const head = 'SKILL TREE    POINTS: ' + G.sayable(r.points);
+        FB.draw(ctx, head, Math.round((G.W - FB.width(head)) / 2), hy, r.points ? '#f8d850' : '#9890a8', sh);
+        const top = hy + 11;
+        RUSH_TREE.forEach((br, c) => {
+          const x = 4 + c * 47, own = r.tree[br.id] || 0;
+          FB.draw(ctx, br.name, x + 23 - Math.round(FB.width(br.name) / 2), top, br.col, sh);
+          br.nodes.forEach((n, i) => {
+            const y = top + 10 + i * 19, got = i < own, next = i === own, can = next && r.points >= n.cost, on = c === this.col && i === this.row;
+            // the line down to the next node
+            if (i) { ctx.fillStyle = got ? br.col : '#3a3450'; ctx.fillRect(x + 22, y - 2, 2, 2); }
+            G.box(ctx, x, y, 45, 17, got ? { bg: '#3a3058', border: br.col, inner: '#5a4a28' } : can ? { bg: '#2a2440', border: '#f8f8f0', inner: '#3a3450' } : { bg: '#161222', border: next ? '#6a6088' : '#2a2438', inner: '#1e1a2c' });
+            const ic = boonIcon(n.icon);
+            ctx.globalAlpha = got || next ? 1 : 0.35;
+            ctx.drawImage(ic, x + 4, y + 3, 11, 11);
+            ctx.globalAlpha = 1;
+            FB.draw(ctx, got ? 'GOT' : G.sayable(n.cost) + (n.cost > 1 ? 'pts' : 'pt'), x + 18, y + 5, got ? br.col : can ? '#f8f8f0' : '#5a5470', sh);
+            if (on && ((this.t >> 3) & 1 || this.flash)) { ctx.strokeStyle = this.flash ? '#ffffff' : '#f8d850'; ctx.lineWidth = 1; ctx.strokeRect(x - 1.5, y - 1.5, 48, 20); }
+          });
+        });
+        // what the one under the cursor does
+        const br = RUSH_TREE[this.col], n = br.nodes[this.row], own = r.tree[br.id] || 0, py = top + 10 + 4 * 19 + 1;
+        const status = this.row < own ? 'You have it.' : this.row > own ? 'Unlock the one above it first.' : r.points >= n.cost ? 'Z: get it (' + G.sayable(n.cost) + (n.cost > 1 ? ' points)' : ' point)') : 'Needs ' + G.sayable(n.cost) + ' points.';
+        FB.draw(ctx, n.name, 6, py, br.col, sh);
+        FB.draw(ctx, status, G.W - 6 - FB.width(status), py, this.row === own && r.points >= n.cost ? '#78e070' : '#9890a8', sh);
+        FB.draw(ctx, n.desc, 6, py + 10, '#c8c0d8', sh);
+        const keys = 'Arrows: look   Z: get it   X: next fight';
+        if (this.t >= 30 && !this.leave) FB.draw(ctx, keys, Math.round((G.W - FB.width(keys)) / 2), G.H - 9, '#6a6088', sh);
+      },
     };
-    const mods = () => Object.keys(RUSH_PICKS).filter((id) => !RUSH_PICKS[id].kind && (b[id] || 0) < RUSH_PICKS[id].max && (!RUSH_PICKS[id].ok || RUSH_PICKS[id].ok(s)));
-    const heal = draw(Object.keys(RUSH_PICKS).filter((id) => RUSH_PICKS[id].kind === 'heal'));
-    const m1 = draw(mods()) || 'heal';
-    const first = s.maxHp < RUSH_MAX_HP ? 'heart' : draw(mods().filter((id) => id !== m1)) || 'kit';
-    return [first, heal, m1];
   }
   // a fight starts: Romulus gets in position, the hit-free streak starts over
   function rushFightStart(r) {
     r.shield = boon('shield');
     r.hit = false;
+    // (Fetch!: Romulus brings two packages every fight)
+    if (boon('fetch')) { const s = G.state; s.items.package = (s.items.package || 0) + 2; r.fetched = true; }
   }
   // a hit is coming (from Player.hurt): Romulus blocks it, or Doron's footwork slips it
   G.rushGuard = (p, dmg, sx, sy) => {
@@ -26952,8 +27138,8 @@
     return true;
   };
   // the rest between fights: pick one
-  // (bonus: the second pick after the first fight, a fresh three to choose from)
-  function rushRest(bonus) {
+  // the rest after a boss: pick one of the three rest rewards (then the skill tree)
+  function rushRest() {
     const s = G.state, r = s.rush, ids = rushOffers(r), next = RUSH[r.i], FB = G.font, sh = { shadow: '#0c0814' };
     return {
       t: 0, sel: 0, leave: 0,
@@ -26969,7 +27155,6 @@
           inp.eat('a');
           const id = ids[this.sel];
           RUSH_PICKS[id].take(s);
-          if (RUSH_PICKS[id].kind !== 'heal') r.boons[id] = (r.boons[id] || 0) + 1;
           G.audio.sfx(id === 'heart' || id === 'heal' || id === 'kit' || id === 'feast' || id === 'wind' ? 'heart' : 'select');
           this.leave = 26;
         }
@@ -26978,7 +27163,7 @@
       draw(ctx) {
         ctx.fillStyle = 'rgba(12,8,20,0.84)'; ctx.fillRect(0, 0, G.W, G.H);
         G.hud.draw(ctx);
-        const head = bonus ? 'FIRST ONE DOWN: PICK ONE MORE!' : 'BOSS ' + G.sayable(r.i) + ' OF ' + G.sayable(RUSH.length) + ' DOWN';
+        const head = 'BOSS ' + G.sayable(r.i) + ' OF ' + G.sayable(RUSH.length) + ' DOWN: A REST';
         const hy = 8 + Math.ceil(s.maxHp / 20) * 8 + (s.admin ? 9 : 0);
         FB.draw(ctx, head, Math.round((G.W - FB.width(head)) / 2), hy, '#f8d850', sh);
         ids.forEach((id, i) => {
@@ -27004,7 +27189,7 @@
   // the copy of the save the run plays on: everyone's real gear, nothing left in the pockets but five packages
   function rushBegin() {
     const home = G.state, s = JSON.parse(JSON.stringify(home)), f = s.flags;
-    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0 };
+    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0, points: 0, tree: {} };
     // (everybody starts the rush at five hearts, and builds up from there)
     Object.assign(s, { playAs: null, follower: null, maxHp: 10, hp: 10, xItem: 'package' });
     Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 5, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
@@ -27056,7 +27241,7 @@
     yield G.fadeIn(20);
     yield G.banner(fight.name, 'Boss ' + G.sayable(r.i + 1) + ' of ' + G.sayable(RUSH.length), 110);
     // (with the shield, Romulus trots in, sits by Nate a moment, and trots off: he's got his back)
-    if (r.shield) { const p = P(); w.add(new G.RushCameo('romulusSit', p)); w.pop(p.x, p.y - 32, 'Romulus has your back.', '#f8c890'); }
+    if (r.shield || r.fetched) { const p = P(); w.add(new G.RushCameo('romulusSit', p)); w.pop(p.x, p.y - 32, r.fetched ? 'Romulus fetched 2 packages!' : 'Romulus has your back.', '#f8c890'); r.fetched = false; }
   };
   // a boss goes down: straight to the rest, and on to the next one
   S.rushDown = function* (b) {
@@ -27077,9 +27262,10 @@
     yield G.wait(30);
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
     G.audio.play('house');
+    // a skill point for the boss (two for the first), a rest reward, then the skill tree
+    r.points = (r.points || 0) + (r.i === 1 ? 2 : 1);
     yield rushRest();
-    // (after the very first fight, a second pick from a fresh three, to get the run going)
-    if (r.i === 1) yield rushRest(true);
+    yield rushTree();
     yield G.fadeOut(20);
     yield* S.rushNext();
   };

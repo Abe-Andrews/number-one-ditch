@@ -566,10 +566,17 @@ G.audio = (function () {
     const go = (buf) => {
       if (!buf || h.done) { end(); return; }
       h.src = ctx.createBufferSource(); h.src.buffer = buf;
-      const g = ctx.createGain(); g.gain.value = 0.9;
+      const g = h.gain = ctx.createGain(); g.gain.value = 0.9;
       h.src.connect(g); g.connect(master);
       h.src.onended = end;
       h.src.start();
+    };
+    // fade it out over sec seconds, then stop it (h.fade: the last credit's song)
+    h.fade = (sec) => {
+      if (!h.gain || !h.src) { h.stop(); return; }
+      const now = ctx.currentTime, gv = h.gain.gain;
+      gv.cancelScheduledValues(now); gv.setValueAtTime(gv.value, now); gv.linearRampToValueAtTime(0, now + sec);
+      try { h.src.stop(now + sec + 0.05); } catch (e) { /* already stopped */ }
     };
     if (file in recorded) go(recorded[file]);
     else fetch(file).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))

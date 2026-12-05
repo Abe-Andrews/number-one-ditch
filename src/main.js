@@ -761,7 +761,8 @@
         ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#f2d8a8'; ctx.fillRect(0, 0, G.W, G.H);
         ctx.globalCompositeOperation = 'source-over';
       }
-      G.hud.draw(ctx);
+      // (cinema: a full-screen scene like the last credit, with no HUD over it)
+      if (!this.cinema) G.hud.draw(ctx);
       if (this.bubbles && this.bubbles.length && !G.script.busy && !this.menu) this.drawBubble(ctx, this.bubbles[0]);
       G.pipe.draw(ctx);
       // (noBar: a boss whose fight hasn't started yet, so it stays a surprise)
