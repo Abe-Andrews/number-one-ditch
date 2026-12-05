@@ -7075,7 +7075,7 @@
     // hooked with the surf rod: yanked down the tunnel to Nate, screen dropped.
     // Right after he gets back up he's watching for the hook, so it slides off.
     onHook(p) {
-      if (this.state === 'defeated' || this.state === 'yank' || this.state === 'reeled') return false;
+      if (this.state === 'defeated' || this.state === 'yank' || this.state === 'reeled' || this.state === 'retreat') return false;
       // the hook only catches him while his screen is down: sifting, or dizzy after a charge
       if (this.state !== 'sift' && this.state !== 'dizzy') {
         if (G.tick - (this.clangT || -99) > 30) { this.clangT = G.tick; this.world.pop(this.x, this.y - 34, 'CLANG!', '#c8c8d0'); }
@@ -7131,8 +7131,22 @@
         }
         case 'reeled':
           // flat on his face, screen dropped: now's the time
-          if (--this.st <= 0) { this.toPace(); this.hookCool = hot ? 120 : 90; w.pop(this.x, this.y - 34, 'SCREEN UP!', '#78e8e8'); }
+          if (--this.st <= 0) {
+            // (back up, he scrambles back up the tunnel first: right next to Nate, he'd catch him the moment he
+            // stood, so for a moment bumping into him doesn't hurt)
+            Object.assign(this, { state: 'retreat', st: 26, grace: 45 });
+            this.hookCool = hot ? 120 : 90;
+            w.pop(this.x, this.y - 34, 'SCREEN UP!', '#78e8e8');
+          }
           break;
+        case 'retreat': {
+          // a quick scramble up the tunnel, away from Nate
+          const ax = Math.sign(this.x - p.x) || 1;
+          w.move(this, ax * 0.8, 0); w.move(this, 0, -2.4);
+          this.moving = true; this.anim += 2; this.dir = 'up';
+          if (--this.st <= 0) this.toPace();
+          break;
+        }
         case 'pace': {
           // stays up the tunnel from Nate, sidestepping across the lanes
           if (this.t % 40 === 0 || Math.abs(this.goal.x - this.x) + Math.abs(this.goal.y - this.y) < 4) {
