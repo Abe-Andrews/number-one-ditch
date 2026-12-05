@@ -26040,7 +26040,7 @@
         } catch (err) { /* (a boss that won't draw out of its fight just sits this one out) */ }
       } });
     };
-    out.push(person(save.items && save.items.cap ? 'nate' : 'nate_nocap'));
+    // (not Nate or Father Eggmas: they're already on the title screen, Nate walking and Eggmas by the road)
     if (party.includes('doron')) out.push(person('doron'));
     if (party.includes('lily') || f.lilySaved) out.push(person('lily'));
     if ((save.visited || {}).home) { out.push(person('dad')); out.push(person('michelle')); }
@@ -26058,7 +26058,6 @@
     boss('ShoolbyBones', 44, () => new G.ShoolbyBones(0, 0, B, []));
     boss('Rhonda', 26, () => new G.Rhonda(0, 0));
     boss('MechaBaby', 40, () => new G.MechaBaby(0, 0, B));
-    boss('EggmasBoss', 44, () => new G.EggmasBoss(0, 0, B));
     boss('AugustHam', 44, () => new G.AugustHam(0, 0, B));
     boss('OldIron', 44, () => new G.OldIron(0, 0));
     boss('FatherChristmas', 40, () => new G.FatherChristmas(0, 0, B));
