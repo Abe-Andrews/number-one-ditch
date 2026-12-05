@@ -26228,7 +26228,7 @@
   // Flags: gardenMet, gardenHow, gardenWon (nights won), chickenUp.
   G.momBoughtAll = () => { const s = G.state, f = s.flags; return !!(s.items.chicken && s.items.andoverKey && f.momHeart); };
   // (Quick: an egg every half second. It was 24 frames, and with the other upgrades she melted bosses)
-  G.eggCoolMax = () => ((G.state.flags.chickenUp || 0) >= 1 ? 30 : 40);
+  G.eggCoolMax = () => Math.round(((G.state.flags.chickenUp || 0) >= 1 ? 30 : 40) / (G.rushSpeed ? G.rushSpeed() : 1));
   const GARDEN_PLANTS = {
     barrel: { name: 'Rain Barrel', cost: 30, cool: 280, hp: 8, art: () => G.spr.rainBarrel },
     snap: { name: 'Snapdragon', cost: 50, cool: 220, hp: 8, art: (o) => G.spr.snapdragon[o ? 1 : 0] },
@@ -26762,8 +26762,8 @@
   // in their own arenas. The run plays on a copy of the save (G.state.rush keeps the real one), so
   // nothing that happens here touches the story: G.writeSave leaves it alone, and the flags each fight
   // flips only change the copy. Bosses have more health (RUSH_HP, or a fight's own hp), hearts don't
-  // drop, and Hannah can't patch anyone up. Between fights the player takes a little healing or an
-  // item (rushRest). Faint once and the run is over (G.rushEnd). Each boss's usual ending, hints and
+  // drop, and Hannah can't patch anyone up. The run starts at three hearts, and after every boss the
+  // player picks a power-up (rushRest, RUSH_PICKS). The clock is hidden till the end (personal best: s.rushTime). Faint once and the run is over (G.rushEnd). Each boss's usual ending, hints and
   // phase scenes are swapped out at the bottom of this section. The prize, the first time: a golden rock
   // hammer (s.items.goldHammer: same hits as the old one, just gold).
   // State (on the real save): s.rushBest, s.rushWins, s.rushTime. On the copy: s.rush.
@@ -26837,24 +26837,100 @@
   G.rushClock = rushClock;
   G.rushOk = () => !G.state.playAs && !G.state.night && !G.flashback && !G.play.bossFight();
 
-  // what the rests offer: healing right now, or something for the fights
-  const rushItem = (name, desc, icon, id, n, x, cap) => ({ name, desc, icon, take(s) { s.items[id] = Math.min(cap || Infinity, (s.items[id] || 0) + n); s.xItem = x || id; } });
+  // ---- power-ups between fights. The run starts at three hearts; after every boss, pick one of three.
+  // They stack (each has a cap) and last the whole run: r.boons[id] = how many. Damage boons don't touch
+  // the hits themselves: each boss starts with that much less health (rushDamage), so they work on every
+  // attack in the game, Lily's "No." included.
+  const ROMAN = ['', '', ' II', ' III', ' IV', ' V', ' VI', ' VII'];
+  const boon = (id) => { const r = G.state && G.state.rush; return (r && r.boons && r.boons[id]) || 0; };
+  G.rushBoon = boon;
+  // how much harder Nate hits: Heavy Hammer, Glass Cannon and the shark tooth necklace's bonus, multiplied
+  const rushDamage = () => (1 + 0.25 * boon('might')) * (boon('glass') ? 2 : 1) * (1 + ((G.state.rush && G.state.rush.tooth) || 0));
+  G.rushDamage = rushDamage;
+  // Quick Hands: swings, egg shots and the "No." wind-up all go this much faster
+  G.rushSpeed = () => 1 + 0.15 * boon('speed');
+  const DODGE = [0, 0.2, 0.33, 0.45];
+  // little icons for the picks (and the row of what you have)
+  const boonIcon = (() => {
+    const cache = {};
+    const make = (id) => {
+      const c = G.canvas(12, 12), x = c.getContext('2d'), px = (col, pts) => { x.fillStyle = col; for (const [a, b, w = 1, h = 1] of pts) x.fillRect(a, b, w, h); };
+      if (id === 'speed') px('#f8d850', [[6, 0, 3, 1], [5, 1, 3, 1], [4, 2, 3, 1], [3, 3, 3, 1], [3, 4, 6, 1], [6, 5, 3, 1], [5, 6, 3, 1], [4, 7, 3, 1], [4, 8, 2, 1], [3, 9, 2, 1], [3, 10, 1, 1]]);
+      if (id === 'dodge') { px('#c83030', [[2, 2, 4, 6], [2, 7, 8, 3]]); px('#f8f8f0', [[2, 9, 8, 1], [3, 3, 2, 1]]); px('#f8d850', [[8, 1, 1, 1], [10, 3, 1, 1], [9, 5, 1, 1]]); }
+      if (id === 'shield') { px('#a8743a', [[3, 4, 6, 6], [1, 2, 3, 3], [8, 2, 3, 3]]); px('#5a3a1c', [[4, 6, 1, 1], [7, 6, 1, 1]]); px('#1c1414', [[5, 8, 2, 1]]); px('#e88a9a', [[5, 9, 2, 1]]); }
+      if (id === 'wind') { px('#e83848', [[1, 2, 4, 4], [7, 2, 4, 4], [2, 6, 8, 2], [3, 8, 6, 1], [4, 9, 4, 1], [5, 10, 2, 1]]); px('#ffffff', [[5, 3, 2, 6], [3, 5, 6, 2]]); }
+      if (id === 'glass') { px('#a8e0f8', [[3, 1, 6, 2], [2, 3, 8, 6], [3, 9, 6, 2]]); px('#ffffff', [[3, 3, 1, 3]]); px('#2a4a6a', [[6, 2, 1, 2], [5, 4, 1, 2], [6, 6, 1, 2], [7, 8, 1, 1]]); }
+      if (id === 'eggs') { px('#f4ecd8', [[4, 1, 4, 1], [3, 2, 6, 7], [4, 9, 4, 1]]); px('#ffffff', [[4, 3, 1, 2]]); px('#f86858', [[9, 1, 1, 3], [10, 2, 1, 1]]); }
+      return c;
+    };
+    return (id) => {
+      if (id === 'heart' || id === 'heal') return G.spr.heart.full;
+      if (id === 'might') return G.spr.hammer.up || G.spr.heart.full;
+      if (id === 'tooth') return G.spr.tooth;
+      return cache[id] || (cache[id] = make(id));
+    };
+  })();
+  // each pick: max stacks, weight (how often it comes up), ok (can it be offered now), the name and line for
+  // the NEXT one you'd get (n = how many you have), and what it does
   const RUSH_PICKS = {
-    heal: { name: 'Catch Your Breath', desc: 'Two hearts back, right now.', icon: () => G.spr.heart.full, take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
-    // (no healing items in a boss fight, and every rush fight is one: these two heal right away instead)
-    firstAid: { name: 'First-Aid Kit', desc: 'A patch-up, right now: 3 hearts.', icon: () => G.spr.firstAidIcon, take(s) { s.hp = Math.min(s.maxHp, s.hp + G.KIT_HEAL); } },
-    doosh: rushItem('Doosh De Luche', 'One for later: 4 hearts.', () => G.spr.doosh, 'doosh', 1, null, 3),
-    tacoBag: { name: 'Fourthmeal', desc: 'Eat it now: every heart back.', icon: () => G.spr.tacoBag, take(s) { s.hp = s.maxHp; } },
-    package: rushItem('Booby-Trapped Packages', 'Three more. They stun most bosses.', () => G.spr.gift, 'package', 3),
-    eggs: rushItem('A Dozen Eggs', 'Henrietta fires them from X.', () => G.spr.chickens.white.right[0], 'eggs', 12, 'chicken'),
-    heart: { name: 'Heart Container', desc: 'One more heart, for the rest of the run.', icon: () => G.spr.heart.full, take(s) { s.maxHp += 2; s.hp += 2; } },
+    heal: { max: 99, w: 0, ok: (s) => s.hp < s.maxHp, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
+    heart: { max: 7, w: 4, name: (n) => 'Heart Container' + ROMAN[n + 1], desc: () => 'One more heart, and it comes full.', take(s) { s.maxHp += 2; s.hp += 2; } },
+    wind: { max: 1, w: 2, name: () => 'Second Wind', desc: () => 'Faint once: Hannah gets you back up.', take() {} },
+    might: { max: 6, w: 4, name: (n) => 'Heavy Hammer' + ROMAN[n + 1], desc: (n) => 'Hit 25% harder (x' + (1 + 0.25 * (n + 1)).toFixed(2) + ' in all).', take() {} },
+    speed: { max: 3, w: 3, name: (n) => 'Quick Hands' + ROMAN[n + 1], desc: () => 'Swings, eggs and No\'s, 15% faster.', take() {} },
+    eggs: { max: 2, w: 2, name: (n) => 'Henrietta\'s Fury' + ROMAN[n + 1], desc: (n) => 'Egg shots fire ' + G.sayable(n + 1) + ' extra, and +12 eggs.', take(s) { s.items.eggs = (s.items.eggs || 0) + 12; s.xItem = 'chicken'; } },
+    dodge: { max: 3, w: 3, name: (n) => 'Doron\'s Footwork' + ROMAN[n + 1], desc: (n) => 'Slip some hits: ' + Math.round(DODGE[n + 1] * 100) + '% of them miss.', take() {} },
+    shield: { max: 2, w: 2, name: (n) => 'Romulus Shield' + ROMAN[n + 1], desc: (n) => (n ? 'He blocks the first TWO hits a fight.' : 'He blocks your first hit every fight.'), take() {} },
+    glass: { max: 1, w: 1, ok: (s) => s.maxHp > 4, name: () => 'Glass Cannon', desc: () => 'Hit twice as hard. Lose a max heart.', take(s) { s.maxHp -= 2; s.hp = Math.min(s.hp, s.maxHp); } },
+    tooth: { max: 1, w: 1, name: () => 'Shark Tooth Necklace', desc: () => 'No-hit boss wins: +10% damage each.', take() {} },
   };
+  // three different picks, weighted; hurt badly (half or less) and one of them is always the heal
   function rushOffers(r) {
-    const any = (list) => list[Math.floor(Math.random() * list.length)];
-    // (no Doosh: every fight in the rush is a boss fight, and Doosh can't be eaten in one)
-    const later = r.i >= RUSH.length / 2 && !r.ateTaco ? ['firstAid', 'tacoBag'] : ['firstAid'];
-    return ['heal', any(later), r.i % 5 ? any(['package', 'eggs']) : 'heart'];
+    const s = G.state, b = r.boons, out = [];
+    if (s.hp * 2 <= s.maxHp) out.push('heal');
+    const pool = Object.keys(RUSH_PICKS).filter((id) => RUSH_PICKS[id].w > 0 && (b[id] || 0) < RUSH_PICKS[id].max && (!RUSH_PICKS[id].ok || RUSH_PICKS[id].ok(s)));
+    while (out.length < 3 && pool.length) {
+      const tot = pool.reduce((a, id) => a + RUSH_PICKS[id].w, 0);
+      let k = Math.random() * tot, i = 0;
+      while ((k -= RUSH_PICKS[pool[i]].w) > 0) i++;
+      out.push(pool.splice(i, 1)[0]);
+    }
+    while (out.length < 3) out.push('heal');
+    return out;
   }
+  // a fight starts: Romulus gets in position, the hit-free streak starts over
+  function rushFightStart(r) {
+    r.shield = boon('shield');
+    r.hit = false;
+  }
+  // a hit is coming (from Player.hurt): Romulus blocks it, or Doron's footwork slips it
+  G.rushGuard = (p) => {
+    const r = G.state.rush;
+    if (!r) return false;
+    const w = p.world;
+    if (r.shield > 0) {
+      r.shield--; p.inv = 50;
+      G.audio.sfx('woof'); w.pop(p.x, p.y - 32, 'ROMULUS BLOCKS IT!', '#f8c890');
+      w.burst(p.x, p.y - 12, ['#a8743a', '#f8f8f0'], 8, { speed: 1.2, life: 18 });
+      return true;
+    }
+    const d = DODGE[boon('dodge')] || 0;
+    if (d && Math.random() < d) { p.inv = 30; G.audio.sfx('dash'); w.pop(p.x, p.y - 32, 'SLIPPED IT!', '#9ae0ff'); return true; }
+    r.hit = true;
+    return false;
+  };
+  // fainting (from G.play.die): Hannah's Second Wind gets him back up, once
+  G.rushRevive = () => {
+    const s = G.state, r = s.rush, p = G.play.player;
+    if (!r || !(r.boons.wind > 0)) return false;
+    r.boons.wind = 0;
+    s.hp = Math.min(s.maxHp, 4);
+    p.state = 'walk'; p.inv = 120;
+    G.audio.sfx('heart');
+    p.world.pop(p.x, p.y - 34, 'HANNAH: UP YOU GET!', '#f8a8c8');
+    p.world.burst(p.x, p.y - 14, ['#f86868', '#ffffff', '#f8a8c8'], 14, { speed: 1.3, up: 1, life: 26, size: 2 });
+    return true;
+  };
   // the rest between fights: pick one
   function rushRest() {
     const s = G.state, r = s.rush, ids = rushOffers(r), next = RUSH[r.i], FB = G.font, sh = { shadow: '#0c0814' };
@@ -26870,9 +26946,10 @@
         if (inp.hit('up')) { this.sel = (this.sel + 2) % 3; G.audio.sfx('menu'); }
         if (inp.hit('a')) {
           inp.eat('a');
-          RUSH_PICKS[ids[this.sel]].take(s);
-          if (ids[this.sel] === 'tacoBag') r.ateTaco = true;
-          G.audio.sfx(this.sel ? 'select' : 'heart');
+          const id = ids[this.sel];
+          RUSH_PICKS[id].take(s);
+          if (id !== 'heal') r.boons[id] = (r.boons[id] || 0) + 1;
+          G.audio.sfx(id === 'heal' || id === 'heart' || id === 'wind' ? 'heart' : 'select');
           this.leave = 26;
         }
         return false;
@@ -26884,17 +26961,21 @@
         const hy = 8 + Math.ceil(s.maxHp / 20) * 8 + (s.admin ? 9 : 0);
         FB.draw(ctx, head, Math.round((G.W - FB.width(head)) / 2), hy, '#f8d850', sh);
         ids.forEach((id, i) => {
-          const pk = RUSH_PICKS[id], y = hy + 12 + i * 26, on = i === this.sel, ic = pk.icon();
+          const pk = RUSH_PICKS[id], n = r.boons[id] || 0, y = hy + 12 + i * 26, on = i === this.sel, ic = boonIcon(id);
           G.box(ctx, 10, y, 220, 24, on ? { bg: '#3a3058', border: '#f8d850', inner: '#7a6a30' } : { bg: '#1a1428', border: '#5a5078', inner: '#262038' });
           if (on && this.leave && (this.leave >> 2) & 1) return;
           ctx.drawImage(ic, 24 - Math.floor(ic.width / 2), y + 12 - Math.floor(ic.height / 2));
-          FB.draw(ctx, pk.name, 40, y + 4, on ? '#f8d850' : '#f8f8f0', sh);
-          FB.draw(ctx, pk.desc, 40, y + 13, '#c8c0d8', sh);
+          FB.draw(ctx, pk.name(n), 40, y + 4, on ? '#f8d850' : '#f8f8f0', sh);
+          FB.draw(ctx, pk.desc(n), 40, y + 13, '#c8c0d8', sh);
         });
-        const foot = 'Next: ' + next.name, fy = hy + 12 + 3 * 26 + 2;
-        FB.draw(ctx, foot, Math.round((G.W - FB.width(foot)) / 2), fy, '#f86858', sh);
+        // what you've got so far
+        const have = Object.keys(r.boons).filter((id) => r.boons[id] > 0), fy = hy + 12 + 3 * 26 + 2;
+        let hx = Math.round((G.W - have.length * 22) / 2);
+        for (const id of have) { const ic = boonIcon(id); ctx.drawImage(ic, hx, fy - 1, 10, 10); if (r.boons[id] > 1) FB.draw(ctx, G.sayable(r.boons[id]), hx + 11, fy, '#f8f8f0', sh); hx += 22; }
+        const foot = 'Next: ' + next.name, ny = fy + (have.length ? 12 : 0);
+        FB.draw(ctx, foot, Math.round((G.W - FB.width(foot)) / 2), ny, '#f86858', sh);
         const keys = 'Up/Down: pick   Z: take it';
-        if (this.t >= 45 && !this.leave) FB.draw(ctx, keys, Math.round((G.W - FB.width(keys)) / 2), fy + 11, '#9890a8', sh);
+        if (this.t >= 45 && !this.leave) FB.draw(ctx, keys, Math.round((G.W - FB.width(keys)) / 2), ny + 11, '#9890a8', sh);
       },
     };
   }
@@ -26902,8 +26983,9 @@
   // the copy of the save the run plays on: everyone's real gear, nothing left in the pockets but three packages
   function rushBegin() {
     const home = G.state, s = JSON.parse(JSON.stringify(home)), f = s.flags;
-    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package' };
-    Object.assign(s, { playAs: null, follower: null, hp: s.maxHp, xItem: 'package' });
+    s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0 };
+    // (everybody starts the rush at three hearts, and builds up from there)
+    Object.assign(s, { playAs: null, follower: null, maxHp: 6, hp: 6, xItem: 'package' });
     Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 3, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
     Object.assign(f, { doronDeal: true, hadDoosh: true, ateDoosh: true, ateTaco: true, tacoRunDone: true, kitGot: true, menuTaught: true, signal_crack: true });
     Object.assign(f, { bossFinishHint: true, popRefillHint: true, tylerBlockHint: true, romSoakHint: true });
@@ -26942,10 +27024,17 @@
     G.areaBanner.t = 0;
     const w = G.play.world, b = w.rushBoss = fight.start(w);
     rushClean(w);
-    if (k !== 1) b.hp = b.maxHp = Math.ceil(b.maxHp * k);
+    // (the rush's extra health, less however much harder Nate hits now)
+    // (New Game+'s half-again health goes in here too, so it can't stack on top afterward)
+    const ng = s.flags.ngPlus && b.maxHp >= 6 && !(b instanceof G.EggmasBoss) ? 1.5 : 1;
+    const hk = (k * ng) / rushDamage();
+    b.ngScaled = true;
+    if (hk !== 1) b.hp = b.maxHp = Math.max(1, Math.ceil(b.maxHp * hk));
+    rushFightStart(r);
     if (fight.song) G.audio.play(fight.song);
     yield G.fadeIn(20);
     yield G.banner(fight.name, 'Boss ' + G.sayable(r.i + 1) + ' of ' + G.sayable(RUSH.length), 110);
+    if (r.shield) { const p = P(); w.pop(p.x, p.y - 32, 'Romulus has your back.', '#f8c890'); G.audio.sfx('woof'); }
   };
   // a boss goes down: straight to the rest, and on to the next one
   S.rushDown = function* (b) {
@@ -26961,6 +27050,8 @@
     yield G.shakeCmd(30, 3);
     for (let i = 0; i < 3; i++) { G.audio.sfx('poof'); w.burst(b.x, b.y - 24, ['#ffffff', '#f8d850', '#f86858'], 14, { speed: 1.8, up: 1, life: 26, size: 2 }); yield G.wait(14); }
     b.dead = true;
+    // (the shark tooth necklace: a boss beaten without getting hit makes the next ones easier)
+    if (boon('tooth') && !r.hit) { r.tooth = (r.tooth || 0) + 0.1; G.audio.sfx('tooth'); w.pop(p.x, p.y - 32, 'NO HITS! +10% DAMAGE', '#f8f0d0'); }
     yield G.wait(30);
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
     G.audio.play('house');
@@ -26982,7 +27073,7 @@
     const w = G.play.world, m = w.roomie;
     r.x = RHONDA_SEAT[0]; r.y = RHONDA_SEAT[1]; r.state = 'couch'; r.dir = 'down'; r.walking = false;
     m.x = ROOMIE_DOOR[0] - 60; m.y = ROOMIE_DOOR[1] + 14; m.hidden = false;
-    m.hp = m.maxHp = Math.ceil(m.maxHp * 1.25);
+    m.hp = m.maxHp = Math.max(1, Math.ceil((m.maxHp * 1.25 * (G.state.flags.ngPlus && m.maxHp >= 6 ? 1.5 : 1)) / rushDamage())); m.ngScaled = true;
     w.disco = 2;
     yield* rushPhase('boss', 'RHONDA\'S ROOMMATE!', '#f8a0d0');
     m.wake();
@@ -27000,8 +27091,11 @@
       Object.assign(this, { t: 0, sel: 0, won, quit, beaten: r.i, time: (cur.playTime || 0) - r.t0, foe: RUSH[Math.min(r.i, RUSH.length - 1)].name, who: cur.playAs === 'lily' ? 'Lily' : 'Nate', first: won && !home.items.goldHammer });
       home.playTime = cur.playTime;
       home.rushBest = Math.max(home.rushBest || 0, r.i);
+      // (the time: a full clear is a personal best if it beats the last one)
+      this.pb = home.rushTime || 0;
       if (won) {
         home.rushWins = (home.rushWins || 0) + 1;
+        this.newBest = !home.rushTime || this.time < home.rushTime;
         home.rushTime = home.rushTime ? Math.min(home.rushTime, this.time) : this.time;
         home.items.goldHammer = true;
       }
@@ -27035,13 +27129,16 @@
       if (this.won) ctx.drawImage(G.spr.hammerGold.up, 96, 8, 48, 48);
       FB.drawBig(ctx, title, Math.round((G.W - FB.bigWidth(title, 2)) / 2), this.won ? 62 : 34, 2, (r) => (this.won ? (r < 2 ? '#fff0a8' : r < 4 ? '#f8d850' : '#c89838') : r < 2 ? '#ffb0a8' : r < 4 ? '#f86858' : '#c83848'), '#1c1424');
       if (this.won) {
-        mid('All ' + n + ' bosses, back to back.', 84);
-        mid('Time: ' + rushClock(this.time), 96, '#78e8e8');
-        if (this.first) mid('Nate\'s rock hammer is GOLD now!', 108, '#f8d850');
+        mid('All ' + n + ' bosses, back to back.', 82);
+        mid('Time: ' + rushClock(this.time), 94, '#78e8e8');
+        if (this.newBest && this.pb) mid('NEW PERSONAL BEST! (was ' + rushClock(this.pb) + ')', 104, (this.t >> 3) & 1 ? '#f8d850' : '#fff0a8');
+        else if (this.pb) mid('Personal best: ' + rushClock(this.pb), 104, '#c8c0d8');
+        if (this.first) mid('Nate\'s rock hammer is GOLD now!', 116, '#f8d850');
       } else {
         mid((this.quit ? 'You stopped at ' : 'Fell to ') + this.foe, 58, '#f86858');
-        mid('Bosses beaten: ' + G.sayable(this.beaten) + ' of ' + n, 72);
-        mid('Best run: ' + G.sayable(this.best) + ' of ' + n, 84, '#78e8e8');
+        mid('Bosses beaten: ' + G.sayable(this.beaten) + ' of ' + n, 70);
+        mid('Time: ' + rushClock(this.time) + (this.pb ? '   Best clear: ' + rushClock(this.pb) : ''), 82, '#78e8e8');
+        mid('Best run: ' + G.sayable(this.best) + ' of ' + n, 94, '#c8c0d8');
       }
       if (this.t < 50) return;
       if (this.won) { if ((this.t >> 4) & 1) mid('Z: back to the game', 136, '#c8c0d8'); return; }

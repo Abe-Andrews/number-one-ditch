@@ -152,8 +152,10 @@
 
       if (this.state === 'swing') {
         this.t++;
-        if (this.t >= 3 && this.t <= 10) this.swingHits(w);
-        if (this.t >= 14) this.state = 'walk';
+        // (the boss rush's Quick Hands: the whole swing goes faster)
+        const qs = G.rushSpeed ? G.rushSpeed() : 1;
+        if (this.t >= 3 / qs && this.t <= 10 / qs) this.swingHits(w);
+        if (this.t >= 14 / qs) this.state = 'walk';
         return;
       }
 
@@ -173,7 +175,7 @@
       if (this.state === 'charge') {
         this.t++;
         this.moving = false; this.anim = 0;
-        if (this.t === NO_FULL) {
+        if (this.t === noFull()) {
           G.audio.sfx('select');
           w.burst(this.x, this.y - 22, ['#ffffff', '#ff98d0', '#c83878'], 8, { speed: 1, life: 16, size: 1 });
         }
@@ -303,7 +305,7 @@
     }
 
     releaseNo() {
-      const full = this.t >= NO_FULL;
+      const full = this.t >= noFull();
       // (her turn against Father Eggmas: she flings a taxidermy catalog instead)
       if (G.relayLilyThrow && G.relayLilyThrow(this, full)) { this.state = 'walk'; this.noT = 8; return; }
       this.state = 'walk';
@@ -354,6 +356,8 @@
 
     hurt(dmg, sx, sy) {
       if (this.inv > 0 || G.script.busy || this.state === 'dead' || G.state.god) return;
+      // (the boss rush: Romulus might block it, or Doron's footwork slip it)
+      if (G.state.rush && G.rushGuard && G.rushGuard(this, dmg)) return;
       // (New Game+: everything hits half again as hard, rounded up)
       if (G.state.flags.ngPlus && !G.state.rush) dmg = Math.ceil(dmg * 1.5);
       if (this.state === 'pipe') G.pipe.stop(); // a hit knocks the pipe out of his mouth
@@ -460,7 +464,7 @@
       // her gets drawn first)
       const hens = G.state.playAs === 'michelle' ? this.momHens(sx, sy) : null;
       if (hens) for (const h of hens) if (h.back) ctx.drawImage(h.img, h.x, h.y);
-      const charged = this.state === 'charge' && this.t >= NO_FULL && (G.tick >> 2) & 1;
+      const charged = this.state === 'charge' && this.t >= noFull() && (G.tick >> 2) & 1;
       ctx.drawImage((this.state === 'hurt' && (this.t >> 1) & 1) || charged ? G.art.flash(img) : img, sx, sy);
       if (hens) for (const h of hens) if (!h.back) ctx.drawImage(h.img, h.x, h.y);
       // (Doron, in the finale, with a rock over his head)
@@ -469,7 +473,7 @@
       if (this.state === 'reach') G.drawWhip(ctx, this, sx, sy);
       if (this.state === 'charge') {
         // wind-up meter over Lily's head
-        const k = Math.min(1, this.t / NO_FULL), bx = Math.round(this.x - 8) - cx, by = sy - 6;
+        const k = Math.min(1, this.t / noFull()), bx = Math.round(this.x - 8) - cx, by = sy - 6;
         ctx.fillStyle = '#1c1424'; ctx.fillRect(bx - 1, by - 1, 18, 4);
         ctx.fillStyle = k >= 1 ? ((G.tick >> 2) & 1 ? '#ffffff' : '#ff98d0') : '#c83878';
         ctx.fillRect(bx, by, Math.round(16 * k), 2);
@@ -1016,7 +1020,9 @@
   G.ElEnglish = ElEnglish;
 
   // ============================================================== LILY'S "NO."
-  const NO_FULL = 34;
+  const NO_FULL_BASE = 34;
+  // (the boss rush's Quick Hands winds it up faster)
+  const noFull = () => Math.ceil(NO_FULL_BASE / (G.rushSpeed ? G.rushSpeed() : 1));
   class NoShot extends Ent {
     constructor(x, y, dir, weak) {
       super(x, y);

@@ -434,6 +434,9 @@
         const volley = (this.eggVolley = (this.eggVolley || 0) + 1);
         if ((s.flags.chickenUp || 0) >= 2) for (const k of [-0.5, 0.5]) this.world.add(new G.EggShot(p.x + dx * 8, p.y + dy * 6, p.dir, k, volley));
         else this.world.add(new G.EggShot(p.x + dx * 8, p.y + dy * 6, p.dir, 0, volley));
+        // (the boss rush's Henrietta's Fury: extra eggs, each its own hit)
+        const fury = G.rushBoon ? G.rushBoon('eggs') : 0;
+        for (let i = 0; i < fury; i++) this.world.add(new G.EggShot(p.x + dx * 8, p.y + dy * 6, p.dir, i % 2 ? -1 : 1, (this.eggVolley = (this.eggVolley || 0) + 1)));
         this.eggCool = G.eggCoolMax();
         p.chickenT = 20;
         G.audio.sfx('bawk');
@@ -611,6 +614,8 @@
 
     die() {
       if (this.dying) return;
+      // (the boss rush's Second Wind: Hannah gets him back up, once)
+      if (G.state.rush && G.rushRevive && G.rushRevive()) return;
       this.dying = 1;
       G.pipe.stop();
       this.player.state = 'dead';
