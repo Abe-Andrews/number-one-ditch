@@ -278,6 +278,8 @@
       if (this.world && this.world.def.quiet) return;
       // the finale: each of the family has their own move on Z (Lily's is her "No.")
       if (G.state.playAs && G.RELAY_MOVE[G.state.playAs]) { G.RELAY_MOVE[G.state.playAs](this, this.world); return; }
+      // (the 2 AM Taco Bell run: she takes bites and sips of her order instead)
+      if (G.state.playAs === 'lily' && G.tacoBite && G.tacoBite(this)) return;
       if (G.state.playAs === 'lily') { this.chargeNo(); return; }
       if (!G.state.items.hammer) return;
       G.state.stats.swings = (G.state.stats.swings || 0) + 1;
@@ -1304,7 +1306,7 @@
       this.x += this.vx; this.y += this.vy; this.spin += 0.2;
       if (--this.life <= 0 || w.tileSolid(Math.floor(this.x / 16), Math.floor((this.y - 6) / 16))) { this.dead = true; return; }
       const p = G.play.player;
-      if (G.overlap(this.hurtBox(), p.hurtBox())) { this.dead = true; p.hurt(1, this.x, this.y); }
+      if (G.overlap(this.hurtBox(), p.hurtBox())) { this.dead = true; p.hurt(this.dmg || 1, this.x, this.y); }
     }
     draw(ctx, cx, cy) {
       const x = Math.round(this.x) - cx, y = Math.round(this.y - 8) - cy, k = this.kind;
@@ -1323,6 +1325,8 @@
   }
   G.TacoShot = TacoShot;
 
+  // where the bite marks go, one per hit (relative to the wrap's middle-top), round the edge
+  const WRAP_BITES = [[12, 7], [-12, 17], [6, -1], [-11, 5], [12, 20], [-4, 26], [-6, -1], [0, 12]];
   const WRAP_OUCH = ['MY SHELL!', 'I\'M SUPREME!', 'HOW DARE YOU.', 'YOU ORDERED ME!', 'SOGGY...'];
   const BAJA_OUCH = ['BRAIN FREEZE!', 'I\'M LOSING FIZZ!', 'NOT THE LID!', 'SO FLAT...', 'WE WERE A COMBO!'];
   class TacoFoe extends Ent {
@@ -1331,7 +1335,7 @@
       this.kind = kind;
       this.enemy = true; this.boss = true;
       this.name = kind === 'wrap' ? 'CRUNCHWRAP SUPREME' : 'BAJA BLAST';
-      this.hp = this.maxHp = 5;
+      this.hp = this.maxHp = 7;
       this.hb = { w: 18, h: 8 };
       this.state = 'drift'; this.t = kind === 'wrap' ? 70 : 130;
       this.hurtT = 0; this.stun = 0; this.kb = { x: 0, y: 0 }; this.cycle = 0; this.anim = 0; this.hop = 0;
@@ -1339,44 +1343,52 @@
     get partner() { return this.world && this.world.ents.find((e) => e instanceof TacoFoe && e !== this); }
     get angry() { const o = this.partner; return !o || o.state === 'down'; }
     hurtBox() { return [this.x - 12, this.y - 26, this.x + 12, this.y]; }
-    noBox() { return [this.x - 14, this.y - 30, this.x + 14, this.y + 2]; }
     hit() { G.audio.sfx('bump'); }
-    onNo(shot) {
-      if (this.state === 'down') return false;
+    // Lily takes a bite (the wrap) or a sip (the cup)
+    bitten(p) {
+      if (this.state === 'down') return;
       const w = this.world;
-      if (shot.weak) { w.pop(this.x, this.y - 38, this.kind === 'wrap' ? '...EXTRA SAUCE?' : '...A REFILL?', '#f8f8f0'); return true; }
+      // (winding up to fight back, it's all puffed up: no getting a bite in)
+      if (this.state === 'burst') { G.audio.sfx('bump'); w.pop(p.x, p.y - 30, this.kind === 'wrap' ? '*too crunchy!*' : '*lid\'s on!*', '#c8c0d8'); return; }
       this.hp--;
-      this.hurtT = 14;
-      const dx = this.x - shot.x, dy = this.y - shot.y, m = Math.hypot(dx, dy) || 1;
-      this.kb = { x: (dx / m) * 2.4, y: (dy / m) * 2.4 };
-      G.audio.sfx('hit');
+      this.hurtT = 8;
+      // (two bites in a row and it fights back: a burst all the way round, so bite and back off)
+      this.bit = (this.bit || 0) + 1;
+      const dx = this.x - p.x, dy = this.y - 12 - (p.y - 10), m = Math.hypot(dx, dy) || 1;
+      this.kb = { x: (dx / m) * 2.6, y: (dy / m) * 2.6 };
+      G.audio.sfx(this.kind === 'wrap' ? 'squelch' : 'gulp');
+      w.pop(p.x, p.y - 30, this.kind === 'wrap' ? 'CHOMP!' : 'SLUUURP!', '#f8f8f0');
       const ouch = this.kind === 'wrap' ? WRAP_OUCH : BAJA_OUCH;
-      w.pop(this.x, this.y - 38, ouch[(this.maxHp - this.hp) % ouch.length], this.kind === 'wrap' ? '#f8d080' : '#a8fff0');
+      w.pop(this.x, this.y - 40, ouch[(this.maxHp - this.hp) % ouch.length], this.kind === 'wrap' ? '#f8d080' : '#a8fff0');
+      if (this.state === 'roll') { this.state = 'dizzy'; this.t = 50; }
       if (this.hp <= 0) {
         this.state = 'down'; this.hurtT = 0; this.enemy = false;
         w.burst(this.x, this.y - 12, this.kind === 'wrap' ? ['#e8c070', '#5ac83a', '#e84030'] : ['#2ac8b8', '#a8fff0', '#ffffff'], 16, { speed: 1.6, life: 26 });
+        w.pop(this.x, this.y - 28, this.kind === 'wrap' ? '*all gone*' : '*empty*', '#f8f8f0');
         G.audio.sfx('poof');
         const o = this.partner;
         if (o && o.state !== 'down') { w.pop(o.x, o.y - 40, o.kind === 'wrap' ? 'MY COMBO!!' : 'NOOO! MY WRAP!', '#ff7878'); G.audio.sfx('yell'); }
         else G.script.run(G.SCRIPTS.tacoBossDefeated(this));
       }
-      return true;
     }
     // Freya's horn: both of them jump and stand there for a moment
     honked() { if (this.state === 'down') return; this.stun = 60; if (this.state === 'roll') { this.state = 'drift'; this.t = 50; } }
-    shoot(kind, a, sp) { this.world.add(new TacoShot(this.x, this.y - 12, Math.cos(a) * sp, Math.sin(a) * sp, kind)); }
+    shoot(kind, a, sp, dmg) { const s = this.world.add(new TacoShot(this.x, this.y - 12, Math.cos(a) * sp, Math.sin(a) * sp, kind)); if (dmg) s.dmg = dmg; return s; }
     update(w) {
       if (G.script.busy || this.state === 'down') return;
       this.anim++;
-      if (this.hurtT > 0) {
+      if (this.hurtT > 0 && this.state !== 'burst') {
         this.hurtT--;
         w.move(this, this.kb.x, 0); w.move(this, 0, this.kb.y);
         this.kb.x *= 0.8; this.kb.y *= 0.8;
         return;
       }
+      if (this.hurtT > 0) this.hurtT--;
       if (this.stun > 0) { this.stun--; return; }
+      if (this.bit >= 2 && (this.state === 'drift' || this.state === 'dizzy')) { this.bit = 0; this.state = 'burst'; this.t = 38; w.pop(this.x, this.y - 40, this.kind === 'wrap' ? 'HEY!!' : 'BACK OFF!!', '#ff7878'); }
       const p = G.play.player, dx = p.x - this.x, dy = p.y - this.y, dist = Math.hypot(dx, dy) || 1, mad = this.angry ? 1.35 : 1;
-      if (G.overlap(this.hurtBox(), p.hurtBox())) p.hurt(1, this.x, this.y);
+      // (touching it stings, but not while it's dizzy: that's the time to go take a bite)
+      if (this.state !== 'dizzy' && G.overlap([this.x - 9, this.y - 18, this.x + 9, this.y], p.hurtBox())) p.hurt(1, this.x, this.y);
       const aim = Math.atan2(dy, dx);
       if (this.state === 'drift') {
         // keep a little way off from Lily, sliding around her
@@ -1409,8 +1421,22 @@
           // (dizzy for a second after: a good time to tell it no)
           this.state = 'dizzy'; this.t = 70; w.pop(this.x, this.y - 38, '@_@', '#f8f8f0');
         }
+      } else if (this.state === 'burst') {
+        // (it shakes first: that's the warning)
+        if (this.t === 8) {
+          const n = 8;
+          // (a full heart: standing there chewing costs her)
+          for (let i = 0; i < n; i++) this.shoot(this.kind === 'wrap' ? ['lettuce', 'tomato', 'cheese'][i % 3] : 'ice', (i / n) * Math.PI * 2 + this.anim * 0.1, 1.3, 2);
+          G.audio.sfx(this.kind === 'wrap' ? 'squelch' : 'crack');
+        }
+        if (this.t === 8) {
+          // ...and it shoves off, away from her
+          const ax = this.x - p.x, ay = this.y - p.y, am = Math.hypot(ax, ay) || 1;
+          this.kb = { x: (ax / am) * 5, y: (ay / am) * 5 }; this.hurtT = 12;
+        }
+        if (--this.t <= 0) { this.state = 'drift'; this.t = 50; }
       } else if (this.state === 'dizzy') {
-        if (--this.t <= 0) { this.state = 'drift'; this.t = 60; }
+        if (--this.t <= 0) { this.state = 'drift'; this.t = 60; this.bit = 0; }
       } else if (this.state === 'spit') {
         // aimed soda blobs, one after another
         if (this.t % 16 === 0) { this.shoot('soda', aim + (Math.random() - 0.5) * 0.2, 1.6 * (this.angry ? 1.15 : 1)); G.audio.sfx('blip'); }
@@ -1440,7 +1466,7 @@
         return;
       }
       drawShadow(ctx, this.x, this.y, cx, cy, true);
-      const shake = (this.state === 'roll' && this.t > 0) || this.stun > 0 ? ((G.tick >> 1) % 2 ? 1 : -1) : 0;
+      const shake = (this.state === 'roll' && this.t > 0) || (this.state === 'burst' && this.t > 8) || this.stun > 0 ? ((G.tick >> 1) % 2 ? 1 : -1) : 0;
       const ox = x + shake, oy = y - Math.round(this.hop) - (this.state === 'drift' ? (this.anim >> 4) % 2 : 0);
       const flash = this.hurtT && (this.hurtT >> 1) & 1;
       if (this.kind === 'wrap') this.drawWrap(ctx, ox, oy, flash); else this.drawCup(ctx, ox, oy, flash);
@@ -1450,9 +1476,20 @@
     // a big grilled hexagon wrap on its edge, with a face, and the fillings peeking out of its seams
     drawWrap(ctx, x, y, flash) {
       const rolling = this.state === 'roll' && this.t <= 0, top = y - 28;
-      const rows = [];
-      for (let j = 0; j < 26; j++) { const half = 12 - Math.max(0, Math.abs(j - 12.5) - 6); rows.push(half); }
-      rows.forEach((half, j) => { ctx.fillStyle = flash ? '#ffffff' : j < 2 || j > 23 ? '#c89848' : '#e8c070'; ctx.fillRect(x - half, top + j, half * 2, 1); });
+      // (every bite Lily takes leaves a round bite mark out of its edge)
+      const bites = WRAP_BITES.slice(0, this.maxHp - this.hp);
+      const bitten = (px, py) => bites.some(([bx, by]) => (px - bx) ** 2 + (py - by) ** 2 < 17);
+      for (let j = 0; j < 26; j++) {
+        const half = 12 - Math.max(0, Math.abs(j - 12.5) - 6);
+        ctx.fillStyle = flash ? '#ffffff' : j < 2 || j > 23 ? '#c89848' : '#e8c070';
+        if (!bites.length) { ctx.fillRect(x - half, top + j, half * 2, 1); continue; }
+        let run = null;
+        for (let i = -half; i <= half; i++) {
+          const on = i < half && !bitten(i, j);
+          if (on && run == null) run = i;
+          if (!on && run != null) { ctx.fillRect(x + run, top + j, i - run, 1); run = null; }
+        }
+      }
       if (!flash) {
         ctx.fillStyle = '#b8883a';
         const g = rolling ? (G.tick >> 1) % 6 : 0;
@@ -1477,7 +1514,9 @@
     // a big teal cup with a white lid and a straw, a frosty face, and fizz coming off the top
     drawCup(ctx, x, y, flash) {
       const top = y - 34;
-      for (let j = 0; j < 26; j++) { const half = 9 - Math.floor(j / 9); ctx.fillStyle = flash ? '#ffffff' : j < 3 ? '#a8f0e8' : '#2ac8b8'; ctx.fillRect(x - half, top + 6 + j, half * 2, 1); }
+      // (every sip takes the soda down: the empty part of the cup goes pale)
+      const level = Math.round((26 * (this.maxHp - this.hp)) / this.maxHp);
+      for (let j = 0; j < 26; j++) { const half = 9 - Math.floor(j / 9); ctx.fillStyle = flash ? '#ffffff' : j < level ? '#cfe8e6' : j < level + 2 ? '#a8f0e8' : '#2ac8b8'; ctx.fillRect(x - half, top + 6 + j, half * 2, 1); }
       ctx.fillStyle = flash ? '#ffffff' : '#f0f0f0'; ctx.fillRect(x - 10, top + 3, 20, 4); ctx.fillStyle = flash ? '#ffffff' : '#c8c8d0'; ctx.fillRect(x - 10, top + 6, 20, 1);
       ctx.fillStyle = flash ? '#ffffff' : '#e85898'; ctx.fillRect(x + 2, top - 8, 2, 12); ctx.fillRect(x + 2, top - 8, 5, 2);
       if (flash) return;
@@ -4607,7 +4646,7 @@
   const eggmasIn = (w) => w.ents.find((e) => e instanceof EggmasBoss && !e.dead);
   // (Lily's Z says "No." everywhere else, so her label only changes on her turn against Father Eggmas)
   const lilyRelay = (w) => { const b = w && eggmasIn(w); return !!b && b.turn === 'lily'; };
-  Object.defineProperty(G.RELAY_LABEL, 'lily', { get: () => (G.play && lilyRelay(G.play.world) ? 'Toss' : 'NO.'), enumerable: true });
+  Object.defineProperty(G.RELAY_LABEL, 'lily', { get: () => (G.play && lilyRelay(G.play.world) ? 'Toss' : G.state && G.state.tacoFight ? 'Bite' : 'NO.'), enumerable: true });
 
   // Lily's turn: a taxidermy catalog, flung like a frisbee. A full wind-up sails straight out the way
   // she's facing; let go early and it flops onto the ditch a little way in front of her.

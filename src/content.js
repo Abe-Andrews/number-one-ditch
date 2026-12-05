@@ -19799,7 +19799,7 @@
         if (honk) { ctx.fillStyle = 'rgba(255,255,160,0.35)'; ctx.fillRect(x + 60, y + 10, 40, 14); }
       };
       w.freya = w.add(new G.NPC({ sprite: 'freya', name: 'Freya', x: 5 * 16 + 10, y: 9 * 16 + 12, dir: 'up', talk: function* () { yield G.say('Freya', 'I am NOT getting out of arm\'s reach of this car.'); } }));
-      w.honkT = 300;
+      w.honkT = 240;
       if (G.state.tacoFight) {
         w.add(new G.TacoFoe(5 * 16, 5 * 16 + 14, 'wrap'));
         w.add(new G.TacoFoe(11 * 16, 5 * 16 + 14, 'baja'));
@@ -19808,9 +19808,10 @@
     // Freya leans on the horn every so often: HONK, and they both stop to stare at her
     tick(w) {
       if (w.honkFlash > 0) w.honkFlash--;
+      const pl = G.play.player; if (pl && pl.biteT > 0) pl.biteT--;
       if (!G.state.tacoFight || G.script.busy || !w.ents.some((e) => e instanceof G.TacoFoe && e.state !== 'down')) return;
       if (--w.honkT > 0) return;
-      w.honkT = 440;
+      w.honkT = 380;
       w.honkFlash = 30;
       G.audio.sfx('honk');
       w.pop(4 * 16, 8 * 16 - 6, 'HONK!', '#f8f080');
@@ -19825,6 +19826,17 @@
     onEnter() {
       return (function* () { if (G.state.tacoFight) yield* S.tacoLotIntro(); })();
     },
+  };
+  // Lily's move in the fight (Z, from Player.startSwing): walk up and take a bite of the wrap, or a sip of
+  // the cup. Each one is a hit. A short wait between bites; nothing in reach, and she bites the air.
+  G.tacoBite = (p) => {
+    if (!G.state.tacoFight) return false;
+    if ((p.biteT || 0) > 0) return true;
+    const w = p.world, foe = w && w.ents.filter((e) => e instanceof G.TacoFoe && e.state !== 'down')
+      .map((e) => [e, Math.hypot(e.x - p.x, e.y - 12 - (p.y - 10))]).filter(([, d]) => d < 32).sort((a, b) => a[1] - b[1])[0];
+    if (foe) { p.dir = G.dirToward(foe[0].x - p.x, foe[0].y - p.y); foe[0].bitten(p); p.biteT = 30; }
+    else { G.audio.sfx('swing'); w.pop(p.x, p.y - 28, '*chomp*', '#a8a0b8'); p.biteT = 12; }
+    return true;
   };
   // the order comes to life (shorter after the first time)
   S.tacoLotIntro = function* () {
@@ -19850,8 +19862,9 @@
     yield G.banner('THE 2 AM RUN', 'LILY  vs.  HER USUAL', 170);
     if (!f.tacoFoeHow) {
       f.tacoFoeHow = true;
-      yield G.say(null, 'You\'re playing as {p}Lily{/}! {y}Hold Z{/} to wind up a {y}"No."{/} and let go to say it. Only a full "No." hurts them.');
-      yield G.say(null, 'A "No." swats toppings and ice cubes out of the air too. When the Crunchwrap rolls, get out of the way: it\'s dizzy after.');
+      yield G.say(null, 'You\'re playing as {p}Lily{/}! Walk right up and press {y}Z{/} to take a {y}bite{/} of the Crunchwrap, or a {y}sip{/} of the Baja Blast.');
+      yield G.say(null, 'Bumping into them stings, so bite and back off. Dodge the toppings and ice cubes. When the Crunchwrap rolls, get out of the way: it\'s dizzy after, and that\'s the time to dig in.');
+      yield G.say('Lily', 'I was going to eat you anyway.');
       yield G.say('Freya', 'And I\'ll be on the HORN. They hate the horn. Probably.');
     }
   };
@@ -19863,11 +19876,11 @@
     G.audio.sfx('bell');
     yield G.shakeCmd(24, 3);
     yield G.wait(40);
-    yield G.banner('YOU WIN!', 'Lily said no. To her own order.', 160);
+    yield G.banner('YOU WIN!', 'Lily ate her whole order. In battle.', 160);
     const stars = s.hp >= s.maxHp ? 3 : s.hp * 2 >= s.maxHp ? 2 : 1;
     s.tacoFight = null;
-    yield G.say('Freya', '...Did we just beat up our food?');
-    yield G.say('Lily', 'Our food started it.');
+    yield G.say('Freya', '...Did you just EAT them? While they were fighting you?');
+    yield G.say('Lily', 'They started it. And I was hungry.');
     yield G.say('Speaker', '*crackle* Wow. Okay. Thank you. Pull up to the window. Fresh ones. On the house.');
     yield G.say('Lily', 'Are THESE ones going to fight me?');
     yield G.say('Speaker', '*crackle* ...Probably not.');
