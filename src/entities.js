@@ -183,6 +183,32 @@
         return;
       }
 
+      // the boss rush's Double-Tap Dash (Romulus's branch): tap a direction twice, quickly, and he dashes that
+      // way, leaving a trail. With Zoomies nothing can hurt him mid-dash (see hurt)
+      if (G.state.rush && G.rushBoon && G.rushBoon('dash')) {
+        if (this.dashCool > 0) this.dashCool--;
+        if (this.dashT > 0) {
+          this.dashT--;
+          const [ddx, ddy] = DIRS[this.dashDir];
+          w.move(this, ddx * 4.2, 0, true); w.move(this, 0, ddy * 4.2, true);
+          this.moving = true; this.anim += 2;
+          if (this.dashT % 3 === 0 && G.RushCameo) w.add(new G.RushCameo('trail', this));
+          this.waterCheck(w);
+          return;
+        }
+        for (const k of ['left', 'right', 'up', 'down']) {
+          if (!inp.hit(k)) continue;
+          if (this.tapK === k && G.tick - this.tapT < 15 && !(this.dashCool > 0)) {
+            Object.assign(this, { dashT: 10, dashDir: k, dir: k, dashCool: 36, tapK: null });
+            G.audio.sfx('dash');
+            w.burst(this.x, this.y - 2, ['#d8d0c0', '#a89880', '#ffffff'], 6, { speed: 1.1, life: 14, size: 2 });
+            if (G.rushBoon('zoomies')) w.pop(this.x, this.y - 30, 'ZOOMIES!', '#f8e070');
+            break;
+          }
+          this.tapK = k; this.tapT = G.tick;
+        }
+      }
+
       // walking (on ice, Nate slides: he speeds up and slows down gradually).
       // With a song stuck in his head (the Globglogabgalab, no earplugs), left is right and up is down.
       const d0 = inp.dir(), d = G.play.earworm > 0 ? { x: -d0.x, y: -d0.y } : d0;
@@ -358,6 +384,8 @@
     hurt(dmg, sx, sy) {
       if (this.inv > 0 || G.script.busy || this.state === 'dead' || G.state.god) return;
       // (the boss rush: Romulus might block it, or Doron's footwork slip it)
+      // (Zoomies: nothing lands mid-dash)
+      if (G.state.rush && this.dashT > 0 && G.rushBoon && G.rushBoon('zoomies')) return;
       if (G.state.rush && G.rushGuard && G.rushGuard(this, dmg, sx, sy)) return;
       // (New Game+: everything hits half again as hard, rounded up)
       if (G.state.flags.ngPlus && !G.state.rush) dmg = Math.ceil(dmg * 1.5);
@@ -1597,6 +1625,9 @@
         const fromL = p.x - cam.x > G.W / 2;
         this.x = fromL ? edgeL : edgeR; this.y = p.y; this.tx = p.x + (fromL ? -22 : 22); this.ty = p.y;
         this.exit = this.x; this.dir = fromL ? 'right' : 'left';
+      } else if (kind === 'trail') {
+        // (the dash's trail: an afterimage that stays put and fades)
+        this.kind = 'ghost'; this.img = G.nateSprites()[p.dir][0]; this.h = G.nateSprites().h; this.vx = 0; this.vy = 0; this.t = 6;
       } else if (kind === 'ghost') {
         this.img = G.nateSprites()[p.dir][0]; this.h = G.nateSprites().h;
         const [ax, ay] = G.DIRS[p.dir];
@@ -1692,6 +1723,53 @@
     }
   }
   G.RushCameo = RushCameo;
+
+  // PACK LEADER (the boss rush, Romulus's branch): Romulus trots along with Nate through the fight, and every
+  // few seconds charges the boss, bites it (one hit, "CHOMP!") and runs back. Nothing can hurt him.
+  class RushBuddy extends Ent {
+    constructor(p) { super(p.x - 16, p.y + 4); Object.assign(this, { p, anim: 0, face: 1, st: 'follow', t: 150, pose: 'stand' }); }
+    get base() { return this.y; }
+    step(tx, ty, sp) {
+      const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
+      if (d <= sp) { this.x = tx; this.y = ty; return true; }
+      this.x += (dx / d) * sp; this.y += (dy / d) * sp; this.anim++;
+      if (Math.abs(dx) > 0.5) this.face = dx < 0 ? -1 : 1;
+      return false;
+    }
+    update(w) {
+      if (G.script.busy) return;
+      const p = this.p, b = w.rushBoss, alive = b && !b.dead && b.hp > 0 && b.state !== 'defeated' && !b.hidden && b.hit;
+      const run = () => ['run1', 'run2', 'run3', 'run2'][Math.floor(this.anim / 4) % 4];
+      if (this.st === 'follow') {
+        // at Nate's heel, the side he isn't facing
+        const tx = p.x + (p.dir === 'left' ? 18 : -18), ty = p.y + 4;
+        if (Math.hypot(tx - this.x, ty - this.y) > 6) { this.step(tx, ty, 1.8); this.pose = run(); } else { this.pose = (G.tick >> 5) & 1 ? 'happy' : 'stand'; this.face = p.x > this.x ? 1 : -1; }
+        if (--this.t <= 0 && alive) { this.st = 'charge'; G.audio.sfx('woof'); w.pop(this.x, this.y - 28, 'GET HIM!', '#f8c890'); }
+      } else if (this.st === 'charge') {
+        if (!alive) { this.st = 'back'; return; }
+        this.pose = run();
+        if (this.step(b.x, b.y - 2, 3.4) || Math.hypot(b.x - this.x, b.y - this.y) < 16) {
+          // (a bite always counts, even when the boss would shrug a hit off, like El EEENGLISH mid-strut)
+          // (so the boss's own block, like El EEENGLISH's "BLOCKED!", doesn't come into it, the bite takes the hit off
+          // directly; only a last hit goes through the boss's hit(), so its ending plays)
+          if (b.hp > 1) { b.hp -= 1; b.hurtT = Math.max(b.hurtT || 0, 10); }
+          else b.hit(1, this.x, this.y);
+          G.audio.sfx('hit'); w.pop(b.x, b.y - 40, 'CHOMP!', '#f8c890');
+          w.burst(b.x, b.y - 14, ['#ffffff', '#f8c890'], 6, { speed: 1.2, life: 16 });
+          this.st = 'back'; this.pose = 'bark';
+        }
+      } else {
+        this.pose = run();
+        if (this.step(p.x - 18, p.y + 4, 3)) { this.st = 'follow'; this.t = 240; }
+      }
+    }
+    draw(ctx, cx, cy) {
+      const set = G.spr.romulus[this.face < 0 ? 'left' : 'right'], img = set[this.pose] || set.stand;
+      drawShadow(ctx, this.x, this.y, cx, cy, true);
+      ctx.drawImage(img, Math.round(this.x - img.width / 2) - cx, Math.round(this.y - 22) - cy);
+    }
+  }
+  G.RushBuddy = RushBuddy;
 
   // ============================================================== HOME CRITTERS
   // Shared enemy plumbing for the home area: knockback, hurt flash, the Peace

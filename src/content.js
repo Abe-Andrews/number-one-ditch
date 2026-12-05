@@ -26973,6 +26973,8 @@
       if (id === 'shield') { px('#a8743a', [[3, 4, 6, 6], [1, 2, 3, 3], [8, 2, 3, 3]]); px('#5a3a1c', [[4, 6, 1, 1], [7, 6, 1, 1]]); px('#1c1414', [[5, 8, 2, 1]]); px('#e88a9a', [[5, 9, 2, 1]]); }
       if (id === 'wind') { px('#e83848', [[1, 2, 4, 4], [7, 2, 4, 4], [2, 6, 8, 2], [3, 8, 6, 1], [4, 9, 4, 1], [5, 10, 2, 1]]); px('#ffffff', [[5, 3, 2, 6], [3, 5, 6, 2]]); }
       if (id === 'glass') { px('#a8e0f8', [[3, 1, 6, 2], [2, 3, 8, 6], [3, 9, 6, 2]]); px('#ffffff', [[3, 3, 1, 3]]); px('#2a4a6a', [[6, 2, 1, 2], [5, 4, 1, 2], [6, 6, 1, 2], [7, 8, 1, 1]]); }
+      if (id === 'dash' || id === 'zoomies') { const c2 = id === 'dash' ? '#f8f8f0' : '#f8e070'; px(c2, [[1, 5, 4, 2], [5, 3, 2, 6], [7, 4, 2, 4], [9, 5, 2, 2]]); px('#9890a8', [[0, 3, 3, 1], [0, 8, 3, 1]]); }
+      if (id === 'pack') { px('#3a3a44', [[3, 4, 6, 6], [1, 1, 3, 4], [8, 1, 3, 4]]); px('#f8f8f0', [[4, 6, 4, 4]]); px('#1c1414', [[4, 5, 1, 1], [7, 5, 1, 1], [5, 8, 2, 1]]); px('#f8e070', [[0, 0, 1, 1], [11, 0, 1, 1]]); }
       if (id === 'eggs') { px('#f4ecd8', [[4, 1, 4, 1], [3, 2, 6, 7], [4, 9, 4, 1]]); px('#ffffff', [[4, 3, 1, 2]]); px('#f86858', [[9, 1, 1, 3], [10, 2, 1, 1]]); }
       return c;
     };
@@ -27034,9 +27036,9 @@
     ] },
     { id: 'romulus', name: 'ROMULUS', col: '#f8c890', nodes: [
       { icon: 'shield', name: 'Romulus Shield', desc: 'He blocks your first hit every fight.', cost: 1, give(s, b) { b.shield = 1; } },
-      { icon: 'fetch', name: 'Fetch!', desc: 'He brings you 2 packages every fight.', cost: 1, give(s, b) { b.fetch = 1; } },
-      { icon: 'shield', name: 'Romulus Shield II', desc: 'He blocks the first TWO hits a fight.', cost: 2, give(s, b) { b.shield = 2; } },
-      { icon: 'shield', name: 'Good Boy', desc: 'He blocks the first THREE hits a fight.', cost: 3, give(s, b) { b.shield = 3; } },
+      { icon: 'dash', name: 'Double-Tap Dash', desc: 'Tap a direction twice, fast, to dash.', cost: 1, give(s, b) { b.dash = 1; } },
+      { icon: 'zoomies', name: 'Zoomies', desc: 'Nothing can hurt you while you dash.', cost: 2, give(s, b) { b.zoomies = 1; } },
+      { icon: 'pack', name: 'Pack Leader', desc: 'Romulus fights with you, biting the boss.', cost: 3, give(s, b) { b.pack = 1; } },
     ] },
   ];
   // the rest reward after every boss: always these three
@@ -27117,6 +27119,8 @@
   function rushFightStart(r) {
     r.shield = boon('shield');
     r.hit = false;
+    // (Pack Leader: Romulus comes along for the fight)
+    if (boon('pack')) { const w = G.play.world, p = P(); if (w && p && !w.ents.some((e) => e instanceof G.RushBuddy && !e.dead)) w.add(new G.RushBuddy(p)); }
     // (Fetch!: Romulus brings two packages every fight)
     if (boon('fetch')) { const s = G.state; s.items.package = (s.items.package || 0) + 2; r.fetched = true; }
   }
@@ -27238,9 +27242,8 @@
       else if (e.enemy || junk.some((c) => c && e instanceof c)) e.dead = true;
     }
   }
+  // (one press on the menu's BOSS RUSH page starts it: the page already says what it is)
   S.rushStart = function* () {
-    const c = yield G.ask(null, 'Every boss, back to back. No saving, and if you faint the run is over. Ready?', ['Let\'s go', 'Not yet']);
-    if (c) return;
     G.play.autosave();
     G.audio.stop();
     yield G.fadeOut(20);
@@ -27292,7 +27295,9 @@
     b.dead = true;
     // (the shark tooth necklace: every boss beaten makes the next ones a little easier)
     if (boon('tooth')) { r.tooth = (r.tooth || 0) + 0.05; G.audio.sfx('tooth'); w.pop(p.x, p.y - 32, '+5% DAMAGE', '#f8f0d0'); }
-    yield G.wait(30);
+    // (and its name, in the banner: "<NAME> Defeated!")
+    yield G.banner(fight.name + ' Defeated!', null, 100);
+    yield G.wait(10);
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
     // (partway through the family round: straight on to the next of them, no rest, no point yet)
     if (fight.group && RUSH[r.i].group === fight.group) { yield G.fadeOut(20); yield* S.rushNext(); return; }
