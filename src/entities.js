@@ -357,7 +357,7 @@
     hurt(dmg, sx, sy) {
       if (this.inv > 0 || G.script.busy || this.state === 'dead' || G.state.god) return;
       // (the boss rush: Romulus might block it, or Doron's footwork slip it)
-      if (G.state.rush && G.rushGuard && G.rushGuard(this, dmg)) return;
+      if (G.state.rush && G.rushGuard && G.rushGuard(this, dmg, sx, sy)) return;
       // (New Game+: everything hits half again as hard, rounded up)
       if (G.state.flags.ngPlus && !G.state.rush) dmg = Math.ceil(dmg * 1.5);
       if (this.state === 'pipe') G.pipe.stop(); // a hit knocks the pipe out of his mouth
@@ -1556,6 +1556,139 @@
     }
   }
   G.TacoFoe = TacoFoe;
+
+  // ============================================================== BOSS RUSH CAMEOS
+  // Little scenes over a rush fight, for the power-ups (they don't stop the fight):
+  //  romulus: Romulus Shield. He dives in between Nate and whatever hit him, plants his feet and barks
+  //    (the hit bounces off), then runs off the screen.
+  //  romulusSit: the start of a fight with the shield: he trots in, sits by Nate for a moment, and trots off.
+  //  hannah: Second Wind. Hannah runs in from the edge of the screen with her first-aid kit, patches him
+  //    up (hearts float up), says her line, and runs back out.
+  //  ghost: Doron's Footwork. A fading afterimage where Nate was, sliding the other way.
+  // a sprite in solid cyan, for the dodge's afterimage (kept per sprite)
+  const ghostCache = new Map();
+  function ghostTint(img) {
+    if (ghostCache.has(img)) return ghostCache.get(img);
+    const c = G.canvas(img.width, img.height), x = c.getContext('2d');
+    x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#78e0ff'; x.fillRect(0, 0, img.width, img.height);
+    ghostCache.set(img, c);
+    return c;
+  }
+  class RushCameo extends Ent {
+    constructor(kind, p, sx, sy) {
+      super(p.x, p.y);
+      Object.assign(this, { kind, p, t: 0, anim: 0, z: 0, face: 1 });
+      const cam = G.play.cam, edgeL = cam.x - 14, edgeR = cam.x + G.W + 14;
+      if (kind === 'romulus') {
+        // a spot between Nate and the hit, and he dives in from behind Nate
+        const dx = sx - p.x, dy = sy - p.y, m = Math.hypot(dx, dy) || 1;
+        this.tx = p.x + (dx / m) * 18; this.ty = p.y + (dy / m) * 10 + 2;
+        this.x0 = p.x - (dx / m) * 26; this.y0 = p.y - (dy / m) * 14;
+        this.x = this.x0; this.y = this.y0; this.face = dx < 0 ? -1 : 1;
+        this.exit = this.face > 0 ? edgeR : edgeL;
+      } else if (kind === 'romulusSit') {
+        const fromL = p.x - cam.x > G.W / 2;
+        this.x = fromL ? edgeL : edgeR; this.y = p.y + 4; this.tx = p.x + (fromL ? -24 : 24); this.ty = p.y + 4;
+        this.face = fromL ? 1 : -1; this.exit = this.x;
+      } else if (kind === 'hannah') {
+        const fromL = p.x - cam.x > G.W / 2;
+        this.x = fromL ? edgeL : edgeR; this.y = p.y; this.tx = p.x + (fromL ? -22 : 22); this.ty = p.y;
+        this.exit = this.x; this.dir = fromL ? 'right' : 'left';
+      } else if (kind === 'ghost') {
+        this.img = G.nateSprites()[p.dir][0]; this.h = G.nateSprites().h;
+        const [ax, ay] = G.DIRS[p.dir];
+        this.vx = -ay * 2.2 || 2.2; this.vy = ax * 1.1;
+      }
+    }
+    get base() { return this.y + (this.kind === 'ghost' ? -1 : 1); }
+    walkTo(tx, ty, sp) {
+      const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
+      if (d <= sp) { this.x = tx; this.y = ty; return true; }
+      this.x += (dx / d) * sp; this.y += (dy / d) * sp; this.anim++;
+      if (Math.abs(dx) > 0.5) this.face = dx < 0 ? -1 : 1;
+      return false;
+    }
+    update(w) {
+      this.t++;
+      const k = this.kind;
+      if (k === 'ghost') { this.x += this.vx; this.y += this.vy; this.vx *= 0.88; this.vy *= 0.88; if (this.t > 20) this.dead = true; return; }
+      if (k === 'romulus') {
+        if (this.t <= 9) {
+          // the dive: a quick arc over to the spot
+          const f = this.t / 9;
+          this.x = this.x0 + (this.tx - this.x0) * f; this.y = this.y0 + (this.ty - this.y0) * f; this.z = Math.sin(f * Math.PI) * 12;
+          this.pose = 'run2';
+          if (this.t === 9) { this.z = 0; G.audio.sfx('woof'); w.pop(this.x, this.y - 30, 'WOOF!', '#f8c890'); this.ring = 1; }
+        } else if (this.t <= 40) {
+          this.pose = (this.t >> 3) & 1 ? 'bark' : 'stand';
+          if (this.ring) this.ring++;
+        } else {
+          this.pose = ['run1', 'run2', 'run3', 'run2'][Math.floor(this.anim / 4) % 4];
+          this.walkTo(this.exit, this.y, 3.2);
+          if (Math.abs(this.x - this.exit) < 4) this.dead = true;
+        }
+        return;
+      }
+      if (k === 'romulusSit') {
+        if (this.phase !== 'sit' && this.phase !== 'go') {
+          this.pose = ['run1', 'run2', 'run3', 'run2'][Math.floor(this.anim / 4) % 4];
+          if (this.walkTo(this.tx, this.ty, 2.4)) { this.phase = 'sit'; this.t = 0; this.face = this.p.x > this.x ? 1 : -1; G.audio.sfx('woof'); }
+        } else if (this.phase === 'sit') {
+          this.pose = this.t < 16 ? 'bark' : 'happy';
+          if (this.t > 70) this.phase = 'go';
+        } else {
+          this.pose = ['run1', 'run2', 'run3', 'run2'][Math.floor(this.anim / 4) % 4];
+          this.walkTo(this.exit, this.y, 2.6);
+          if (Math.abs(this.x - this.exit) < 4) this.dead = true;
+        }
+        return;
+      }
+      if (k === 'hannah') {
+        if (!this.phase) {
+          this.moving = true;
+          if (this.walkTo(this.tx, this.ty, 3.4)) { this.phase = 'help'; this.t = 0; this.moving = false; this.dir = this.p.x > this.x ? 'right' : 'left'; }
+        } else if (this.phase === 'help') {
+          if (this.t % 9 === 1) w.burst(this.p.x, this.p.y - 16, ['#f86868', '#ffffff', '#f8a8c8'], 3, { speed: 0.6, up: 1.4, life: 30, size: 2 });
+          if (this.t === 2) w.pop(this.x, this.y - 34, 'UP YOU GET!', '#f8a8c8');
+          if (this.t > 54) { this.phase = 'go'; this.dir = this.exit < this.x ? 'left' : 'right'; }
+        } else {
+          this.moving = true;
+          this.walkTo(this.exit, this.y, 3.4);
+          if (Math.abs(this.x - this.exit) < 4) this.dead = true;
+        }
+      }
+    }
+    draw(ctx, cx, cy) {
+      const k = this.kind;
+      if (k === 'ghost') {
+        // two cyan afterimages, the far one fainter
+        const g = ghostTint(this.img), a = 1 - this.t / 20;
+        ctx.save();
+        for (const [f, al] of [[1, 0.8], [1.9, 0.4]]) { ctx.globalAlpha = al * a; ctx.drawImage(g, Math.round(this.p.x + (this.x - this.p.x) * f - 8) - cx, Math.round(this.p.y + (this.y - this.p.y) * f - this.h + 2) - cy); }
+        ctx.restore();
+        return;
+      }
+      if (k === 'hannah') {
+        const S = G.sprites.hannah;
+        drawShadow(ctx, this.x, this.y, cx, cy);
+        ctx.drawImage(S[this.dir][walkFrame(this.anim, this.moving)], Math.round(this.x - 8) - cx, Math.round(this.y - S.h + 2) - cy);
+        // her first-aid kit, held out to him while she patches him up
+        if (this.phase === 'help') { const kit = G.spr.firstAidIcon, s = this.dir === 'right' ? 1 : -1; ctx.drawImage(kit, Math.round(this.x + s * 5 - kit.width / 2) - cx, Math.round(this.y - 10 + ((this.t >> 3) & 1)) - cy, Math.round(kit.width * 0.75), Math.round(kit.height * 0.75)); }
+        return;
+      }
+      // Romulus
+      const set = G.spr.romulus[this.face < 0 ? 'left' : 'right'], img = set[this.pose] || set.stand;
+      drawShadow(ctx, this.x, this.y, cx, cy, true);
+      // (the shockwave of the bark, when the hit bounces off him)
+      if (this.ring && this.ring < 18) {
+        ctx.save(); ctx.globalAlpha = 1 - this.ring / 18; ctx.strokeStyle = '#f8e8c8'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(Math.round(this.x) - cx + 0.5, Math.round(this.y - 10) - cy + 0.5, 6 + this.ring * 1.4, 4 + this.ring * 0.9, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.drawImage(img, Math.round(this.x - img.width / 2) - cx, Math.round(this.y - 22 - this.z) - cy);
+    }
+  }
+  G.RushCameo = RushCameo;
 
   // ============================================================== HOME CRITTERS
   // Shared enemy plumbing for the home area: knockback, hurt flash, the Peace

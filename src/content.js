@@ -26762,7 +26762,7 @@
   // in their own arenas. The run plays on a copy of the save (G.state.rush keeps the real one), so
   // nothing that happens here touches the story: G.writeSave leaves it alone, and the flags each fight
   // flips only change the copy. Bosses have more health (RUSH_HP, or a fight's own hp), hearts don't
-  // drop, and Hannah can't patch anyone up. The run starts at three hearts, and after every boss the
+  // drop, and Hannah can't patch anyone up. The run starts at five hearts, and after every boss the
   // player picks a power-up (rushRest, RUSH_PICKS). The clock is hidden till the end (personal best: s.rushTime). Faint once and the run is over (G.rushEnd). Each boss's usual ending, hints and
   // phase scenes are swapped out at the bottom of this section. The prize, the first time: a golden rock
   // hammer (s.items.goldHammer: same hits as the old one, just gold).
@@ -26837,7 +26837,7 @@
   G.rushClock = rushClock;
   G.rushOk = () => !G.state.playAs && !G.state.night && !G.flashback && !G.play.bossFight();
 
-  // ---- power-ups between fights. The run starts at three hearts; after every boss, pick one of three.
+  // ---- power-ups between fights. The run starts at five hearts (up to ten with Heart Containers); after every boss, pick one of three.
   // They stack (each has a cap) and last the whole run: r.boons[id] = how many. Damage boons don't touch
   // the hits themselves: each boss starts with that much less health (rushDamage), so they work on every
   // attack in the game, Lily's "No." included.
@@ -26874,7 +26874,7 @@
   // the NEXT one you'd get (n = how many you have), and what it does
   const RUSH_PICKS = {
     heal: { max: 99, w: 0, ok: (s) => s.hp < s.maxHp, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
-    heart: { max: 7, w: 4, name: (n) => 'Heart Container' + ROMAN[n + 1], desc: () => 'One more heart, and it comes full.', take(s) { s.maxHp += 2; s.hp += 2; } },
+    heart: { max: 5, w: 4, name: (n) => 'Heart Container' + ROMAN[n + 1], desc: () => 'One more heart, and it comes full.', take(s) { s.maxHp += 2; s.hp += 2; } },
     wind: { max: 1, w: 2, name: () => 'Second Wind', desc: () => 'Faint once: Hannah gets you back up.', take() {} },
     might: { max: 6, w: 4, name: (n) => 'Heavy Hammer' + ROMAN[n + 1], desc: (n) => 'Hit 25% harder (x' + (1 + 0.25 * (n + 1)).toFixed(2) + ' in all).', take() {} },
     speed: { max: 3, w: 3, name: (n) => 'Quick Hands' + ROMAN[n + 1], desc: () => 'Swings, eggs and No\'s, 15% faster.', take() {} },
@@ -26904,18 +26904,23 @@
     r.hit = false;
   }
   // a hit is coming (from Player.hurt): Romulus blocks it, or Doron's footwork slips it
-  G.rushGuard = (p) => {
+  G.rushGuard = (p, dmg, sx, sy) => {
     const r = G.state.rush;
     if (!r) return false;
     const w = p.world;
     if (r.shield > 0) {
+      // Romulus dives in between Nate and the hit (G.RushCameo), and it bounces off him
       r.shield--; p.inv = 50;
-      G.audio.sfx('woof'); w.pop(p.x, p.y - 32, 'ROMULUS BLOCKS IT!', '#f8c890');
-      w.burst(p.x, p.y - 12, ['#a8743a', '#f8f8f0'], 8, { speed: 1.2, life: 18 });
+      w.add(new G.RushCameo('romulus', p, sx == null ? p.x + 20 : sx, sy == null ? p.y : sy));
+      w.pop(p.x, p.y - 46, 'BLOCKED!', '#f8c890');
       return true;
     }
     const d = DODGE[boon('dodge')] || 0;
-    if (d && Math.random() < d) { p.inv = 30; G.audio.sfx('dash'); w.pop(p.x, p.y - 32, 'SLIPPED IT!', '#9ae0ff'); return true; }
+    if (d && Math.random() < d) {
+      // Doron's footwork: an afterimage slides off where he was
+      p.inv = 30; G.audio.sfx('dash'); w.add(new G.RushCameo('ghost', p)); w.pop(p.x, p.y - 32, 'SLIPPED IT!', '#9ae0ff');
+      return true;
+    }
     r.hit = true;
     return false;
   };
@@ -26927,8 +26932,8 @@
     s.hp = Math.min(s.maxHp, 4);
     p.state = 'walk'; p.inv = 120;
     G.audio.sfx('heart');
-    p.world.pop(p.x, p.y - 34, 'HANNAH: UP YOU GET!', '#f8a8c8');
-    p.world.burst(p.x, p.y - 14, ['#f86868', '#ffffff', '#f8a8c8'], 14, { speed: 1.3, up: 1, life: 26, size: 2 });
+    // Hannah runs in with her first-aid kit, patches him up, and runs back out (G.RushCameo)
+    p.world.add(new G.RushCameo('hannah', p));
     return true;
   };
   // the rest between fights: pick one
@@ -26984,8 +26989,8 @@
   function rushBegin() {
     const home = G.state, s = JSON.parse(JSON.stringify(home)), f = s.flags;
     s.rush = { home: JSON.stringify(home), i: 0, t0: s.playTime || 0, x: 'package', boons: {}, tooth: 0 };
-    // (everybody starts the rush at three hearts, and builds up from there)
-    Object.assign(s, { playAs: null, follower: null, maxHp: 6, hp: 6, xItem: 'package' });
+    // (everybody starts the rush at five hearts, and builds up from there)
+    Object.assign(s, { playAs: null, follower: null, maxHp: 10, hp: 10, xItem: 'package' });
     Object.assign(s.items, { hammer: true, pipe: true, rod: true, bidet: true, chicken: true, earplugs: true, bait: false, package: 3, eggs: 12, doosh: 0, tacoBag: 0, firstAid: 0, bidetWater: G.BIDET_MAX });
     Object.assign(f, { doronDeal: true, hadDoosh: true, ateDoosh: true, ateTaco: true, tacoRunDone: true, kitGot: true, menuTaught: true, signal_crack: true });
     Object.assign(f, { bossFinishHint: true, popRefillHint: true, tylerBlockHint: true, romSoakHint: true });
@@ -27034,7 +27039,8 @@
     if (fight.song) G.audio.play(fight.song);
     yield G.fadeIn(20);
     yield G.banner(fight.name, 'Boss ' + G.sayable(r.i + 1) + ' of ' + G.sayable(RUSH.length), 110);
-    if (r.shield) { const p = P(); w.pop(p.x, p.y - 32, 'Romulus has your back.', '#f8c890'); G.audio.sfx('woof'); }
+    // (with the shield, Romulus trots in, sits by Nate a moment, and trots off: he's got his back)
+    if (r.shield) { const p = P(); w.add(new G.RushCameo('romulusSit', p)); w.pop(p.x, p.y - 32, 'Romulus has your back.', '#f8c890'); }
   };
   // a boss goes down: straight to the rest, and on to the next one
   S.rushDown = function* (b) {
