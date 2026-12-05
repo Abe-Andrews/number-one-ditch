@@ -3364,11 +3364,12 @@
     yield G.say(null, 'Nate\'s phone buzzes. And buzzes. And buzzes.');
     yield G.say(null, '{c}~ FAMILY GROUP CHAT ~{/}');
     yield G.text('Lily', 'nate');
-    yield G.text('Lily', 'the news says people are hearing HO HO HO coming out of the old andover mines');
-    yield G.text('Lily', 'slowly. they said it was SLOW');
-    yield G.text('Abe', 'wait. andover. didnt michelle go "antiquing" up there the week of the move');
-    yield G.text('Abe', 'nate. NATE. you know what this means');
-    yield G.say('Nate', '...No. It can\'t be.');
+    // (no hint at who it is: that waits for the box)
+    yield G.text('Lily', 'the news says people are hearing weird noises coming out of the old andover mines');
+    yield G.text('Lily', 'a deep voice. really slow');
+    yield G.text('Abe', 'probably just a bat');
+    yield G.text('Lily', 'bats dont have deep voices abe');
+    yield G.say('Nate', '...I should go take a look.');
     yield G.text('Lily', 'i am never going to andover. ever');
     f.fcAwake = true;
     G.audio.sfx('secret');
@@ -20003,8 +20004,8 @@
       ['Lily', 'It\'s 2:40 in the morning. Make it a quick one.'],
       ['Freya', 'Is it weird that this is my favorite part of the whole week?'],
       ['Lily', '...Not weird. Same.'],
-      f.mikeyBeaten ? ['Freya', 'So your family\'s fighting an egg now? Like, a whole egg?'] : ['Freya', 'Did Mikey REALLY show up with heart balloons?'],
-      f.mikeyBeaten ? ['Lily', 'Father Eggmas. Yeah. Nate\'s handling it. Mostly. With help.'] : ['Lily', 'Heart-SHAPED ones. I said no. I\'ll say it again.'],
+      // (once Mikey's beaten, Freya asks about the egg; before that, nothing here)
+      ...(f.mikeyBeaten ? [['Freya', 'So your family\'s fighting an egg now? Like, a whole egg?'], ['Lily', 'Father Eggmas. Yeah. Nate\'s handling it. Mostly. With help.']] : []),
       ['Lily', 'But this part? 2 AM, a Crunchwrap, you? This part\'s mine.'],
       ['Freya', 'Same time tomorrow?'],
       ['Lily', '...Obviously.'],
