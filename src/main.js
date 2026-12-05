@@ -232,17 +232,18 @@
     // Booby-trapped package explosion (also used for the gift prank, harmless).
     explode(x, y, harmful) {
       const w = this.world;
-      // (the boss rush's first fight, El EEENGLISH: a bigger blast, so a new run gets off to a fair start)
-      const big = !!(G.state.rush && w.rushBoss && G.ElEnglish && w.rushBoss instanceof G.ElEnglish);
+      // (the boss rush: a bigger blast than the story's, biggest in the first fight so a new run gets off to a
+      // fair start; and every package that catches the boss stuns it)
+      const rush = G.state.rush, first = !!(rush && rush.i === 0);
+      const R = rush ? (first ? 40 : 34) : 28;
       G.audio.sfx('boom');
       this.shake(14, 3);
-      w.fx.push({ x, y, vx: 0, vy: 0, circle: true, r: big ? 38 : 26, max: big ? 20 : 14, life: 14, color: '#fff4c0' });
+      w.fx.push({ x, y, vx: 0, vy: 0, circle: true, r: R - 2, max: rush ? (first ? 20 : 17) : 14, life: 14, color: '#fff4c0' });
       w.burst(x, y, ['#ffffff', '#f8d850', '#ff9a28', '#e83848'], 18, { speed: 2.2, life: 18, size: 3 });
       w.burst(x, y, ['#d83038', '#3878d8', '#38a048', '#f8d040', '#ffffff'], 16, { speed: 1.6, up: 1.5, g: 0.06, life: 42, size: 2 });
       w.burst(x, y, ['#8a8a94', '#b0b0b8', '#6a6a74'], 10, { speed: 0.6, up: 0.4, life: 34, size: 4 });
       w.pop(x, y - 22, 'BANG!', '#ff9a28');
       if (!harmful) return;
-      const R = big ? 40 : 28;
       // (most things are hit from their feet; anything with a blastReach, like the cracked wall in the
       // mine, is hit from the nearest edge of its box, plus that much extra)
       const away = (e) => {
@@ -254,6 +255,7 @@
         if (e.dead || away(e) > R) continue;
         if (e.bomb) e.bomb(x, y);
         else if (e.enemy) e.hit(2, x, y);
+        if (rush && e === w.rushBoss && !e.dead && e.state !== 'defeated' && e.hp > 0) G.stun(e, 90);
       }
       const p = this.player;
       // (the player's own danger zone stays the usual size, even when the blast is bigger)

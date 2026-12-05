@@ -27097,7 +27097,15 @@
       },
     };
   }
-  // a fight starts: Romulus gets in position, the hit-free streak starts over
+  // (in the rush, a stun freezes any boss: some bosses' own code doesn't check for one, so their update is
+  // wrapped to wait out stunT first. A package stuns the rush boss: see G.play.explode)
+  function rushStunnable(b) {
+    if (!b || b.rushWrapped) return;
+    const up = b.update;
+    b.update = function (w) { if (this.stunT > 0 && this.state !== 'defeated' && !G.script.busy) { this.stunT--; return; } return up.call(this, w); };
+    b.rushWrapped = true;
+  }
+    // a fight starts: Romulus gets in position, the hit-free streak starts over
   function rushFightStart(r) {
     r.shield = boon('shield');
     r.hit = false;
@@ -27232,6 +27240,7 @@
     G.play.loadMap(fight.map, fight.at[0] * 16 + 8, fight.at[1] * 16 + 14, fight.at[2], true);
     G.areaBanner.t = 0;
     const w = G.play.world, b = w.rushBoss = fight.start(w);
+    rushStunnable(b);
     rushClean(w);
     // (the rush's extra health, less however much harder Nate hits now)
     // (New Game+'s half-again health goes in here too, so it can't stack on top afterward)
@@ -27289,6 +27298,7 @@
     m.hp = m.maxHp = Math.max(1, Math.ceil((m.maxHp * 1.25 * (G.state.flags.ngPlus && m.maxHp >= 6 ? 1.5 : 1)) / rushDamage())); m.ngScaled = true;
     w.disco = 2;
     yield* rushPhase('boss', 'RHONDA\'S ROOMMATE!', '#f8a0d0');
+    rushStunnable(m); w.rushBoss = m;
     m.wake();
   });
   inRush('tylerPhase', () => rushPhase('tyler2', 'THE MOSASAUR TOOTH!!!', '#ff6a5a'));
