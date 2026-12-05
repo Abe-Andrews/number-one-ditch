@@ -790,7 +790,9 @@
       // (Manual: the instruction booklet, src/manual.js)
       // (New Game+ shows up once any file has cleared the Boss Rush: it has the golden hammer)
       const ngReady = [1, 2, 3].some((n) => { const sv = G.readSave(n); return sv && sv.items && sv.items.goldHammer && !sv.admin; });
-      this.opts = (G.hasSave() ? ['Continue', 'Load File', 'New Game'] : ['New Game']).concat(ngReady ? ['New Game+'] : [], 'Admin', 'Manual', 'Get the App');
+      // (Admin is hidden: up, down, left, right three times on this screen makes it appear, till the page reloads)
+      this.opts = (G.hasSave() ? ['Continue', 'Load File', 'New Game'] : ['New Game']).concat(ngReady ? ['New Game+'] : [], G.adminShown ? ['Admin'] : [], 'Manual', 'Get the App');
+      this.code = [];
       // which landmarks drift by: the places the latest save has been to
       const v = ((G.hasSave() && G.readSave(G.latestSave())) || {}).visited || {};
       this.reached = [['campus'], ['fair'], ['home'], ['cbbtToll', 'cbbt'], ['chkd'], ['ditchFinal', 'ditchDay']]
@@ -800,6 +802,16 @@
     update() {
       this.t++;
       const inp = G.input;
+      // the secret: up, down, left, right, three times over, and Admin shows up on the menu
+      if (!G.adminShown) {
+        for (const k of ['up', 'down', 'left', 'right']) if (inp.hit(k)) this.code.push(k);
+        if (this.code.length > 12) this.code.splice(0, this.code.length - 12);
+        if (this.code.length === 12 && this.code.every((k, i) => k === ['up', 'down', 'left', 'right'][i % 4])) {
+          G.adminShown = true; G.audio.sfx('secret');
+          const at = this.opts.indexOf('Manual');
+          this.opts.splice(at < 0 ? this.opts.length : at, 0, 'Admin');
+        }
+      }
       // (up goes up and down goes down, wrapping around)
       if (inp.hit('up') || inp.hit('down')) { this.sel = (this.sel + (inp.hit('up') ? this.opts.length - 1 : 1)) % this.opts.length; G.audio.sfx('menu'); }
       if (inp.hit('a') || inp.hit('start')) {
