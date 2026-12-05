@@ -27018,7 +27018,7 @@
     ] },
     { id: 'hammer', name: 'HAMMER', col: '#f8d850', nodes: [
       { icon: 'might', name: 'Heavy Hammer', desc: 'Hit 25% harder.', cost: 1, give(s, b) { b.might = (b.might || 0) + 1; } },
-      { icon: 'helping', name: 'Second Helping', desc: 'Every 10 hammer hits: half a heart back.', cost: 1, give(s, b) { b.helping = 1; } },
+      { icon: 'helping', name: 'Second Helping', desc: 'Every 10 hammer hits: a heart back.', cost: 1, give(s, b) { b.helping = 1; } },
       { icon: 'might', name: 'Heavy Hammer II', desc: '50% harder again (x1.75 in all).', cost: 2, give(s, b) { b.might = (b.might || 0) + 2; } },
       { icon: 'glass', name: 'Glass Cannon', desc: 'Hit twice as hard. Lose a max heart.', cost: 3, give(s, b) { b.glass = 1; s.maxHp -= 2; s.hp = Math.min(s.hp, s.maxHp); } },
     ] },
@@ -27145,14 +27145,14 @@
     r.hit = true;
     return false;
   };
-  // a hammer hit lands (from Player.swingHits): Second Helping gives half a heart back every 10 on a boss
+  // a hammer hit lands (from Player.swingHits): Second Helping gives a heart back every 10 on a boss
   G.rushHammerHit = (e) => {
     const r = G.state.rush;
     if (!r || !boon('helping') || !e.boss) return;
     r.helpHits = (r.helpHits || 0) + 1;
     if (r.helpHits % 10) return;
     const s = G.state, p = G.play.player;
-    if (s.hp < s.maxHp) { G.play.healQ += 1; G.audio.sfx('gulp'); p.world.pop(p.x, p.y - 32, 'SECOND HELPING!', '#f8c8a8'); }
+    if (s.hp < s.maxHp) { G.play.healQ += 2; G.audio.sfx('gulp'); p.world.pop(p.x, p.y - 32, 'SECOND HELPING!', '#f8c8a8'); }
   };
   // fainting (from G.play.die): Hannah's Second Wind gets him back up, once
   G.rushRevive = () => {
@@ -27301,6 +27301,13 @@
     if (r.i >= RUSH.length) { G.audio.sfx('fanfare'); G.rushEnd.enter(true); return; }
     // (partway through the family round: straight on to the next of them, no rest, no point yet)
     if (fight.group && RUSH[r.i].group === fight.group) { yield G.fadeOut(20); yield* S.rushNext(); return; }
+    // (every third boss beaten, the family round counting as one: a heart container, one more max heart, full)
+    if (rushShown(r.i) % 3 === 0) {
+      s.maxHp += 2; s.hp += 2;
+      G.audio.sfx('heart');
+      w.burst(p.x, p.y - 16, ['#f86868', '#ffffff', '#f8a8c8'], 12, { speed: 1.2, up: 1, life: 26, size: 2 });
+      yield G.banner('HEART CONTAINER!', 'Every third boss beaten: one more heart.', 110);
+    }
     G.audio.play('house');
     // a skill point for the boss (two for the first), a rest reward, then the skill tree
     r.points = (r.points || 0) + (r.i === 1 ? 2 : 1);
