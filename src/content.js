@@ -26009,6 +26009,33 @@
       break;
     }
   };
+  // which enemies a save has run into, from the maps it's been to (for saves from before G.state.seen
+  // existed: G.seedSeen, called from src/main.js). Moved here from the old manual.
+  const FOES_BY_MAP = [
+    { k: 'Six', maps: ['campus'] },
+    { k: 'Corncob', maps: ['homeDown', 'homeUp'] },
+    { k: 'CerealBox', maps: ['homeDown', 'homeUp'] },
+    { k: 'Firework', maps: ['homeDown', 'homeUp'] },
+    { k: 'Snapdragon', maps: ['home'] },
+    { k: 'Gourd', maps: ['home'] },
+    { k: 'Bird', maps: ['home'] },
+    { k: 'Bear', maps: ['home'] },
+    { k: 'Bat', maps: ['andoverOld', 'andoverMine', 'andoverFlood', 'andoverDeep'] },
+    { k: 'Mimic', maps: ['andoverMine', 'andoverFlood', 'andoverDeep'] },
+    { k: 'Tommyknocker', maps: ['andoverMine', 'andoverFlood', 'andoverDeep'] },
+    { k: 'Seagull', maps: ['cbbt', 'cbbtMid'] },
+    { k: 'RofoPop', maps: ['chesTunnel'] },
+    { k: 'YellowCable', maps: ['condoStorage'] },
+    { k: 'Goose', maps: ['condo'] },
+    { k: 'HypnoBaby', maps: ['chkdLobby', 'chkdWard'] },
+    { k: 'BassinetBaby', maps: ['chkdWard'] },
+    { k: 'BlowupSnowman', maps: ['ditchRoad'] },
+    { k: 'WireDeer', maps: ['ditchRoad'] },
+    { k: 'Nutcracker', maps: ['ditchRoad'] },
+    { k: 'HenMinion', maps: ['ditchFinal'] },
+    { k: 'Egglet', maps: ['ditchFinal'] },
+  ];
+  G.seedSeen = (s) => { const v = s.visited || {}; for (const e of FOES_BY_MAP) if (e.maps.some((mm) => v[mm])) s.seen[e.k] = 1; };
   // ---- the title screen parade (an easter egg, nothing counts it): leave the title alone for two minutes and
   // everybody Nate's met walks across the bottom, family first, then every boss he's fought, in the order he
   // met them. Only the ones the latest save has met: the family by party and flags, bosses by save.seen (every

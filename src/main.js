@@ -311,7 +311,7 @@
     },
 
     // anything hostile on screen goes in s.seen, by its class name. (A save from before this
-    // starts out with whatever its visited maps say it must have run into: G.seedSeen, manual.js.)
+    // starts out with whatever its visited maps say it must have run into: G.seedSeen, content.js.)
     noteSeen() {
       const s = G.state, w = this.world, c = this.cam;
       if (!s || !w || s.rush) return;
@@ -680,7 +680,7 @@
 
       G.script.update();
       this.world.update();
-      // remember every enemy and boss Nate has run into (the manual's ENEMIES and BOSSES pages)
+      // remember every enemy and boss Nate has run into (the title parade uses it)
       if (G.tick % 15 === 0) this.noteSeen();
       this.bidetTick();
       this.refillTick();
@@ -789,10 +789,10 @@
       G.fade = 0;
       this.t = 0;
       this.sel = 0;
-      // (Manual: the instruction booklet, src/manual.js)
       // (Admin is hidden: up, down, left, right three times on this screen makes it appear, till the page reloads)
       // (New Game+ is off the menu)
-      this.opts = (G.hasSave() ? ['Continue', 'Load File', 'New Game'] : ['New Game']).concat(G.adminShown ? ['Admin'] : [], 'Manual', 'Get the App');
+      // (Get the App: only on the website; the downloaded app already is one)
+      this.opts = (G.hasSave() ? ['Continue', 'Load File', 'New Game'] : ['New Game']).concat(G.adminShown ? ['Admin'] : [], /^https?:$/.test(location.protocol) ? ['Get the App'] : []);
       this.code = [];
       // (the parade: two minutes with no buttons and everybody Nate's met walks across)
       this.idle = 0; this.parade = null; this.paradeT = 0;
@@ -815,7 +815,8 @@
         if (this.code.length > 12) this.code.splice(0, this.code.length - 12);
         if (this.code.length === 12 && this.code.every((k, i) => k === ['up', 'down', 'left', 'right'][i % 4])) {
           G.adminShown = true; G.audio.sfx('secret');
-          const at = this.opts.indexOf('Manual');
+          const at = this.opts.indexOf('Get the App');
+          // (in the downloaded app there's no Get the App: Admin goes last)
           this.opts.splice(at < 0 ? this.opts.length : at, 0, 'Admin');
         }
       }
@@ -832,8 +833,6 @@
           G.files.enter('load');
         } else if (opt === 'Admin') {
           G.adminPick.enter();
-        } else if (opt === 'Manual') {
-          G.manual.enter(this);
         } else if (opt === 'Get the App') {
           G.appGet.enter(this);
         } else if (opt === 'New Game+') {
@@ -1353,8 +1352,13 @@
 
   // (a fixed 60 steps a second, whatever the screen's refresh rate: 120Hz screens don't run fast)
   const STEP = 1000 / 60;
-  let acc = 0, last = performance.now();
-  function frame(now) {
+  let acc = 0, last = performance.now(), rafAlive = false;
+  // (the game's heartbeat: the browser's animation frames. If none come, as when a web view thinks it isn't
+  // really on screen, a plain timer keeps time instead, till the frames start)
+  function frame(now) { rafAlive = true; step(now); requestAnimationFrame(frame); }
+  const fallback = () => { if (rafAlive) return; step(performance.now()); setTimeout(fallback, 16); };
+  setTimeout(fallback, 500);
+  function step(now) {
     acc += Math.min(100, now - last);
     last = now;
     if (G.paused) acc = 0;
@@ -1369,7 +1373,6 @@
     G.scene.draw(ctx);
     G.drawOverlays(ctx);
     if (G.paused) G.drawPaused(ctx);
-    requestAnimationFrame(frame);
   }
 
   // ---- pausing: the game stops (and goes quiet) when its tab or window loses focus, or on P.
@@ -1399,17 +1402,17 @@
   G.version = (() => { const sc = [...document.scripts].find((x) => /main\.js\?v=/.test(x.src)); return sc ? 'v' + sc.src.split('?v=')[1] : 'dev'; })();
   G.notice = null;
 
-  // ---- GET THE APP (title screen): install the game as an app on a Mac or Windows computer. It's a
-  // web app: the browser installs it with its own icon and window, sw.js keeps every file so it plays
-  // offline, and it updates itself on each new version. (A real .app or .exe would need paid Apple and
-  // Microsoft signing, or both systems block it with scary warnings.) Chrome and Edge can install it
-  // with one button (G.installPrompt, from beforeinstallprompt); Safari on a Mac uses File > Add to
-  // Dock; Firefox can't install apps at all. The screen is a page over the game (like the manual), so
-  // the steps are big and readable. Its text is picked for the browser it's open in.
+  // ---- GET THE APP (title screen, website only): one click to a choice of Mac or Windows. Each is a real
+  // download with its own copy of the game (tools/build-apps.sh builds them into download/): the Mac one is
+  // a small app around the system's web view, serving the game's files from inside itself; the Windows one
+  // is the game's files and a launcher that opens them in Microsoft Edge's app mode. Neither needs the
+  // internet or this website. (Neither is signed: Macs and Windows ask once before opening them.)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && G.version !== 'dev' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
     // (not on this computer's test server: a cached copy there would hide every edit until the cache reset)
     addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=' + G.version.slice(1)).catch(() => {}));
   }
+  // (running from the downloaded app: the Mac app's own nod:// files, or Windows' file://, not the website)
+  G.isApp = !/^https?:$/.test(location.protocol);
   G.installPrompt = null; G.appInstalled = false;
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); G.installPrompt = e; if (G.appGet.root) G.appGet.render(); });
   addEventListener('appinstalled', () => { G.appInstalled = true; G.installPrompt = null; if (G.appGet.root) G.appGet.render(); });
@@ -1429,6 +1432,10 @@
 #appget b{color:#fff4b0}
 #appget .btn{display:inline-block;margin:10px 0 4px;padding:12px 22px;font:inherit;font-size:17px;font-weight:bold;color:#1c1424;background:#78e070;border:0;border-radius:8px;cursor:pointer}
 #appget .btn:hover{background:#98f090}
+#appget .pick{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+#appget .pick .btn{text-decoration:none;margin:0}
+#appget .btn.alt{background:#5a4e70;color:#f0e8ff}
+#appget .btn.alt:hover{background:#6a5e80}
 #appget .ok{color:#78e070;font-weight:bold}
 #appget .note{font-size:13px;color:#a8a0b8}
 #appget .url{color:#78c8f8;word-break:break-all}
@@ -1451,43 +1458,18 @@
       return { mac: /Macintosh|Mac OS X/.test(ua), win: /Windows/.test(ua), edge, chrome, firefox, safari, standalone, web: /^https?:$/.test(location.protocol) };
     },
     render() {
-      const E = this.env(), url = location.href.split('#')[0].split('?')[0];
-      const where = E.win ? '<b>Windows:</b> it\'s in the Start menu (and there\'s a shortcut on your desktop).' : E.mac ? '<b>Mac:</b> it\'s in your Applications folder' + (E.chrome ? ' (in <b>Chrome Apps</b>)' : E.edge ? ' (in <b>Edge Apps</b>)' : '') + ', and in Launchpad. Drag it to your Dock to keep it handy.' : 'Look for <b>Number One Ditch</b> with your other apps.';
-      const saves = '<p class="note">Your save files come with you: the app and this page share them.</p>';
-      let body, canRemove = true;
-      if (E.standalone || this.done || G.appInstalled) {
-        body = `<p class="ok">${E.standalone ? 'You\'re playing the app right now.' : 'Installed!'}</p>
-<p>${where}</p><p>It opens in its own window, plays without the internet, and updates itself when there's a new version.</p>${saves}`;
-      } else if (!E.web) {
-        canRemove = false;
-        body = `<p>To install the game, open it from its web address first:</p><p class="url">https://abe-andrews.github.io/number-one-ditch/</p><p>Then choose <b>Get the App</b> again.</p>`;
-      } else if (G.installPrompt) {
-        body = `<p>Press the button. Your browser will ask if you want to install it: click <b>Install</b>.</p>
-<button class="btn" id="appget-go">Install the game</button>
-<p class="note">(Or press <kbd>Z</kbd>.)</p>
-<p>When it's done: ${where}</p>${saves}`;
-      } else if (E.safari && E.mac) {
-        body = `<ol><li>Click <b>File</b> in the menu bar at the very top of your screen.</li><li>Click <b>Add to Dock…</b></li><li>Click <b>Add</b>.</li></ol>
-<p>That's it: the game is in your Dock now, and in your Applications folder. It opens in its own window and plays without the internet.</p>
-<p class="note">Needs macOS Sonoma (14) or newer. If you don't see Add to Dock, open this page in Chrome or Edge instead. The Dock app keeps its own save files, separate from Safari's.</p>`;
-      } else if (E.chrome || E.edge) {
-        body = `<ol><li>Look at the right end of the address bar for the <b>install icon</b> (a little screen with a down arrow) and click it.</li><li>Click <b>Install</b>.</li></ol>
-<p class="note">Don't see the icon? ${E.edge ? 'Click the <b>···</b> menu (top right), then <b>Apps</b>, then <b>Install this site as an app</b>.' : 'Click the <b>⋮</b> menu (top right), then <b>Cast, save, and share</b>, then <b>Install page as app</b>.'}</p>
-<p>When it's done: ${where}</p>${saves}`;
-      } else if (E.firefox) {
-        canRemove = false;
-        body = `<p>Firefox can't install apps, sorry.</p><p>Open this page in <b>Chrome</b> or <b>Edge</b>${E.mac ? ' (or <b>Safari</b>)' : ''}:</p><p class="url">${url}</p><p>Then choose <b>Get the App</b> on the title screen again.</p>`;
-      } else {
-        canRemove = false;
-        body = `<p>Open this page in <b>Chrome</b> or <b>Edge</b>${E.mac ? ' (or <b>Safari</b>)' : ''}, then choose <b>Get the App</b> again:</p><p class="url">${url}</p>`;
-      }
-      const remove = E.mac ? 'To remove it later: drag it from your Applications folder to the Trash.' : E.win ? 'To remove it later: right-click it in the Start menu and choose Uninstall.' : '';
+      const E = this.env();
+      // two real downloads, each with its own copy of the whole game: it runs from the computer, with no
+      // internet and nothing from this website. (Built by tools/build-apps.sh into download/.)
+      const mac = `<a class="btn${E.mac ? '' : ' alt'}" href="download/Number-One-Ditch-Mac.zip" download>Download for Mac</a>`;
+      const win = `<a class="btn${E.win ? '' : ' alt'}" href="download/Number-One-Ditch-Windows.zip" download>Download for Windows</a>`;
       this.root.innerHTML = `<div class="card"><h1>Get the App</h1>
-<p class="lead">Put <b>Journey to the Number One Ditch</b> on this computer as its own app: its own icon, its own window, and it plays without the internet.</p>
-${body}${remove && canRemove && !E.standalone ? `<p class="note">${remove}</p>` : ''}
+<p class="lead">Download <b>Journey to the Number One Ditch</b> as its own app. It plays without the internet, all on your computer.</p>
+<div class="pick">${E.win ? win + mac : mac + win}</div>
+<p class="note"><b>Mac:</b> open the download, then drag <b>Number One Ditch</b> into your Applications folder. The first time, right-click it and choose <b>Open</b>, then <b>Open</b> again (Macs ask about apps that aren't from the App Store). On newer Macs: if it says it can't be opened, go to <b>System Settings &gt; Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+<p class="note"><b>Windows:</b> right-click the download, choose <b>Extract All</b>, then open the folder and double-click <b>Play Number One Ditch</b>. If Windows asks, choose <b>Open</b> or <b>More info &gt; Run anyway</b>. It opens in its own window using Microsoft Edge, which comes with Windows.</p>
+<p class="note">Save files in the app are separate from this website's.</p>
 <p class="back"><kbd>X</kbd> or <kbd>Esc</kbd> to go back</p></div>`;
-      const go = document.getElementById('appget-go');
-      if (go) go.addEventListener('click', () => this.install());
     },
     install() {
       const e = G.installPrompt;
@@ -1511,7 +1493,7 @@ ${body}${remove && canRemove && !E.standalone ? `<p class="note">${remove}</p>` 
   };
   G.bugReport = () => {
     const s = G.state || {}, w = G.play && G.play.world, p = G.play && G.play.player, f = s.flags || {};
-    const sceneName = G.scene === G.play ? 'playing' : G.scene === G.title ? 'title screen' : G.scene === G.gameOver ? 'fainted' : G.scene === G.manual ? 'manual' : 'menu';
+    const sceneName = G.scene === G.play ? 'playing' : G.scene === G.title ? 'title screen' : G.scene === G.gameOver ? 'fainted' : 'menu';
     const last = (G.dialogLog || []).slice(-3).map((l) => (l.who ? l.who + ': ' : '') + l.text).join(' / ');
     const lines = [
       'Journey to the Number One Ditch: bug report', 'Version: ' + G.version, 'When: ' + new Date().toString(), 'Where: ' + sceneName,

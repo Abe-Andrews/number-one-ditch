@@ -452,6 +452,11 @@ G.audio = (function () {
   // if the file can't load, the tune in G.SONGS under the same name plays instead.
   const recorded = {}; // name -> AudioBuffer, or false if it failed
   let recSource = null;
+  // a file's bytes. In the downloaded app the game runs from the computer's own files, where browsers won't
+  // fetch() (Windows' Edge app mode) but will still load them the older way, with XMLHttpRequest
+  const getBytes = (file) => (location.protocol === 'file:'
+    ? new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('GET', file); x.responseType = 'arraybuffer'; x.onload = () => (x.response ? ok(x.response) : no()); x.onerror = no; x.send(); })
+    : fetch(file).then((r) => r.arrayBuffer()));
   function startRecorded(name, file) {
     song = { name, recorded: true };
     const go = (buf) => {
@@ -466,7 +471,7 @@ G.audio = (function () {
       recSource.start();
     };
     if (name in recorded) { go(recorded[name]); return; }
-    fetch(file).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
+    getBytes(file).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
       .then((buf) => { recorded[name] = buf; go(buf); }, () => { recorded[name] = false; go(false); });
   }
 
@@ -579,7 +584,7 @@ G.audio = (function () {
       try { h.src.stop(now + sec + 0.05); } catch (e) { /* already stopped */ }
     };
     if (file in recorded) go(recorded[file]);
-    else fetch(file).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
+    else getBytes(file).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
       .then((buf) => { recorded[file] = buf; go(buf); }, () => { recorded[file] = false; go(false); });
     const stop0 = h.stop; h.stop = () => { stop0(); end(); };
     return h;
@@ -592,7 +597,7 @@ G.audio = (function () {
   function loadBuf(file) {
     if (!ctx || file in recorded || loading[file]) return;
     loading[file] = true;
-    fetch(file).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
+    getBytes(file).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
       .then((buf) => { recorded[file] = buf; }, () => { recorded[file] = false; }).then(() => { delete loading[file]; });
   }
 

@@ -1,0 +1,9 @@
+Journey to the Number One Ditch
+
+To play: double-click "Play Number One Ditch".
+
+It opens in its own window (using Microsoft Edge, which comes with Windows) and plays
+from the files in this folder: no internet needed.
+
+If Windows asks before opening it, choose Open (or More info, then Run anyway).
+Keep the "game" folder next to the launcher.
