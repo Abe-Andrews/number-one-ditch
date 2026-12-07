@@ -212,7 +212,7 @@
     { id: 'family', name: 'Family Reunion', desc: 'Get the whole family together.', ok: (s) => ['doron', 'lily', 'abe', 'hannah'].every((id) => (s.party || []).includes(id)) },
     { id: 'puffs', name: 'Smoke Signals', desc: 'Puff 50 songs on the pipe.', ok: (s) => stat(s, 'songs') >= 50, secret: true },
     { id: 'songs', name: 'Songbird', desc: 'Learn every pipe song.', ok: () => G.SIGNALS.every((sg) => sg.known()), secret: true },
-    { id: 'taco', name: 'Fourthmeal', desc: 'Make the 2 AM Taco Bell run.', ok: (s) => s.flags.tacoRunDone, secret: true },
+    { id: 'taco', name: 'Deluxe Cravings Box', desc: 'Make the 2 AM Taco Bell run.', ok: (s) => s.flags.tacoRunDone, secret: true },
     { id: 'hiphop', name: 'The Shopping Cart', desc: 'Make it through Dad\'s hip hop class.', ok: (s) => s.flags.hipHopDone, secret: true },
     { id: 'club', name: 'Bookworm', desc: 'Read every book in Hannah\'s book club.', ok: (s) => s.flags.clubDone, secret: true },
     { id: 'nicuStars', name: 'Charge Nurse', desc: 'Get three stars on every NICU shift.', ok: () => G.nicuAllStars(), secret: true },

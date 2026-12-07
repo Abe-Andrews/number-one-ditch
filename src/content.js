@@ -335,7 +335,7 @@
   const st = () => G.state, fl = () => G.state.flags;
   G.ITEMS = {
     tacoBag: {
-      kind: 'gear', equip: true, name: 'Fourthmeal', short: 'Fourthmeal', icon: () => G.spr.tacoBag,
+      kind: 'gear', equip: true, name: 'Deluxe Cravings Box', short: 'Cravings Box', icon: () => G.spr.tacoBag,
       desc: 'A Taco Bell bag from Lily\'s 2 AM run: bean burritos and somebody\'s Crunchwrap. Press X to eat it and get every heart back. Holds 2. Lily can always do another run.',
       has: () => (st().items.tacoBag || 0) > 0 || !!fl().tacoRunDone,
     },
@@ -821,7 +821,7 @@
     if (s.party.includes('abe')) add('Abe\'s reach', G.abeReachCount() >= G.ABE_REACH_TOTAL && 'All found!', G.sayable(G.abeReachCount()) + '/' + G.sayable(G.ABE_REACH_TOTAL) + ' found', 'Anywhere', 'With Abe along, check things that are way up high (press Z under them): the tall hedge up by Anette\'s... and places you\'ve already been: home, the fair, the mines.', [G.abeReachCount(), G.ABE_REACH_TOTAL]);
     if (f.lilySaved && s.party.includes('lily')) {
       if (!f.tacoRunMet) side.push({ name: 'Lily\'s phone', status: 'It keeps buzzing', kind: 'rumor', where: 'Home - Lily\'s room', hint: 'Lily\'s phone keeps buzzing on her bed upstairs. It\'s always Freya.' });
-      else add('The 2 AM Taco Bell run', f.tacoRunDone && 'Fourthmeal!', 'Sneak out with Lily', 'Home - Lily\'s room', 'Check Lily\'s bed. Sneak out at 2 AM without waking Mom or Dad, then order for the whole car at the drive-thru.');
+      else add('The 2 AM Taco Bell run', f.tacoRunDone && 'Cravings Box!', 'Sneak out with Lily', 'Home - Lily\'s room', 'Check Lily\'s bed. Sneak out at 2 AM without waking Mom or Dad, then order for the whole car at the drive-thru.');
     }
     if (f.mattMet && f.tylerBeaten && !s.items.boatKey) side.push({ name: 'Matt\'s boat', status: 'Matt has something for you', kind: 'rumor', where: 'The Bay - Island 2', hint: 'The tunnel is open again. Matt Oliver is still fishing off Island 2, and he wants to see you.' });
     if (f.mattMet) add('Fishing with Matt Oliver', f.tollPaid && 'Toll paid!', G.sayable(Math.min(s.teeth, 500)) + '/500 teeth', 'The Bay - Island 2', 'Matt Oliver\'s boat is tied up on Island 2. Catch fish for his survey and he pays you in shark teeth.', [Math.min(s.teeth, 500), 500]);
@@ -19569,7 +19569,7 @@
   //     a BAJA BLAST (G.TacoFoe), and Lily tells them no. Freya honks from the car. G.state.tacoFight is set
   //     for the fight (fainting comes back to its start).
   //  4. THE PARKING LOT (hangoutCmd), and the morning after (S.tacoMorning): a Taco Bell bag in the recycling.
-  // The first run gets Nate the Fourthmeal bag (items.tacoBag); every run after restocks it. Best stars (by
+  // The first run gets Nate the Deluxe Cravings Box (items.tacoBag); every run after restocks it. Best stars (by
   // hearts left): flags.tacoStars. Flags: tacoRunMet, tacoRunDone, tacoSneakHow, tacoFoeMet, tacoFoeHow, nateOrder.
   const TACO_MAX = 2;
   G.night = () => !!(G.state && G.state.night);
@@ -19596,7 +19596,7 @@
   };
   S.lilySauce = function* () {
     yield G.say(null, 'A shoebox stuffed with hot sauce packets. Hundreds of them. Mild, Hot, Fire, Diablo.');
-    yield G.say(null, 'Every packet has a little message on it. This one says: ' + ['"Will you be my Fourthmeal?"', '"It\'s not a phase."', '"Call your mother."', '"2 AM is a lifestyle."', '"Don\'t tell Mom."', '"Is this your card?"'][Math.floor(Math.random() * 6)]);
+    yield G.say(null, 'Every packet has a little message on it. This one says: ' + ['"Will you be my Cravings Box?"', '"It\'s not a phase."', '"Call your mother."', '"2 AM is a lifestyle."', '"Don\'t tell Mom."', '"Is this your card?"'][Math.floor(Math.random() * 6)]);
     yield G.say(null, 'Taped to the lid: a receipt. 2:07 AM.');
     if (G.with('lily')) yield G.say('Lily', 'That\'s my collection. Don\'t organize it. It\'s organized.');
   };
@@ -20184,9 +20184,9 @@
     lily.dir = 'down';
     if (first) {
       yield G.say('Lily', '*whispering* Here. I saved you some. Don\'t say I never do anything for you.');
-      yield G.itemGet(G.spr.tacoBag, 'Lily slips Nate a bag: {y}Fourthmeal{/}! Set it to X and eat it to get every heart back. (Holds 2. Lily can always do another run.)');
+      yield G.itemGet(G.spr.tacoBag, 'Lily slips Nate a bag: {y}Deluxe Cravings Box{/}! Set it to X and eat it to get every heart back. (Holds 2. Lily can always do another run.)');
       yield G.say('Lily', '*whispering* Yours is the bean burritos. The Crunchwrap is MINE.');
-    } else yield G.itemGet(G.spr.tacoBag, 'Lily slips Nate a bag. {y}Fourthmeal{/} restocked (2 of 2).');
+    } else yield G.itemGet(G.spr.tacoBag, 'Lily slips Nate a bag. {y}Deluxe Cravings Box{/} restocked (2 of 2).');
     for (const n of cast) n.dead = true;
     G.play.setFollower('lily', true);
     G.play.autosave();
@@ -26074,17 +26074,24 @@
     if (party.includes('abe') || f.condoScare) out.push(person('abe'));
     if (party.includes('hannah')) out.push(person('hannahCasual'));
     if (f.romulusMet) out.push(dog);
-    const B = [0, 0, 9999, 9999];
+    // (every boss, in the order the story meets them; not Father Eggmas, who's already on the title screen, or
+    // the Globglogabgalab, who stays in the basement)
+    const B = [0, 0, 9999, 9999], ARENA = { x0: -9999, y0: -9999, x1: 9999, y1: 9999, pond: { x: -9999, y: -9999, rx: 1, ry: 1 } };
     boss('ElEnglish', 34, () => new G.ElEnglish(0, 0));
     boss('MikeyBoss', 26, () => new G.MikeyBoss(0, 0));
     boss('IceJJ', 26, () => new G.IceJJ(0, 0));
     if (seen.TacoFoe) { boss('TacoFoe', 30, () => new G.TacoFoe(0, 0, 'wrap')); boss('TacoFoe', 30, () => new G.TacoFoe(0, 0, 'baja')); }
     boss('TwoLiter', 40, () => new G.TwoLiter(0, 0, B));
     boss('TylerBoss', 26, () => new G.TylerBoss(0, 0));
-    boss('Romulus', 30, () => new G.Romulus(0, 0, 'roam'));
+    boss('GiantRomulus', 60, () => new G.GiantRomulus(0, 0, ARENA));
     boss('ShoolbyBones', 44, () => new G.ShoolbyBones(0, 0, B, []));
     boss('Rhonda', 26, () => new G.Rhonda(0, 0));
+    boss('RhondaRoomie', 26, () => new G.RhondaRoomie(0, 0, B));
     boss('MechaBaby', 40, () => new G.MechaBaby(0, 0, B));
+    // the finale: the family, possessed, one by one (Romulus is the big possessed one)
+    for (const id of ['doron', 'dad', 'lily', 'michelle', 'abe']) boss('Possessed', 28, () => new G.Possessed(id, 0, 0, B));
+    boss('PossessedRomulus', 60, () => new G.PossessedRomulus(0, 0, ARENA));
+    boss('Possessed', 28, () => new G.Possessed('hannah', 0, 0, B));
     boss('AugustHam', 44, () => new G.AugustHam(0, 0, B));
     boss('OldIron', 44, () => new G.OldIron(0, 0));
     boss('FatherChristmas', 40, () => new G.FatherChristmas(0, 0, B));
@@ -27115,7 +27122,7 @@
     heart: { kind: 'heart', max: 99, name: () => 'Two Heart Containers', desc: () => 'Two more max hearts, and they come full.', take(s) { s.maxHp += 4; s.hp += 4; } },
     heal: { kind: 'heal', max: 99, w: 3, name: () => 'Catch Your Breath', desc: () => 'Two hearts back, right now.', take(s) { s.hp = Math.min(s.maxHp, s.hp + RUSH_HEAL); } },
     kit: { kind: 'heal', max: 99, w: 2, name: () => 'First-Aid Kit', desc: () => 'Hannah patches you up: ' + (rushKitHeal() / 2) + ' hearts back.', take(s) { s.hp = Math.min(s.maxHp, s.hp + rushKitHeal()); } },
-    feast: { kind: 'heal', max: 99, w: 1, name: () => 'Fourthmeal', desc: () => 'Every heart back, right now.', take(s) { s.hp = s.maxHp; } },
+    feast: { kind: 'heal', max: 99, w: 1, name: () => 'Deluxe Cravings Box', desc: () => 'Every heart back, right now.', take(s) { s.hp = s.maxHp; } },
     // (the middle slot can be a utility item instead of a heal)
     packages: { kind: 'heal', max: 99, w: 2, name: () => 'Booby-Trapped Packages', desc: () => 'Three more. They stun most bosses.', take(s) { s.items.package = (s.items.package || 0) + 3; s.xItem = 'package'; } },
     dozen: { kind: 'heal', max: 99, w: 2, name: () => 'A Dozen Eggs', desc: () => '+12 eggs. Henrietta fires them from X.', take(s) { s.items.eggs = (s.items.eggs || 0) + 12; s.xItem = 'chicken'; } },
