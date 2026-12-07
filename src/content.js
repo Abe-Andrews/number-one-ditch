@@ -839,7 +839,7 @@
     if (f.hamSign) add('The World\'s Largest August Ham', f.hamBeaten && 'Seen it!', f.hamOpen ? 'The door is open' : f.daleTooth ? 'Bring Dale his tooth' : f.daleQuest ? 'Find Dale\'s lucky tooth' : f.hamDoor ? 'Back in 5 minutes' : 'It\'s right there', 'Aurora',
       f.hamOpen ? 'Dale gave you the key. The shop is two doors down from the museum.' : f.daleTooth ? 'Dale is digging at the pile.' : f.daleQuest ? 'Sift the pile for Dale\'s lucky tooth: a big megalodon with a hole drilled through it, on a string.' : f.hamDoor ? 'The door is locked. Somebody in Aurora has to know whose place this is. Try the museum.' : 'Try the door.');
     // (no name until Nate's seen him: it'd spoil the surprise)
-    if (f.fcAwake) add(f.fcMet ? 'Father Christmas' : 'Investigate the mines', f.fcBeaten, 'The deep stope', 'Andover - the tunnels', 'A cave-in shook loose off the east stope of the Andover tunnels.');
+    if (f.fcAwake) add(f.fcMet ? 'Father Christmas' : 'Investigate the mines', f.fcBeaten, 'The deep stope', 'Andover - the tunnels', 'A cave-in shook loose off the northeast stopes of the Andover tunnels.');
     if (f.snackQuest) {
       const n = (s.items.candyCorn ? 1 : 0) + (s.items.doritos ? 1 : 0);
       add('Dad\'s snacks', f.snacksDone, n === 2 ? 'Bring them to Dad' : G.sayable(n) + '/2 snacks', 'Home', n === 2 ? 'Dad is in his workshop.' : 'Candy corn: Mom hides it somewhere. Doritos: follow the muddy tracks.', [n, 2]);
@@ -3246,7 +3246,7 @@
       Object.assign(count('Every photo', G.photosFound(), G.PHOTOS.length, 'Everywhere', 'See the Photos page in COLLECTABLES. Every photo has a hint.'), { core: true }),
       count('Every pipe song', G.SIGNALS.filter((sg) => sg.known()).length, G.SIGNALS.length, 'Everywhere', 'People teach them along the way. Ask around, and don\'t skip the side quests.'),
       count('Every heart container', Math.floor((s.maxHp - 6) / 2), HEARTS, 'Everywhere', 'Gus, the Chem Final, Mom\'s stand, and most of the hardest things on this list.'),
-      post(f.fcAwake ? row(f.fcMet ? 'Father Christmas' : 'Investigate the mines', f.fcBeaten, 'Andover - the deep stope', 'A cave-in opened up off the east stope of the tunnels.') : row('???', false, '???', 'Finish everything else on this list, and see what wakes up.')),
+      post(f.fcAwake ? row(f.fcMet ? 'Father Christmas' : 'Investigate the mines', f.fcBeaten, 'Andover - the deep stope', 'A cave-in opened up off the northeast stopes of the tunnels.') : row('???', false, '???', 'Finish everything else on this list, and see what wakes up.')),
       post(f.fcBeaten ? row('Boss Rush', s.items.goldHammer, 'Aurora - Dan Hurd', 'Dan Hurd has it, at the fossil pile in Aurora. Every boss, back to back, without fainting.') : row('???', false, '???', 'One more thing comes after that.')),
     ];
   };
@@ -3649,8 +3649,8 @@
 
   // ================================================================ THE ANDOVER MINES (rock collecting)
   // Nate's favorite place to explore: the old iron mines of Andover, Sussex
-  // County, NJ (worked before the Revolution; the Continental Congress ran them
-  // for cannonballs and steel). Smash dump piles and mineral veins to collect
+  // County, NJ (worked before the Revolution; Congress seized them in 1778 and
+  // the iron went to the Continental Army, much of it for steel). Smash dump piles and mineral veins to collect
   // real specimens; crush them at Van Wickle's jaw crusher for rewards.
   const RARITY = [
     { name: 'Common', color: '#f8f8f0' },
@@ -3663,20 +3663,20 @@
   // crush: what the jaw crusher turns it into (teeth / eggs / packages / none)
   G.ROCKS = [
     // the Andover mines
-    { id: 'hematite', name: 'Hematite', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'Andover\'s red iron ore: the biggest hematite deposit in New Jersey. Scratch it on tile and the streak is reddish brown.' },
-    { id: 'magnetite', name: 'Magnetite', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'Black iron ore that sticks to a magnet. Andover and Sulphur Hill shipped as much as 400,000 tons of iron ore.' },
+    { id: 'hematite', name: 'Hematite', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'Andover\'s red iron ore: the most extensive hematite deposit in New Jersey. Scratch it on tile and the streak is reddish brown.' },
+    { id: 'magnetite', name: 'Magnetite', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'Black iron ore that sticks to a magnet. Together, Andover and Sulphur Hill produced as much as 400,000 tons of iron ore.' },
     { id: 'calcite', name: 'Calcite', area: 'andover', r: 0, crush: { eggs: 12 }, fact: 'Soft and milky white, and it fizzes in acid. It came up with the ore. Crushed, it\'s calcium grit for the chickens.' },
-    { id: 'marble', name: 'Franklin Marble', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'The white, sugary marble of the New Jersey Highlands, over a billion years old. The iron ore formed in rock like this.' },
+    { id: 'marble', name: 'Franklin Marble', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'The white, sugary marble of the New Jersey Highlands, over a billion years old. The famous zinc ores of Franklin and Sterling Hill, in the same county, formed in it.' },
     { id: 'quartz', name: 'Quartz', area: 'andover', r: 0, crush: { teeth: 5 }, fact: 'Clear six-sided crystals. Hardness 7: it scratches glass. Found almost everywhere, loved anyway.' },
     { id: 'jasper', name: 'Jasper', area: 'andover', r: 1, crush: { teeth: 10 }, fact: 'Opaque red quartz, colored by iron. Old reports list jasper right alongside Andover\'s ore.' },
-    { id: 'garnet', name: 'Garnet', area: 'andover', r: 1, crush: { teeth: 15 }, fact: 'Little red-brown twelve-sided crystals. Garnet has been recorded at the Andover Iron Mine.' },
-    { id: 'pyrite', name: 'Pyrite', area: 'andover', r: 1, crush: { package: 2 }, fact: 'Fool\'s gold. Strike it with steel and it sparks. Sulphur Hill next door was named for its sulfur-rich ore.' },
+    { id: 'garnet', name: 'Garnet', area: 'andover', r: 1, crush: { teeth: 15 }, fact: 'Little red-brown twelve-sided crystals. Garnet has been recorded at Sulphur Hill, the mine right next door.' },
+    { id: 'pyrite', name: 'Pyrite', area: 'andover', r: 1, crush: { package: 2 }, fact: 'Fool\'s gold. Strike it with steel and it sparks. Sulphur Hill next door was finally given up in 1880, reportedly because its ore had too much sulfur in it.' },
     { id: 'slag', name: 'Furnace Slag', area: 'andover', r: 1, crush: { teeth: 10 }, fact: 'Glassy blue-green waste from the old Andover iron furnace, first fired in the 1760s. Not a mineral, but a piece of history.' },
     { id: 'specular', name: 'Specular Hematite', area: 'andover', r: 3, crush: { teeth: 40 }, fact: 'Hematite in glittering mirror-bright plates. In the lantern light it sparkles like a night sky.' },
     // the Andover depths (the flooded level, the Continental workings, the vault)
     { id: 'sphalerite', how: 'Crack wet geodes, from the flooded level.', name: 'Sphalerite', area: 'andoverDeep', r: 2, crush: { teeth: 20 }, fact: 'Dark, resinous zinc ore. Zinc sulfides turn up mixed with the iron in Andover\'s lower workings, including a vein with copper inclusions.' },
     { id: 'galena', how: 'Crack wet geodes, from the flooded level.', name: 'Galena', area: 'andoverDeep', r: 2, crush: { teeth: 20 }, fact: 'Silvery lead ore that breaks into perfect cubes, and it\'s HEAVY. Lead sulfides show up in the lower workings too.' },
-    { id: 'chalcopyrite', how: 'Crack wet geodes, from the flooded level.', name: 'Chalcopyrite', area: 'andoverDeep', r: 2, crush: { teeth: 25 }, fact: 'Brassy copper ore that tarnishes peacock blue and purple. Early-1940s prospectors came to Andover looking for copper.' },
+    { id: 'chalcopyrite', how: 'Crack wet geodes, from the flooded level.', name: 'Chalcopyrite', area: 'andoverDeep', r: 2, crush: { teeth: 25 }, fact: 'Brassy copper ore that tarnishes peacock blue and purple. In 1942 the U.S. Bureau of Mines drilled at Andover hunting for zinc, and copper turned up in the same sulfides.' },
     { id: 'malachite', how: 'Crack wet geodes. The crystal grotto on the flooded level has the most.', name: 'Malachite', area: 'andoverDeep', r: 2, crush: { teeth: 25 }, fact: 'Green copper carbonate, banded light and dark like the inside of a tree. It forms where copper ore like chalcopyrite meets air and water and slowly weathers.' },
     { id: 'kidney', how: 'Crack wet or rusty geodes, from the flooded level and below.', name: 'Kidney Ore', area: 'andoverDeep', r: 2, crush: { teeth: 25 }, fact: 'Hematite that grew in smooth, round bubbles, so it looks like a pile of kidneys. Polish it and it shines like steel.' },
     { id: 'lodestone', how: 'Once in a while from a rough geode. The deeper the geode, the better the odds.', name: 'Lodestone', area: 'andoverDeep', r: 3, crush: { teeth: 30 }, fact: 'Magnetite that\'s a natural magnet. Iron filings bristle off it. People used lodestones as the first compasses.' },
@@ -13145,11 +13145,13 @@
     setup(w) {
       w.addProp({ img: G.spr.adit, tx: 5, ty: 4, dx: 2, base: 4 * 16, flat: true });
       w.addTrigger(6, 4, 1, 1, () => G.play.warp('andoverMine', 20, 30, 'up'));
-      w.addProp({ img: G.spr.furnaceRuin, tx: 19, ty: 16, dx: -2, solid: [19, 16, 2, 1], hit: [19, 16, 2, 1], talk: look('The ruins of the old Andover iron furnace, first fired in the 1760s.', 'During the Revolution, the Continental Congress took it over and made cannonballs and steel for the army here.') });
+      w.addProp({ img: G.spr.furnaceRuin, tx: 19, ty: 16, dx: -2, solid: [19, 16, 2, 1], hit: [19, 16, 2, 1], talk: look('The ruins of the old Andover iron furnace, built in the 1760s.', 'In 1778 Congress seized the works from their Loyalist owners. Andover iron went to the Continental Army, and it made especially good steel.') });
       w.addProp({ img: G.spr.suv, tx: 24, ty: 11, h: 3, dx: 3, solid: [24, 12, 2, 2], hit: [24, 12, 2, 2], talk: S.andoverCar });
-      w.add(new G.Sign(21, 12, ['ANDOVER IRON MINE', 'The biggest hematite deposit in New Jersey. Worked before the Revolution, seized by the Continental Congress, reopened 1848, closed 1880.']));
+      w.add(new G.Sign(21, 12, ['ANDOVER IRON MINE', 'The most extensive hematite deposit in New Jersey. Worked before the Revolution. Seized by Congress, 1778. Reopened by Cooper & Hewitt, 1847. Worked out by 1863.']));
       // right by the mine entrance: where to crack open the geodes you bring up
       w.add(new G.Sign(8, 5, ['Geodes can be opened with a rock crusher.', 'There\'s one in Van Wickle Hall, at Lafayette.']));
+      w.add(new G.Sign(12, 9, ['THE GREAT PIT', 'The open cut: about 850 feet long and 85 feet deep. Miners called the hematite on the walls "red ore" and the ore down the middle "blue ore."']));
+      w.add(new G.Sign(15, 14, ['SUSSEX MINE RAILROAD', 'Chartered in 1848 just to haul Andover ore. Mules pulled the cars down to the Morris Canal at Waterloo.']));
       w.add(new G.Sign(26, 15, ['PRIVATE PROPERTY', '(Nate has a key. The tag says "FOR THE ROCK BOY.")']));
       const at = (x, y, zone) => { const v = w.add(new G.OreVein(x * 16 + 8, y * 16 + 14, zone)); return v; };
       for (const [x, y] of [[9, 6], [13, 7], [16, 6], [20, 8], [22, 6], [6, 11], [10, 12], [14, 11]]) at(x, y, 'dump');
@@ -13161,6 +13163,7 @@
         flags().andover = true;
         yield G.wait(20);
         yield G.say('Nate', 'The Andover mines. Iron ore from before the Revolution. I have SO many books about this place.');
+        yield G.say('Nate', 'Peter Cooper and Abram Hewitt reopened it in 1847. The ore had lots of manganese in it, so it made extra-strong rails and wire.');
         if (G.with('doron')) yield G.say('Doron', 'You dragged me to a hole in the ground.');
         else if (G.with('lily')) yield G.say('Lily', 'If there are bats, I\'m going back to the car.');
         yield G.say(null, 'Smash the {y}dump piles{/} and {y}mineral veins{/} with your hammer. Most of what comes out is {y}geodes{/}: crack them at the {y}rock crusher{/} in Van Wickle Hall to see what\'s inside.');
@@ -13285,6 +13288,7 @@
       // the winze, and the boulder somebody rolled over it
       const rock = w.add(new G.BigRock(f.mine_boulder ? 5 * 16 + 8 : 8 * 16, 12 * 16 + 14, 'mine', (r) => G.script.run(S.winzeBoulder(r))));
       mineWinze(w, 7, 11, () => G.play.warp('andoverFlood', 5, 5, 'down'), () => f.mine_boulder);
+      w.add(new G.Sign(33, 17, ['THE NORTHEAST STOPES', 'Where the miners followed the ore underground.']));
       w.add(new G.Sign(4, 10, ['WINZE No. 2', 'To the lower levels. The deeper you go, the meaner it gets. (Somebody rolled a boulder over it. Somebody wanted it shut.)']));
       mineCritters(w, 1, [['bat', 6, 23], ['bat', 34, 20], ['bat', 14, 5], ['bat', 21, 13], ['bat', 26, 6], ['mimic', 11, 13], ['mimic', 29, 24]]);
       if (f.fcAwake) w.addTrigger(43, 21, 1, 2, () => G.play.warp('andoverDeep', 1, 8, 'right'));
@@ -13297,7 +13301,7 @@
         if (f.fcAwake && !f.fcBeaten && !f.fcPassage) {
           f.fcPassage = true;
           yield G.wait(20);
-          yield G.say(null, 'The tunnels are humming. Way off to the {r}east{/}, past the east stope, a cave-in has shaken loose. Cold air is blowing out of a new passage.');
+          yield G.say(null, 'The tunnels are humming. Way off to the {r}east{/}, past the northeast stopes, a cave-in has shaken loose. Cold air is blowing out of a new passage.');
           if (G.with('lily')) yield G.say('Lily', 'I said I was never coming to Andover. Why am I in Andover?');
         }
         const giveRope = function* () {
@@ -13406,8 +13410,8 @@
       if (!f.mine_curtain) w.blockTiles(4, 12, 2, 2);
       // the water's edge, both sides: what's this black water?
       for (const x of [LAKE[0], LAKE[0] + LAKE[2] - 1]) w.props.push({ img: null, x: 0, y: 0, base: 0, hit: [x * 16, LAKE[1] * 16, (x + 1) * 16, (LAKE[1] + LAKE[3]) * 16], talk: () => S.mineLake() });
-      w.props.push({ img: null, x: 0, y: 0, base: 0, hit: [33 * 16, 7 * 16, 36 * 16, 9 * 16], talk: function* () { yield G.say(null, 'The old pump sump, still full. The pumps quit in 1880 and the water came right back up.'); } });
-      w.add(new G.Sign(36, 15, ['THE FLOODED STOPE', '"When the pumps stopped, the lower workings flooded to within a few feet of the drift." Brr.']));
+      w.props.push({ img: null, x: 0, y: 0, base: 0, hit: [33 * 16, 7 * 16, 36 * 16, 9 * 16], talk: function* () { yield G.say(null, 'The old pump sump, full of black water. Nobody has pumped it out in a very long time.'); } });
+      w.add(new G.Sign(36, 15, ['THE FLOODED STOPE', 'Deep water. No wading. Brr.']));
       mineCritters(w, 2, [['bat', 15, 6], ['bat', 6, 22], ['mimic', 36, 8], ['mimic', 34, 25], ['knocker', 18, 24]]);
     },
     // "I Pray to Jesus": the whole flooded stope freezes over (for this visit). Anywhere else (the
@@ -13428,7 +13432,7 @@
         if (flags().mineFlood) return;
         flags().mineFlood = true;
         yield G.wait(20);
-        yield G.say('Nate', 'The flooded level. The pumps quit in 1880 and the water came back up. It\'s been down here in the dark ever since.');
+        yield G.say('Nate', 'The flooded level. Nobody\'s pumped this out in over a hundred years. It\'s been down here in the dark ever since.');
         yield G.say(null, 'Things are {r}meaner{/} down here: they hit harder and take more hits. The veins are better, too.');
         if (G.with('lily')) yield G.say('Lily', 'It smells like a basement that has a basement.');
         else if (G.with('doron')) yield G.say('Doron', 'Good. I was getting bored.');
@@ -13539,7 +13543,7 @@
         if (G.itemHas('rod')) yield G.say('Nate', 'Too far to jump. Not too far to CAST.');
         else yield G.say('Nate', 'Too far to jump, too fast to swim. If I had a fishing rod, I could hook it.');
       } });
-      w.add(new G.Sign(18, 6, ['THE CONTINENTAL WORKINGS', 'Worked for the Continental Army, 1778. Iron for cannonballs. Mind the knocking: it isn\'t the timbers.']));
+      w.add(new G.Sign(18, 6, ['THE CONTINENTAL WORKINGS', 'Painted on a timber, a long, long time ago. Mind the knocking: it isn\'t the timbers.']));
       mineCritters(w, 3, [['knocker', 22, 13], ['knocker', 30, 18], ['bat', 8, 14], ['bat', 28, 11], ['mimic', 14, 11], ['mimic', 9, 18]]);
     },
     // the sump is moving too fast to freeze
@@ -13554,7 +13558,8 @@
         if (flags().mineOld) return;
         flags().mineOld = true;
         yield G.wait(20);
-        yield G.say('Nate', 'The Continental workings. They dug this level for the army during the Revolution. Iron for cannonballs.');
+        yield G.say('Nate', 'The Continental workings. This level isn\'t in ANY of my books.');
+        yield G.say('Nate', 'Most Highlands iron mines never hit the bottom of their ore. Andover\'s actually ran out. So who dug all THIS?');
         yield G.say(null, 'Somewhere in the dark, something is {r}knocking{/}.');
         yield G.say('Nate', 'Tommyknockers. The old miners swore little spirits lived in the walls and knocked. I thought it was a STORY.');
       })();
@@ -13659,12 +13664,12 @@
   };
   // The miner's ledger in the Continental Workings: how Old Iron came to be at the vault door.
   // (Andover's iron really did go to the Continental Army, and Congress took over the works in
-  // 1778; the lodestone guardian is the miners' legend, and the game's)
+  // January 1778; the hidden vault, its shot and the lodestone guardian are the game's own legend)
   S.continentalLedger = function* () {
     const f = flags();
     yield G.say(null, 'An old ledger on a crate, its pages brown and stiff. Most of it is tons and dates. Three entries are different.');
-    yield G.say(null, '"ANDOVER, 1777. The Army takes every ton we raise, for shot and for steel. We work by candle and are glad of it."');
-    yield G.say(null, '"1778. The Congress has the works now. The Redcoats know where the shot comes from. The foreman says what we cannot ship, we will hide."');
+    yield G.say(null, '"ANDOVER, 1778. The Congress has the works now, and the Army takes every ton we raise, for shot and for steel. We work by candle and are glad of it."');
+    yield G.say(null, '"Later that year. The Redcoats know where the shot comes from. The foreman says what we cannot ship, we will hide."');
     yield G.say(null, '"We filled the vault below with the last of the shot and sealed it. The old men set a lodestone at the door and said words over it. They say it listens. They say if anyone comes for the iron, it stands up."');
     if (f.mine_ironBeaten) yield G.say('Nate', 'And it did stand up. Almost two hundred and fifty years later, it stood up.');
     else if (f.ironMet) yield G.say('Nate', '...Old Iron. They MADE him. To guard the Army\'s iron.');
@@ -13882,7 +13887,7 @@
       } else if (f.fcBeaten) {
         w.addProp({ img: G.spr.fcCrateOpen, tx: 11, ty: 4, dx: -1, solid: [11, 4, 2, 1], hit: [11, 4, 2, 1], talk: look('The DO NOT OPEN (LILY) box, empty. Somebody opened it. It was Nate.') });
       }
-      w.add(new G.Sign(2, 7, ['THE DEEP STOPE', 'Worked out before the Revolution. Then sealed. Then, apparently, used for storage.']));
+      w.add(new G.Sign(2, 7, ['THE DEEP STOPE', 'Not on any map. Apparently, somebody uses it for storage.']));
       w.addTrigger(0, 8, 1, 2, () => { if (!w.fcFight) G.play.warp('andoverMine', 42, 21, 'left'); });
     },
     // the box rattles and hums now and then
