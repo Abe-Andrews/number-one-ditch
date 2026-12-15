@@ -115,6 +115,10 @@
     readSaveT = setTimeout(() => { try { localStorage.setItem(READ_KEY, JSON.stringify([...readLines])); } catch (e) { /* no storage */ } }, 800);
   };
   G.lineRead = (name, text) => read().has(lineKey(name, text));
+  // a choice menu's last option, when it means "no, do nothing": X picks it
+  const BACK_OUT = new Set(['Never mind', 'Not now', 'Not right now', 'Not today', 'Not tonight', 'Not yet', 'Not yet.', 'No thanks',
+    'Leave it', 'Stay', 'Stay a while', 'Stay home', 'Stay out', 'Keep it', 'Keep going', 'Keep looking', 'I\'m good',
+    'That\'s enough', 'Just watching', 'Just talk', 'Just talking', 'Take a break', 'Back', 'Cancel', 'Done', 'Nothing']);
 
   function dialog(name, text, opts = {}) {
     const style = STYLES[opts.style || 'normal'];
@@ -150,6 +154,14 @@
         if (this.wait > 0) { this.wait--; return false; }
         const last = this.page === this.pages.length - 1;
         if (last && opts.options) {
+          // X backs out: it picks the last option when that one just says no ("Never mind", "Not now",
+          // "Stay"...), after the menu's been up a moment, so mashing X through the lines before it
+          // can't decline by accident
+          this.menuT = (this.menuT || 0) + 1;
+          const back = opts.options.length - 1;
+          if (inp.hit('b') && this.menuT > 12 && BACK_OUT.has(strip(opts.options[back]))) {
+            inp.eat('b'); G.audio.sfx('cancel'); this.choice = back; this.result = back; lastDialogEnd = G.tick; markRead(this.key); return true;
+          }
           if (inp.hit('up')) { this.choice = (this.choice + opts.options.length - 1) % opts.options.length; G.audio.sfx('menu'); }
           if (inp.hit('down')) { this.choice = (this.choice + 1) % opts.options.length; G.audio.sfx('menu'); }
           if (inp.hit('a')) { inp.eat('a'); G.audio.sfx('select'); this.result = this.choice; lastDialogEnd = G.tick; markRead(this.key); return true; }
