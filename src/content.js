@@ -14826,7 +14826,9 @@
         G.audio.sfx('splash');
         if (f.kind === 'boot') { this.landText = null; G.audio.sfx('bump'); this.pops.push({ text: '+0', x: ROD_TIP[0], y: 30, t: 70 }); talk.say(K.line); return; }
         // measure it: bigger ones are rarer, and pay up to half again
-        const k = Math.random() ** 1.6, size = Math.round(K.size[0] + k * (K.size[1] - K.size[0]));
+        const k = Math.random() ** 1.6;
+        let size = Math.round(K.size[0] + k * (K.size[1] - K.size[0]));
+        while (/6/.test(size)) size--; // (Abe's Rule #1: no fish is ever exactly that long)
         this.streak++;
         const mult = STREAK_MULT(this.streak), teeth = Math.round(K.teeth * (0.85 + 0.5 * k) * mult);
         this.earned += teeth;
@@ -15056,7 +15058,7 @@
         ctx.fillStyle = left < 600 ? '#f86858' : '#78e8e8'; ctx.fillRect(27, 4, Math.round((50 * left) / FISH_TRIP), 5);
         ctx.drawImage(G.spr.tooth, G.W - 16 - tw, 1);
         FT().draw(ctx, tt, G.W - 4 - tw, 2, '#f8d850', { shadow: '#0c0814' });
-        if (this.streak >= 2) { const st = 'STREAK ' + this.streak + (STREAK_MULT(this.streak) > 1 ? ' x' + STREAK_MULT(this.streak) : ''); FT().draw(ctx, st, G.W - 4 - FT().width(st), 12, STREAK_MULT(this.streak) > 1 ? '#ff9a28' : '#f8f8f0', { shadow: '#0c0814' }); }
+        if (this.streak >= 2) { const st = 'STREAK ' + G.sayable(this.streak) + (STREAK_MULT(this.streak) > 1 ? ' x' + STREAK_MULT(this.streak) : ''); FT().draw(ctx, st, G.W - 4 - FT().width(st), 12, STREAK_MULT(this.streak) > 1 ? '#ff9a28' : '#f8f8f0', { shadow: '#0c0814' }); }
         ctx.fillStyle = 'rgba(12,8,20,0.55)'; ctx.fillRect(2, 12, 76, 13);
         this.survey.forEach((q, i) => {
           const x = 4 + i * 25;
@@ -26961,7 +26963,8 @@
     const label = (n, i) => (n.endless ? n.name + (f.gardenBest ? ' (best: ' + G.sayable(f.gardenBest) + ')' : '') : n.name + (Stars[i] ? ' ' + '★'.repeat(Stars[i]) : ''));
     const c = yield G.ask('Michelle', 'Which night?', nights.map(label).concat(['Not now']));
     if (c >= nights.length) return;
-    if (!f.gardenHow2) { f.gardenHow2 = true; yield howToCmd('NOT MY DAHLIAS', HOW_TO.garden); }
+    // (four tips don't fit on one card: two cards)
+    if (!f.gardenHow2) { f.gardenHow2 = true; yield howToCmd('NOT MY DAHLIAS', HOW_TO.garden.slice(0, 2)); yield howToCmd('NOT MY DAHLIAS', HOW_TO.garden.slice(2)); }
     const r = yield gardenCmd(c);
     G.play.overlay = null;
     G.audio.play(G.play.world.def.music);
