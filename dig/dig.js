@@ -2,7 +2,7 @@
 // "You Have Everything You Need": the trailer behind the QR code on Nate's real rock hammer.
 // He taps the rock three times (which also lets a phone play sound), it cracks open, and the
 // trailer runs by itself. Rules it keeps: no bosses fought, no areas, Father Eggmas is never shown
-// (an empty shelf, his note, his laugh), and the number stops the music.
+// (an empty shelf, his note, his laugh).
 //
 // Each scene is { len, at: { frame: fn }, draw(t) }, 60 frames a second; draw only depends on t
 // (and the chips flying around), so a scene can be looked at on its own: dig.go('coords'), dig.run(90).
@@ -41,7 +41,7 @@
     ],
   });
   G.SONGS = {
-    march0: march(0), march2: march(4), march3: march(5),
+    march0: march(0), march2: march(4),
     title: {
       bpm: 100,
       tracks: [
@@ -160,13 +160,9 @@
   // ================================================================ THE SCENES
   const mid = () => Math.round(H / 2);
   const E6 = '#f86858';
-  // the Ditch's coordinates (the same ones as on the paper). Each character and the frame it lands;
-  // a 6 stops the music and shakes, red, for a moment; then it settles down and the tune picks back up
-  const ROWS = [
-    ['36°33\'29"N', [40, 52, 112, 122, 130, 138, 148, 156, 164, 174]],
-    ['76°20\'18"W', [196, 208, 268, 278, 286, 294, 304, 312, 320, 330]],
-  ];
-  const SIXES = [[0, 1, 52], [1, 1, 208]], SIX_T = 60;
+  // the Ditch's coordinates (the same ones as on the paper), typed out: each line, and the frame it
+  // starts on (a character every 8 frames)
+  const ROWS = [['36°33\'29"N', 40], ['76°20\'18"W', 130]], KEY = 8;
   const NATE_STOP = 150, SWING = 214, IMPACT = 222, BREAK = 282;
 
   const SCENES = {
@@ -255,28 +251,24 @@
       },
     },
     coords: {
-      len: 460,
-      at: {
-        10: () => thud(4), 52: gotcha, 112: () => play('march3'), 208: gotcha, 268: () => play('march0'), 348: () => thud(7),
-      },
+      len: 360,
+      at: { 10: () => thud(4), 226: () => thud(7) },
       draw(t) {
         slam('YOU HAVE THE', mid() - 84, t, 10); slam('COORDINATES.', mid() - 60, t, 10, 2, GOLD);
         const n = 3;
-        ROWS.forEach(([str, when], r) => {
+        ROWS.forEach(([str, t0], r) => {
           const y = mid() - 24 + r * 36; let x = Math.round((W - F.bigWidth(str, n)) / 2);
           [...str].forEach((ch, i) => {
-            const bad = SIXES.find((s) => s[0] === r && s[1] === i), w = (F.width(ch) + 1) * n;
-            if (t >= when[i] && ch !== ' ') {
-              const k = bad ? t - bad[2] : 99, j = bad && k < 34 ? ((k >> 1) % 2 ? 1 : -1) : 0;
-              const im = bigImg(ch, n, bad && k < SIX_T ? RED : WHITE); ctx.drawImage(im, x - 2 + j, y - 2);
-              if (t === when[i] && !bad && this.last !== t) { this.last = t; sfx('blip'); }
-            }
-            x += w;
+            const when = t0 + i * KEY;
+            if (t < when) return;
+            ctx.drawImage(bigImg(ch, n, WHITE), x - 2, y - 2);
+            if (t === when && this.last !== t) { this.last = t; sfx('blip'); }
+            x += (F.width(ch) + 1) * n;
           });
+          // the cursor, at the end of the line being typed
+          if (t > 30 && t < 226 && (t >> 4) & 1 && r === (t < ROWS[1][1] - 8 ? 0 : 1)) { ctx.fillStyle = '#78e070'; ctx.fillRect(x, y, 3, 7 * n); }
         });
-        // the cursor
-        if (t > 30 && t < 348 && (t >> 4) & 1) { const r = t < 186 ? 0 : 1, [str, when] = ROWS[r]; let x = Math.round((W - F.bigWidth(str, n)) / 2); [...str].forEach((ch, i) => { if (t >= when[i]) x += (F.width(ch) + 1) * n; }); ctx.fillStyle = '#78e070'; ctx.fillRect(x, mid() - 24 + r * 36, 3, 7 * n); }
-        black((t - 444) / 14);
+        black((t - 344) / 14);
       },
     },
     nate: {
@@ -335,7 +327,6 @@
 
   // ---- the pieces those scenes share
   function thud(n) { shake = Math.max(shake, n); sfx('thud'); }
-  function gotcha() { hush(); sfx('wrong'); shake = 8; }
   const inkCache = new Map();
   function inkGlyph(ch, col) {
     if (!inkCache.has(ch)) { const c = G.canvas(Math.max(1, F.width(ch) + 1), 9); F.draw(c.getContext('2d'), ch, 0, 0, col); inkCache.set(ch, c); }
@@ -432,7 +423,6 @@
   // (they go through the game's drums and bass, so they're as loud as the rest of it)
   const game = G.audio.sfx, I = G.audio.inst, made = {
     thud: () => { I.kick(); I.tom(false); },
-    wrong: () => game('slip'), // (what the game plays when Nate slips and says it)
     step: () => I.tom(false),
     hohoho: () => { game('hohoho'); game('hohoho'); },
     glass: () => { for (let i = 0; i < 9; i++) setTimeout(() => I.pan(84 + Math.floor(Math.random() * 18), 0.35), i * 38); game('crack'); },
