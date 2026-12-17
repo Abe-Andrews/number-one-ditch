@@ -339,10 +339,11 @@
       desc: 'A Taco Bell bag from Lily\'s 2 AM run: bean burritos and somebody\'s Crunchwrap. Press X to eat it and get every heart back. Holds 2. Lily can always do another run.',
       has: () => (st().items.tacoBag || 0) > 0 || !!fl().tacoRunDone,
     },
-    // (golden once the Boss Rush is cleared: same hammer, same hits, just gold)
+    // (golden once the Boss Rush is cleared, or from the start on a save made after a 100% game:
+    // same hammer, same hits, just gold)
     hammer: {
-      kind: 'gear', get name() { return st().items.goldHammer ? 'Golden Rock Hammer' : 'Rock Hammer'; }, icon: () => G.hammerArt().up,
-      get desc() { return st().items.goldHammer ? 'For clearing the Boss Rush: every boss, back to back, without fainting once. ' + (st().rushTime ? 'Best time: ' + G.rushClock(st().rushTime) + '. ' : '') + 'Hits exactly as hard as it always did. It just looks better doing it. Always on Z.' : 'A geologist\'s best friend. Always on Z.'; },
+      kind: 'gear', get name() { return G.goldHammer() ? 'Golden Rock Hammer' : 'Rock Hammer'; }, icon: () => G.hammerArt().up,
+      get desc() { return st().items.goldHammer ? 'For clearing the Boss Rush: every boss, back to back, without fainting once. ' + (st().rushTime ? 'Best time: ' + G.rushClock(st().rushTime) + '. ' : '') + 'Hits exactly as hard as it always did. It just looks better doing it. Always on Z.' : fl().goldStart ? 'For doing 100% of everything on another save. Hits exactly as hard as it always did. It just looks better doing it. Always on Z.' : 'A geologist\'s best friend. Always on Z.'; },
     },
     doosh: {
       kind: 'gear', equip: true, name: 'Doosh De Luche', icon: () => G.spr.doosh,
@@ -567,7 +568,8 @@
   G.KEY_SLOTS = ['phone', 'hat', 'badge', 'mosasaurTooth', 'boatKey', 'pamphlet', 'globBookmark', 'abeBass', 'yellowCable', 'sloth', 'tickets', 'chemFinal', 'milk', 'dye', 'smoke', ['vodka', 'mikeyNote'], 'trapBook', 'books', ['basementKey', 'andoverKey'], 'bait', 'earplugs', 'candyCorn', 'doritos', 'engDiploma', 'pipeBook', 'belt', 'bmf', 'metronome', 'pedals', 'carbideLamp'];
 
   // the rock hammer's art: gold once the Boss Rush is cleared
-  G.hammerArt = () => (G.state && G.state.items && G.state.items.goldHammer ? G.spr.hammerGold : G.spr.hammer);
+  G.goldHammer = () => !!(G.state && G.state.items && (G.state.items.goldHammer || G.state.flags.goldStart));
+  G.hammerArt = () => (G.goldHammer() ? G.spr.hammerGold : G.spr.hammer);
   G.itemHas = (id) => {
     const def = G.ITEMS[id];
     if (!def) return false;
@@ -3347,6 +3349,7 @@
   // the real 100%: every row on the list
   S.hundred = function* () {
     flags().hundred = true;
+    G.noteHundred(); // (from now on, a new save starts with the golden hammer)
     yield G.wait(30);
     G.audio.sfx('fanfare');
     yield G.banner('100%!', 'every last thing in the game', 200);
@@ -5441,8 +5444,8 @@
       });
       w.add(new G.Chest(10, 6, 'lab_hammer', function* () {
         G.state.items.hammer = true;
-        // (New Game+: it's the golden one)
-        if (G.state.items.goldHammer) yield G.itemGet(G.spr.hammerGold.up, 'You got the {y}Golden Rock Hammer{/}! Same hammer. More shine.');
+        // (a save made after a 100% game, or New Game+: it's the golden one)
+        if (G.goldHammer()) yield G.itemGet(G.spr.hammerGold.up, 'You got the {y}Golden Rock Hammer{/}! Same hammer. More shine.');
         else yield G.itemGet(G.spr.hammer.up, 'You got the {y}Rock Hammer{/}! A geologist\'s best friend.');
         yield G.say(null, 'Press {y}Z{/} to swing it. Great for rocks, tall grass... and anything shaped like the sacred number.');
         yield G.say('Nate', 'Hammer: check. Hat: ...wait. Where\'s my {y}hat{/}?!');
@@ -27500,7 +27503,7 @@
       G.script.reset();
       G.scene = this;
       G.fade = 0;
-      Object.assign(this, { t: 0, sel: 0, won, quit, beaten: rushShown(r.i), time: (cur.playTime || 0) - r.t0, foe: RUSH[Math.min(r.i, RUSH.length - 1)].name, who: cur.playAs === 'lily' ? 'Lily' : 'Nate', first: won && !home.items.goldHammer });
+      Object.assign(this, { t: 0, sel: 0, won, quit, beaten: rushShown(r.i), time: (cur.playTime || 0) - r.t0, foe: RUSH[Math.min(r.i, RUSH.length - 1)].name, who: cur.playAs === 'lily' ? 'Lily' : 'Nate', first: won && !home.items.goldHammer && !home.flags.goldStart });
       home.playTime = cur.playTime;
       // (best run, in bosses as counted: older saves counted the family fights one by one, so cap those)
       home.rushBest = Math.max(Math.min(home.rushBest || 0, RUSH_TOTAL), rushShown(r.i));

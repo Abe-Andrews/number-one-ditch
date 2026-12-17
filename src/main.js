@@ -60,6 +60,17 @@
       return s;
     } catch (e) { return null; }
   };
+  // Has this computer ever seen a 100% game? (any file that got there, or the note left when one did, in
+  // case its file has been written over since.) A new save made after that starts with the golden hammer.
+  const HUNDRED_KEY = 'number-one-ditch-hundred';
+  G.noteHundred = () => {
+    if (G.state && G.state.admin) return;
+    try { localStorage.setItem(HUNDRED_KEY, '1'); } catch (e) { /* no storage */ }
+  };
+  G.everHundred = () => {
+    try { if (localStorage.getItem(HUNDRED_KEY) === '1') return true; } catch (e) { /* no storage */ }
+    return [1, 2, 3].some((n) => { const s = G.readSave(n); return !!(s && s.flags.hundred); });
+  };
   G.hasSave = () => [1, 2, 3].some((n) => !!G.readSave(n));
   // the file saved most recently (old saves without a timestamp count as oldest)
   G.latestSave = () => {
@@ -1071,7 +1082,11 @@
     // a brand-new game in file n (New Game+: the golden hammer comes along, and it's tougher)
     start(n) {
       G.audio.sfx('select');
+      const gold = G.everHundred(); // (checked before this file is written over)
       G.state = newState();
+      // (after a 100% game: the hammer in the lab chest is the golden one. Its own flag, not
+      // items.goldHammer, so the Boss Rush still has to be found and cleared on this save)
+      if (gold) { G.state.flags.goldStart = true; G.noteHundred(); }
       if (this.ng) { G.state.flags.ngPlus = true; G.state.items.goldHammer = true; }
       G.writeSave(n);
       G.intro.enter();
