@@ -55,7 +55,7 @@
   const play = (n) => G.audio.play(n), hush = () => G.audio.stop();
 
   // ---------------------------------------------------------------- sprites and text
-  const sheet = new Image(); sheet.src = 'sprites.png?v=1';
+  const sheet = new Image(); sheet.src = 'sprites.png?t=' + Math.floor(Date.now() / 60000); // (Nate without his cap)
   const AT = { d0: [0, 16, 23], d1: [17, 16, 23], d2: [34, 16, 23], blink: [51, 16, 23], hold: [68, 16, 23], up: [85, 16, 16], diag: [102, 16, 16], boulder: [119, 64, 48] };
   // one sprite, n times bigger; dark (0-1) fades it into the black
   const cache = new Map();
@@ -224,14 +224,13 @@
       },
     },
     you: {
-      len: 260,
-      at: { 12: () => thud(4), 130: () => { hush(); thud(8); }, 184: () => sfx('blip') },
+      len: 230,
+      at: { 12: () => thud(4), 130: () => { hush(); thud(8); } },
       draw(t) {
         if (t < 120) { slam('SOMEBODY', mid() - 24, t, 12); slam('HAS TO', mid(), t, 12); slam('STOP HIM.', mid() + 24, t, 12); } else {
-          slam('IT\'S YOU.', mid() - 8, t, 130, 3, GOLD);
-          if (t > 184) small('SORRY.', mid() + 22, '#a8a0bc');
+          slam('IT\'S YOU.', mid(), t, 130, 3, GOLD);
         }
-        black((t - 244) / 14);
+        black((t - 214) / 14);
       },
     },
     hammer: {

@@ -23,6 +23,7 @@
      carries its own few sprites, so it loads fast on a phone (dig.js) -->
 <script src="../src/core.js?v=490"></script>
 <script src="../src/font.js?v=490"></script>
-<script src="dig.js?v=3"></script>
+<!-- (a new address every minute, so a change to the trailer shows up right away instead of a saved copy) -->
+<script>document.write('<script src="dig.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>');</script>
 </body>
 </html>
