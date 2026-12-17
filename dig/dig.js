@@ -2,7 +2,7 @@
 // "You Have Everything You Need": the trailer behind the QR code on Nate's real rock hammer.
 // He taps the rock three times (which also lets a phone play sound), it cracks open, and the
 // trailer runs by itself. Rules it keeps: no bosses fought, no areas, Father Eggmas is never shown
-// (an empty shelf, his note, his laugh), and the number never gets to stay on screen.
+// (an empty shelf, his note, his laugh), and the number stops the music.
 //
 // Each scene is { len, at: { frame: fn }, draw(t) }, 60 frames a second; draw only depends on t
 // (and the chips flying around), so a scene can be looked at on its own: dig.go('coords'), dig.run(90).
@@ -161,12 +161,12 @@
   const mid = () => Math.round(H / 2);
   const E6 = '#f86858';
   // the Ditch's coordinates (the same ones as on the paper). Each character and the frame it lands;
-  // a 6 stops the music, sits there for a moment, and gets scratched out
+  // a 6 stops the music and shakes, red, for a moment; then it settles down and the tune picks back up
   const ROWS = [
-    ['36°33\'29"N', [40, 52, 148, 158, 166, 174, 184, 192, 200, 210]],
-    ['76°20\'18"W', [232, 244, 324, 334, 342, 350, 360, 368, 376, 386]],
+    ['36°33\'29"N', [40, 52, 112, 122, 130, 138, 148, 156, 164, 174]],
+    ['76°20\'18"W', [196, 208, 268, 278, 286, 294, 304, 312, 320, 330]],
   ];
-  const SCRATCH = [[0, 1, 52], [1, 1, 244]];
+  const SIXES = [[0, 1, 52], [1, 1, 208]], SIX_T = 60;
   const NATE_STOP = 150, SWING = 214, IMPACT = 222, BREAK = 282;
 
   const SCENES = {
@@ -255,9 +255,9 @@
       },
     },
     coords: {
-      len: 520,
+      len: 460,
       at: {
-        10: () => thud(4), 52: gotcha, 88: scratch, 148: () => play('march3'), 244: gotcha, 272: scratch, 398: () => sfx('buzz'), 414: () => thud(7),
+        10: () => thud(4), 52: gotcha, 112: () => play('march3'), 208: gotcha, 268: () => play('march0'), 348: () => thud(7),
       },
       draw(t) {
         slam('YOU HAVE THE', mid() - 84, t, 10); slam('COORDINATES.', mid() - 60, t, 10, 2, GOLD);
@@ -265,21 +265,18 @@
         ROWS.forEach(([str, when], r) => {
           const y = mid() - 24 + r * 36; let x = Math.round((W - F.bigWidth(str, n)) / 2);
           [...str].forEach((ch, i) => {
-            const bad = SCRATCH.find((s) => s[0] === r && s[1] === i), w = (F.width(ch) + 1) * n;
+            const bad = SIXES.find((s) => s[0] === r && s[1] === i), w = (F.width(ch) + 1) * n;
             if (t >= when[i] && ch !== ' ') {
               const k = bad ? t - bad[2] : 99, j = bad && k < 34 ? ((k >> 1) % 2 ? 1 : -1) : 0;
-              const im = bigImg(ch, n, bad ? RED : WHITE); ctx.drawImage(im, x - 2 + j, y - 2);
+              const im = bigImg(ch, n, bad && k < SIX_T ? RED : WHITE); ctx.drawImage(im, x - 2 + j, y - 2);
               if (t === when[i] && !bad && this.last !== t) { this.last = t; sfx('blip'); }
-              // scratched out: a fast, angry scribble (it never gets a clean look again)
-              if (bad) { const s0 = r ? 28 : 36, m = G.clamp((k - s0) / 14, 0, 1); if (m > 0) scribble(x - 1, y - 3, F.width(ch) * n, 7 * n + 4, m); }
             }
             x += w;
           });
         });
         // the cursor
-        if (t > 30 && t < 398 && (t >> 4) & 1) { const r = t < 222 ? 0 : 1, [str, when] = ROWS[r]; let x = Math.round((W - F.bigWidth(str, n)) / 2); [...str].forEach((ch, i) => { if (t >= when[i]) x += (F.width(ch) + 1) * n; }); ctx.fillStyle = '#78e070'; ctx.fillRect(x, mid() - 24 + r * 36, 3, 7 * n); }
-        slam('NICE TRY.', mid() + 74, t, 414, 2, RED);
-        black((t - 504) / 14);
+        if (t > 30 && t < 348 && (t >> 4) & 1) { const r = t < 186 ? 0 : 1, [str, when] = ROWS[r]; let x = Math.round((W - F.bigWidth(str, n)) / 2); [...str].forEach((ch, i) => { if (t >= when[i]) x += (F.width(ch) + 1) * n; }); ctx.fillStyle = '#78e070'; ctx.fillRect(x, mid() - 24 + r * 36, 3, 7 * n); }
+        black((t - 444) / 14);
       },
     },
     nate: {
@@ -339,7 +336,6 @@
   // ---- the pieces those scenes share
   function thud(n) { shake = Math.max(shake, n); sfx('thud'); }
   function gotcha() { hush(); sfx('wrong'); shake = 8; }
-  function scratch() { sfx('scratch'); shake = 5; }
   const inkCache = new Map();
   function inkGlyph(ch, col) {
     if (!inkCache.has(ch)) { const c = G.canvas(Math.max(1, F.width(ch) + 1), 9); F.draw(c.getContext('2d'), ch, 0, 0, col); inkCache.set(ch, c); }
@@ -351,13 +347,6 @@
     ctx.restore();
   }
   function star(x, y, r) { x = Math.round(x); y = Math.round(y); r = Math.round(r); ctx.fillStyle = '#fff4c0'; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - 1, 3, 3); }
-  function scribble(x, y, w, h, m) {
-    const N = 170;
-    for (let i = 0; i < N * m; i++) {
-      const p = i / N, zig = Math.abs(((p * 11) % 2) - 1);
-      ctx.fillStyle = i % 3 ? '#f8f8f0' : '#d8d4e4'; ctx.fillRect(Math.round(x + zig * w), Math.round(y + p * h + (zig - 0.5) * 3), 2, 2);
-    }
-  }
   // the glass: cracks spread from where he hit it, then it all comes down
   const hub = () => [Math.round(W / 2 + 8), mid() + 40];
   const SPOKES = Array.from({ length: 13 }, (_, i) => (i / 13) * Math.PI * 2 + (G.hash(i, 4) - 0.5) * 0.3);
@@ -446,7 +435,6 @@
     wrong: () => game('slip'), // (what the game plays when Nate slips and says it)
     step: () => I.tom(false),
     hohoho: () => { game('hohoho'); game('hohoho'); },
-    scratch: () => { for (let i = 0; i < 7; i++) setTimeout(() => I.snare(), i * 34); },
     glass: () => { for (let i = 0; i < 9; i++) setTimeout(() => I.pan(84 + Math.floor(Math.random() * 18), 0.35), i * 38); game('crack'); },
   };
   G.audio.sfx = (n) => (made[n] ? made[n]() : game(n));
