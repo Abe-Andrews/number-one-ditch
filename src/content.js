@@ -812,9 +812,9 @@
       add('The thing in Unit B', f.sblBeaten && 'Beaten!', st[0], 'Chesapeake - Unit B', st[1]);
     }
     if (f.plantQuest) add('Anette\'s thirsty plants', f.plantsDone, f.plantsDone ? 'Done' : G.sayable(G.plantsWatered()) + '/5 watered', 'Chesapeake - the condo', G.plantsWatered() >= 5 ? 'All five are watered. Go tell Anette.' : 'Water Anette\'s five potted plants around the street with the Portable Bidet.', [G.plantsWatered(), 5]);
-    // (after the main event the grocery store's door is propped open with a beat coming out: a
-    // rumor points there, without spoiling who it is)
-    if (f.dadBeaten && !f.hipHopMet) side.push({ name: 'A beat on College Hill', status: 'After closing', kind: 'rumor', where: 'College Hill - the grocery store', hint: 'There\'s a beat coming out of the grocery store on College Hill. After closing. The door is propped open with a jug of milk.' });
+    // (once everything at home is done the grocery store's door is propped open with a beat coming
+    // out: a rumor points there, without spoiling who it is)
+    if (G.hipHopOpen() && !f.hipHopMet) side.push({ name: 'A beat on College Hill', status: 'After closing', kind: 'rumor', where: 'College Hill - the grocery store', hint: 'There\'s a beat coming out of the grocery store on College Hill. After closing. The door is propped open with a jug of milk.' });
     if (f.hipHopMet) add('Dad\'s hip hop class', f.hipHopDone, G.sayable(f.hipHopRound || 0) + '/3 rounds', 'College Hill', 'It\'s REAL. Talk to Dad at the grocery store and copy his moves with the arrows.', [f.hipHopRound || 0, 3]);
     if (f.mobileBeaten && !f.rubyMet) side.push({ name: 'The rock doctor', status: 'Someone needs one', kind: 'rumor', where: 'CHKD - the ward', hint: 'The nurse on the ward says the girl behind the green door keeps asking for a "rock doctor."' });
     if (f.rubyMet) add('Ruby, the rock kid', f.rubyHeart, !f.rubyQuiz ? G.sayable(f.rubyQ || 0) + '/3 named' : 'Trade her a rock', 'CHKD - the ward', !f.rubyQuiz ? 'Ruby has three rocks with no names. Tell her what they are, rock doctor.' : 'Ruby will trade one of her two fairy stones for a rock she doesn\'t have yet, from somewhere she\'s never been.', !f.rubyQuiz ? [f.rubyQ || 0, 3] : null);
@@ -2449,6 +2449,9 @@
   // Everything at home done (Mom's books back, Dad's snacks, Ice JJ Fish booked for church): that's
   // when Dad opens his pipe bench.
   G.homeDone = () => { const f = flags(); return !!(f.shopOpen && f.snacksDone && f.jjBeaten); };
+  // ...and when Dad's hip hop class starts up at the grocery store on College Hill, so the clues at
+  // home come before the surprise (a save that already found the class keeps it)
+  G.hipHopOpen = () => !!flags().hipHopMet || G.homeDone();
   // the heads-up on the way to Chesapeake: once (returns whether Nate's still going)
   function* homeNudge() {
     const f = flags(), leads = homeLeads();
@@ -4342,6 +4345,11 @@
     // (once everything at home is done: his pipe bench. Before that, a hint that something's coming.)
     if (G.homeDone()) {
       if (!f.pipeBench) yield G.say('Dad', 'Mom has her books back. I have my snacks. The nine o\'clock has a singer. It\'s finally quiet around here.');
+      // (the last clue for the grocery store on College Hill, which just opened up: once, for sure)
+      if (!f.hipHopMet && !f.tuesdayTold) {
+        f.tuesdayTold = f.tuesdayHeard = true;
+        yield G.say('Dad', 'Tuesday nights I have a... thing. A church thing. Don\'t wait up.');
+      }
       const c = yield G.ask('Dad', f.pipeBench ? 'Want to make something?' : 'Nate. Want to learn how to make a pipe? Or blend some tobacco?', ['Make a pipe', 'Blend tobacco', 'Just talk']);
       if (c === 0 || c === 1) { yield* S.pipeBench(c === 0 ? 'pipe' : 'tin'); return; }
     } else if (f.snacksDone && !f.pipeTease) {
@@ -18393,9 +18401,9 @@
       w.addTrigger(31, 8, 1, 2, () => G.play.warp('campus', 1, 12, 'right'));
       w.blockTiles(31, 6, 1, 2); w.blockTiles(31, 10, 1, 1);
     },
-    // after the main event, there's a beat thumping out of the grocery store (Dad's class)
+    // once everything at home is done, there's a beat thumping out of the grocery store (Dad's class)
     tick(w) {
-      if (!flags().dadBeaten || G.script.busy || G.tick % 39) return;
+      if (!G.hipHopOpen() || G.script.busy || G.tick % 39) return;
       const p = G.play.player, k = (G.tick / 39) % 4;
       if (Math.abs(p.x - 6.5 * 16) < 140) w.pop(6 * 16 + 8 + (k % 2 ? 9 : -9), 4 * 16 + 10, ['*boom*', '*tss*', '*boom boom*', '*tss*'][k], '#f878d8');
     },
@@ -18496,7 +18504,7 @@
   // says it before Nate walks in. Just clues that make sense afterward: one-banana receipts in
   // Dad's truck (from this store, Tuesdays, 10:45 at night),
   // Dad caught mid-move ("...Stretching."), Mom's "Tuesday thing", Doron on Dad's Running Man, a
-  // boombox in the produce section through the store's window. After the main event, the door is
+  // boombox in the produce section through the store's window. Once everything at home is done (G.hipHopOpen), the door is
   // propped open with a beat coming out. Inside, after close: Dad's class (two church ladies,
   // the stock boy, a guy who came in for milk). Follow Dad's moves with the arrows for three
   // rounds and he teaches Nate his signature move, The Shopping Cart, on the pipe (anything that
@@ -18552,7 +18560,7 @@
   }
   S.groceryDoor = function* () {
     const f = flags();
-    if (!f.dadBeaten) {
+    if (!G.hipHopOpen()) {
       yield G.say(null, 'The grocery store. The doors are locked. A sign on the glass says BACK SOON.');
       yield G.say(null, 'Way in the back, past the registers, there\'s a boombox sitting in the produce section. Huh.');
       return;
