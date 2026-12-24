@@ -57,7 +57,7 @@
   Lo.MODEL = {}; // name: (prop, land, look) => meshes, or { m: meshes, x, y, z, ry, s }: offsets from the middle of its base
   const FLATTISH = /desk|table|bench|bed|counter|sofa|couch|settee|ottoman|chest|crate|rug|bin|stage|box|piano|grand|rack/i;
   Lo.prop = (p, L) => {
-    const w = L.w, img = p.img, nm = Lo.name(img), cx = p.x + img.width / 2, bot = p.y + img.height, put = (meshes, x, y, z, ry = 0, s = 1, o = {}) => { const m = M.trs(x, y, z, ry, 0, 0, s); return meshes.map((mesh) => Object.assign({ mesh, m, still: true, cut: 1 }, o)); };
+    const w = L.w, img = p.img, nm = Lo.name(img), cx = p.x + img.width / 2, bot = p.y + img.height, put = (meshes, x, y, z, ry = 0, s = 1, o = {}) => { const m = M.trs(x, y, z, ry, 0, 0, s); return meshes.map((mesh) => Object.assign({ mesh, m, still: true, cut: 1 }, o, mesh.mat === 'domeGlass' ? { tint: [0.85, 0.96, 1.08, 0.3], noShadow: true } : null)); };
     if (p.bld) return put(Lo.building(p.bld), L.X(cx), 0, L.Z(bot), 0);
     const model = Lo.MODEL[nm] || Lo.MODEL[nm.replace(/\..*$/, '.*')]; if (model) { const lk = { w: img.width, h: img.height, i: +(/\.(\d+)$/.exec(nm) || [0, 0])[1], n: nm }, q = model(p, L, lk); if (q === null) return []; if (q) { const r = Array.isArray(q) ? { m: q } : q, z = L.Z(p.base != null ? Math.min(bot, p.base + 1) : bot) - (r.back == null ? 0.42 : r.back), x = L.X(cx) + (r.x || 0), zz = z + (r.z || 0); return put(r.m, x, (r.abs ? 0 : L.y(x, L.Z(bot - 2))) + (r.y || 0), zz, r.ry || 0, r.s || 1, r.it); } }
     const o = look(img), tx = Math.floor(cx / 16), cy = Math.floor((p.y + img.height / 2) / 16), midK = Lo.kindAt(w, tx, cy), onWall = midK && Lo.isWall(midK);

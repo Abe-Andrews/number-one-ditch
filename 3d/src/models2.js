@@ -104,7 +104,7 @@
     b.use('grille', '#ffffff'); b.pic([0.5, 0.54, -2.16], [-0.5, 0.54, -2.16], [-0.48, 0.84, -2.1], [0.48, 0.84, -2.1]); b.use('shiny', '#fffbe8'); for (const s of [-1, 1]) b.ball(s * 0.66, 0.77, -2.02, 0.2, 0.09, 0.1, 10, 6); b.use('shiny', '#d02020'); for (const s of [-1, 1]) b.box(s * 0.78 - 0.09, 0.8, 2.03, s * 0.78 + 0.09, 1.2, 2.11); b.use('white', '#e8e4d8'); b.box(-0.2, 0.62, 2.1, 0.2, 0.76, 2.14);
     return b.finish();
   };
-  Md.suvBlack = suv('#1b1c22'); Md.suvBlue = suv('#5b7f98'); Md.suvRed = suv('#b03030'); Md.suvGray = suv('#7c828c'); Md.suvWhite = suv('#e8e8e6', { rack: false });
+  Md.suvPaint = (c) => suv(c, { rack: false }); Md.suvBlack = suv('#1b1c22'); Md.suvBlue = suv('#5b7f98'); Md.suvRed = suv('#b03030'); Md.suvGray = suv('#7c828c'); Md.suvWhite = suv('#e8e8e6', { rack: false });
   Md.jeep = () => { // the silver Jeep: square shoulders, seven slots, roof rails
     const b = new MB(), C = '#c4c8ce', K = '#5c6068';
     car(b, [[2.0, 0.42], [2.1, 0.62], [2.08, 1.08], [0.9, 1.1], [-0.95, 1.08], [-1.98, 1.0], [-2.12, 0.72], [-2.08, 0.42]], [[2.0, 1.06], [1.86, 1.72], [0.6, 1.8], [-0.4, 1.76], [-1.05, 1.06]], 1.84, 1.76, C, { wheels: [[1.32, 0.8], [-1.34, 0.8]], wr: 0.42 });
