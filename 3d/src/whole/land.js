@@ -41,6 +41,7 @@
       for (const [s, op, ga] of got) { let m = /rgba?\(([^)]+)\)/.exec(s), q; if (m) q = m[1].split(',').map(Number); else if (/^#[0-9a-f]{6}$/i.test(s)) q = [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); else continue; const a = Math.min(1, (q[3] == null ? 1 : q[3]) * ga), L = q.slice(0, 3).map((v) => Math.pow(v / 255, 2.2)), dark = (L[0] + L[1] + L[2]) / 3 < 0.12, k = op === 'multiply' ? 1 : Math.min(1, a * 1.9);
         for (const n of ['sunC', 'skyA', 'gndA', 'fog', 'fogSun', 'zen', 'hor', 'cloudL', 'cloudD', 'sunD']) t[n] = t[n].map((v, i) => E.lerp(v, op === 'multiply' ? v * L[i] : dark ? v * (0.16 + L[i] * 2.4) : v * 0.45 + L[i] * 0.7, k)); if (dark) { t.lamp = 2.4; t.bloom = 0.24; t.expo = 1.15; t.fogSun = t.fog; t.sunD = [0.3, 0.32, 0.4]; t.rays = 0; } else if (L[0] > L[2] * 1.5) { t.sun = W.sun(-70, 16); t.rays = 0.3; } } }
     if (G.night && out && G.night()) { t.lamp = 2.4; }
+    if (/^andover(Mine|Flood|Old|Vault|Deep)$|fairCave/.test(id)) t.fog = t.fogSun = t.hor = t.zen = [0.008, 0.006, 0.01];
     return t;
   };
 

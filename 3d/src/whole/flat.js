@@ -18,7 +18,8 @@
     ctx.imageSmoothingEnabled = true; if (a.length === 2) D0.call(ctx, b, a[0], a[1], img.width, img.height); else if (a.length === 4) D0.call(ctx, b, ...a); else D0.call(ctx, b, a[0] * 4, a[1] * 4, a[2] * 4, a[3] * 4, a[4], a[5], a[6], a[7]); ctx.imageSmoothingEnabled = false;
   };
   // something painted over the whole screen means a minigame or a full page is up
-  const R0 = CanvasRenderingContext2D.prototype.fillRect; ctx.fillRect = function (x, y, w, h) { if (x <= 0 && y <= 0 && x + w >= G.W && y + h >= G.H && ctx.globalAlpha > 0.9 && !/rgba/.test(ctx.fillStyle)) X.full = true; R0.call(ctx, x, y, w, h); };
+  const R0 = CanvasRenderingContext2D.prototype.fillRect; ctx.fillRect = function (x, y, w, h) { const wide = x <= 0 && x + w >= G.W, tall = y <= 0 && y + h >= G.H; if (wide && tall && ctx.globalAlpha > 0.9 && !/rgba/.test(ctx.fillStyle)) X.full = true; if (wide && !X.nested()) { x = -X.mx; w = G.W + X.mx * 2; if (y <= 0) { h += y + X.my; y = -X.my; } if (y + h >= G.H) h = G.H + X.my - y; } R0.call(ctx, x, y, w, h); };
+  X.nested = () => { const m = ctx.getTransform(); return Math.abs(m.a - X.k) > 0.01 || Math.abs(m.e - X.ox) > 1; };
 
   // ---- lettering, word by word, each one just as wide as it was in pixels
   const wide = new Map(), measure = (w) => { let m = wide.get(w); if (m == null) { ctx.save(); ctx.font = `800 9px ${FACE}`; m = ctx.measureText(w).width; ctx.restore(); if (wide.size > 6000) wide.clear(); wide.set(w, m); } return m; };
@@ -32,6 +33,8 @@
   F.drawBig = (c, str, x, y, scale, fill, outline) => { if (c !== ctx) return big0(c, str, x, y, scale, fill, outline); let col = fill; if (typeof fill === 'function') { col = ctx.createLinearGradient(0, -7, 0, 1); for (let i = 0; i < 7; i++) col.addColorStop(i / 7, fill(i)); } let cx = x; for (const w of String(str).split(/( +)/)) { if (!w) continue; if (w[0] !== ' ') { const W = F.bigWidth(w, 1) + 0.6, m = measure(w) || 1; ctx.save(); ctx.translate(cx, y + 7 * scale); ctx.scale(scale * Math.min(1.15, W / m), scale); ctx.font = `900 9px ${FACE}`; ctx.lineJoin = 'round'; ctx.lineWidth = 2.2 / Math.sqrt(scale); ctx.strokeStyle = outline || '#1c1424'; ctx.strokeText(w, 0, 0); ctx.fillStyle = col; ctx.fillText(w, 0, 0); ctx.restore(); } cx += F.bigWidth('|' + w + '|', scale) - F.bigWidth('||', scale); } return cx - x; };
 
   // ---- how big it all is
-  X.fit = () => { const d = Math.min(devicePixelRatio || 1, 2), s = Math.min(innerWidth / G.W, innerHeight / G.H); X.k = E.clamp(Math.ceil(s * d), 3, 8); cv.width = G.W * X.k; cv.height = G.H * X.k; ctx.setTransform(X.k, 0, 0, X.k, 0, 0); ctx.imageSmoothingEnabled = false; const w = G.W * s, h = G.H * s; cv.style.cssText = `position:fixed;z-index:3;left:${(innerWidth - w) / 2}px;top:${(innerHeight - h) / 2}px;width:${w}px;height:${h}px`; };
+  // (the original's 3-by-2 picture sits in the middle; the canvas itself covers the whole window)
+  X.fit = () => { const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight, s = Math.min(w / G.W, h / G.H); X.k = s * d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); X.mx = (w / s - G.W) / 2; X.my = (h / s - G.H) / 2; X.ox = X.mx * X.k; X.oy = X.my * X.k; X.home(); X.rect = { left: X.mx * s, top: X.my * s, width: G.W * s, height: G.H * s, right: (X.mx + G.W) * s, bottom: (X.my + G.H) * s, x: X.mx * s, y: X.my * s }; cv.style.cssText = 'position:fixed;z-index:3;left:0;top:0;width:100%;height:100%;pointer-events:none'; };
+  X.home = () => { ctx.setTransform(X.k, 0, 0, X.k, X.ox, X.oy); ctx.imageSmoothingEnabled = false; }; cv.getBoundingClientRect = () => X.rect;
   addEventListener('resize', X.fit); X.fit(); X.learn();
 }());
