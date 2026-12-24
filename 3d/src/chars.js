@@ -128,7 +128,7 @@
   const bz = (a, c, d, n = 5) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return V.lerp(V.lerp(a, c, t), V.lerp(c, d, t), t); });
   C.defs = {
     nate: () => person({
-      skin: '#f6c49e', face: { skin: '#f6c49e', eyes: '#3f8fd0', brow: '#7a3418' }, nose: 1.15, build: { sh: 1, torso: 1 },
+      skin: '#f6c49e', face: { skin: '#f6c49e', eyes: '#7a4a26', brow: '#7a3418' }, nose: 1.15, build: { sh: 1, torso: 1 },
       shirt: { mat: 'plaid', tu: 2, tv: 3.1, atu: 1, buttons: '#e8e0cc' }, collar: { mat: 'plaid' }, tee: '#17171c', pants: { mat: 'denim' }, shoes: { col: '#8c4a22', boot: 0.2, laces: '#f0d8a0', sole: '#f0e8d4' }, hat: 'flat',
       hair: { col: '#b04c20', line: (d) => 0.5 - Math.abs(d[0]) * 0.62, nape: -0.58, locks: (k) => { for (let i = 0; i < 4; i++) { const x = -0.075 + i * 0.045; k(bz([x + 0.05, 0.08, 0.13 - Math.abs(x) * 0.35], [x + 0.01, 0.082, 0.18 - Math.abs(x) * 0.4], [x - 0.045, 0.056 + (i % 2) * 0.008, 0.172 - Math.abs(x) * 0.45], 8), 0.031); } for (const s of [-1, 1]) { k(bz([s * 0.145, 0.09, 0.05], [s * 0.176, 0.05, 0.06], [s * 0.16, -0.02, 0.062], 8), 0.026); k(bz([s * 0.145, 0.08, -0.06], [s * 0.186, 0.01, -0.075], [s * 0.158, -0.09, -0.08], 8), 0.04); } for (let i = 0; i < 7; i++) { const x = -0.12 + i * 0.04; k(bz([x, 0.06, -0.14 + Math.abs(x) * 0.3], [x * 1.1, -0.05, -0.2 + Math.abs(x) * 0.4], [x * 0.95, -0.14 - (i % 2) * 0.012, -0.155 + Math.abs(x) * 0.4], 8), 0.042); } } },
     }),

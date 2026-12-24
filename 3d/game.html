@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey to the Number One Ditch 3-D</title>
+<base href="../">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0814; overflow: hidden; }
+  #gl, #ui { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui, #veil { pointer-events: none; }
+  #ui { z-index: 2; }
+  #veil { position: fixed; inset: 0; z-index: 9; opacity: 0; }
+  #nogl { display: none; position: fixed; inset: 0; z-index: 20; align-items: center; justify-content: center; color: #fff; font: 18px system-ui; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="ui"></canvas><canvas id="screen" width="240" height="160"></canvas><div id="veil"></div>
+<div id="nogl">This game needs WebGL 2. Try an up-to-date Chrome, Edge, Firefox or Safari.</div>
+<script src="3d/src/whole/pre.js"></script>
+<script src="src/core.js"></script>
+<script src="src/font.js"></script>
+<script src="src/art.js"></script>
+<script src="src/world.js"></script>
+<script src="src/entities.js"></script>
+<script src="src/script.js"></script>
+<script src="3d/src/whole/hook.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/content.js"></script>
+<script src="src/main.js"></script>
+<script src="3d/src/gl.js"></script>
+<script src="3d/src/tex.js"></script>
+<script src="3d/src/models.js"></script>
+<script src="3d/src/models2.js"></script>
+<script src="3d/src/world.js"></script>
+<script src="3d/src/grow.js"></script>
+<script src="3d/src/bedminster-land.js"></script>
+<script src="3d/src/furnish.js"></script>
+<script src="3d/src/chesapeake-land.js"></script>
+<script src="3d/src/condo-in.js"></script>
+<script src="3d/src/chesapeake-more.js"></script>
+<script src="3d/src/lafayette-land.js"></script>
+<script src="3d/src/lafayette-fair-land.js"></script>
+<script src="3d/src/chars.js"></script>
+<script src="3d/src/chars2.js"></script>
+<script src="3d/src/chars3.js"></script>
+<script src="3d/src/chars4.js"></script>
+<script src="3d/src/hud.js"></script>
+<script src="3d/src/whole/flat.js"></script>
+<script src="3d/src/whole/land.js"></script>
+<script src="3d/src/whole/things.js"></script>
+<script src="3d/src/whole/people.js"></script>
+<script>E.loadTextures();</script>
+<script src="3d/src/whole/view.js"></script>
+<script src="3d/src/whole/stage.js"></script>
+</body>
+</html>

@@ -62,7 +62,7 @@
   const raw = W.raw3 = (b, o = {}) => { for (const mesh of b.finish()) W.items.push(Object.assign({ mesh, m: null, still: true }, o)); };
 
   W.splat = (paint, N = 1024) => { // where the gravel, asphalt and dirt go
-    const S = 150, k = N / S, lay = () => { const c = E.canvas(N), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, N, N); x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round'; x.setTransform(k, 0, 0, k, N / 2, N / 2); return x; };
+    const S = 150, k = N / S, lay = () => { const c = E.canvas(N), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, N, N); x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round'; x.setTransform(k, 0, 0, k, N / 2, N / 2); return x; };
     const R = lay(), A = lay(), D = lay(), L = lay();
     const soft = (x, w, f) => { for (const [e, a] of [[1.1, 0.3], [0.55, 0.45], [0, 1]]) { x.globalAlpha = a; x.lineWidth = w + e; f(x); } x.globalAlpha = 1; };
     const path = (p) => (x) => { x.beginPath(); x.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); x.lineTo(...p[p.length - 1]); x.stroke(); };

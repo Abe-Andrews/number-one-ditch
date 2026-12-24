@@ -302,10 +302,11 @@ uniform sampler2D uTex;
 #endif
 uniform vec4 uL[8]; uniform vec3 uLC[8]; uniform int uLN; // lamps: where (and how far they reach), and what color
 uniform vec4 uTint; uniform vec3 uEmis; uniform vec4 uMat; // uMat: spec, rim, leaf glow, near fade
-uniform vec3 uFlash;
+uniform vec3 uFlash; uniform vec4 uCut; // uCut: whatever stands between the camera and this spot melts away (w: how wide a hole)
 ${COMMON}
 ${SHADOW}
 void main(){
+  if(uCut.w>0.){ vec3 ax=uCut.xyz-uEye, r=vP-uEye; float L=length(ax); ax/=L; float q=dot(r,ax); if(q<L-.75){ float k=smoothstep(.62,1.,length(r-ax*q)/max(q,.01)*L/uCut.w); if(k<1.){ float h=fract(52.98*fract(.0671*gl_FragCoord.x+.00584*gl_FragCoord.y)); if(h>=k) discard; } } }
   vec4 t=texture(uTex,vU); vec3 N=normalize(vN); vec3 E=uEye-vP; float dist=length(E); E/=dist;
 #ifdef ALPHA
   float al=(t.a-.42)/max(fwidth(t.a),.08)+.5; if(al<.06) discard; al=clamp(al,0.,1.);
@@ -339,7 +340,7 @@ void main(){
   // the ground: grass, gravel, asphalt, dirt and flagstone, painted on by a map of the whole property
   const TERR = `#define TERRAIN
 precision highp float; uniform sampler2D uTex, uT1, uT2, uT3, uSpl; uniform vec4 uSplR; uniform vec4 uMow; // uMow: the color of mowed grass, and how wide the stripes are
-float bl(float m, float h){ return smoothstep(.36,.64,m+(h-.5)*.55); }
+float bl(float m, float h){ return smoothstep(.36,.64,m+(min(h,1.)-.5)*.55); }
 vec3 terrain(vec3 p, vec3 N){
   vec2 q=p.xz; vec4 s=texture(uSpl,(q-uSplR.xy)*uSplR.zw); s.a=1.-s.a;
   vec3 g=texture(uTex,q*.23).rgb, g2=texture(uTex,q*.061+.37).rgb; float big=texture(uTex,q*.013).g, h=dot(g,vec3(.6));
@@ -513,7 +514,7 @@ void main(){ vec3 c=texture(uC,vU).rgb;
     if (u.uSh0) { gl.uniform1i(u.uSh0, 8); gl.uniform1i(u.uSh1, 9); gl.uniformMatrix4fv(u.uSM0, false, shadow[0].m); gl.uniformMatrix4fv(u.uSM1, false, shadow[1].m); }
   };
   E.time = 0; E.player = [0, 0, 0]; E.stats = { draws: 0, tris: 0 };
-  const planes = (m) => { const r = []; for (let i = 0; i < 3; i++) for (const s of [1, -1]) { const p = [m[3] + s * m[i], m[7] + s * m[4 + i], m[11] + s * m[8 + i], m[15] + s * m[12 + i]], l = Math.hypot(p[0], p[1], p[2]); r.push(p.map((v) => v / l)); } return r; };
+  const Z4 = [0, 0, 0, 0]; const planes = (m) => { const r = []; for (let i = 0; i < 3; i++) for (const s of [1, -1]) { const p = [m[3] + s * m[i], m[7] + s * m[4 + i], m[11] + s * m[8 + i], m[15] + s * m[12 + i]], l = Math.hypot(p[0], p[1], p[2]); r.push(p.map((v) => v / l)); } return r; };
   const seen = (pl, o) => { const g = o.mesh, m = o.m || ID, c = M.pt(m, g.c), r = g.r * (o.big || 1.05) * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6])) + (g.skin ? 0.8 : 0); for (const p of pl) if (p[0] * c[0] + p[1] * c[1] + p[2] * c[2] + p[3] < -r) return false; return true; };
 
   function drawList(list, depth, vp, cam) {
@@ -539,7 +540,7 @@ void main(){ vec3 c=texture(uC,vU).rgb;
       if (g.skin) gl.uniformMatrix4fv(u.uB, false, o.bones);
       if (!depth) {
         const t = o.tint || W4, q = mt.tint; if (u.uTint) gl.uniform4f(u.uTint, t[0] * q[0], t[1] * q[1], t[2] * q[2], (t[3] == null ? 1 : t[3]) * q[3]);
-        if (u.uEmis) gl.uniform3fv(u.uEmis, o.emis || mt.emis); if (u.uFlash) gl.uniform3fv(u.uFlash, o.flash || Z3); if (u.uUV) gl.uniform4fv(u.uUV, o.uv || UV1);
+        if (u.uEmis) gl.uniform3fv(u.uEmis, o.emis || mt.emis); if (u.uFlash) gl.uniform3fv(u.uFlash, o.flash || Z3); if (u.uCut) gl.uniform4fv(u.uCut, o.cut && E.cut || Z4); if (u.uUV) gl.uniform4fv(u.uUV, o.uv || UV1);
       }
       gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); E.stats.draws++; E.stats.tris += g.n / 3;
     }

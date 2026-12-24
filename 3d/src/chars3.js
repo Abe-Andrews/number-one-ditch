@@ -15,7 +15,7 @@
   Object.assign(C.defs, {
     // Nate, hair and all: swept auburn waves
     nateBare: () => person({
-      skin: '#f6c49e', face: { skin: '#f6c49e', eyes: '#3f8fd0', brow: '#7a3418' }, nose: 1.15, build: { sh: 1, torso: 1 },
+      skin: '#f6c49e', face: { skin: '#f6c49e', eyes: '#7a4a26', brow: '#7a3418' }, nose: 1.15, build: { sh: 1, torso: 1 },
       shirt: { mat: 'plaid', tu: 2, tv: 3.1, atu: 1, buttons: '#e8e0cc' }, collar: { mat: 'plaid' }, tee: '#17171c', pants: { mat: 'denim' }, shoes: { col: '#8c4a22', boot: 0.2, laces: '#f0d8a0', sole: '#f0e8d4' },
       hair: { col: '#b04c20', thick: 1.09, top: 0.06, line: (d) => 0.52 - Math.abs(d[0]) * 0.55, nape: -0.58, locks: (k) => { short(k); swoop(k, 7, 0.245); crown(k, 0.056, 0.215); for (let i = 0; i < 4; i++) { const x = -0.09 + i * 0.05; k(bz([x - 0.08, 0.17, 0.0], [x - 0.02, 0.255, 0.08], [x + 0.08, 0.17, 0.13 - Math.abs(x) * 0.3], 8), 0.05); } } },
     }),
