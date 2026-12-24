@@ -5,8 +5,9 @@
   const N = (m) => 440 * Math.pow(2, (m - 69) / 12), NAMES = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
   const A = E.Au = {};
   function init() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-    ctx = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = ctx;
+    if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (el && el.paused) el.play().catch(() => {}); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* only iPhones have this: play even with the ringer off */ }
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = ctx; if (ctx.state !== 'running') ctx.resume().catch(() => {});
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; const cp = ctx.createDynamicsCompressor(); master.connect(cp); cp.connect(ctx.destination);
     const g = (v, to) => { const q = ctx.createGain(); q.gain.value = v; q.connect(to); return q; };
     sfx = g(0.5, master); mus = g(0.42, master); amb = g(0.5, master);
@@ -73,7 +74,10 @@
     if (n === 'golden') { el = new Audio('../assets/music/golden-hour.m4a'); el.loop = true; el.volume = muted ? 0 : 0.6; el.play().catch(() => {}); } else if (n) { song = TUNES[n] || TUNES.home; step = 0; next = ctx.currentTime + 0.1; }
   };
   A.start = () => { init(); if (A.want) { const w = A.want; A.want = null; A.play(w); } };
-  A.mute = (m) => { muted = m == null ? !muted : m; if (master) master.gain.value = muted ? 0 : 0.8; if (el) el.volume = muted ? 0 : 0.6; return muted; };
+  // a note in the corner while the sound's off, so an accidental M is never a mystery
+  let tag = null; const note = () => { if (!tag) { tag = document.createElement('div'); tag.textContent = 'Sound is off. Press M or click here to turn it on.'; tag.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:20;padding:8px 16px;border-radius:18px;background:rgba(28,20,44,.88);color:#fff;font:700 15px ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;cursor:pointer;white-space:nowrap'; tag.onclick = () => { init(); A.mute(false); }; document.body.appendChild(tag); } tag.style.display = muted ? 'block' : 'none'; };
+  A.mute = (m) => { muted = m == null ? !muted : m; note(); if (master) master.gain.value = muted ? 0 : 0.8; if (el) el.volume = muted ? 0 : 0.6; return muted; };
+  for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => A.start(), { passive: true });
   let birdT = 2;
   A.tick = (dt, brook, time) => { if (!ctx) return; tick(); A.wind.gain.value = 0.05 + Math.sin(E.time * 0.3) * 0.02; A.brook.gain.value += (brook * 0.16 - A.brook.gain.value) * Math.min(1, dt * 3); A.wind.gain.value = time === 'indoor' ? 0.008 : A.wind.gain.value; birdT -= dt; if (birdT < 0 && time !== 'indoor') { birdT = time !== 'gold' && time !== 'dusk' ? 1.2 + Math.random() * 4 : 0.5 + Math.random() * 0.7; A.sfx(time !== 'gold' && time !== 'dusk' ? 'bird' : 'cricket'); } };
 }());
