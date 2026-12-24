@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey to the Number One Ditch 3-D</title>
+<link rel="icon" type="image/png" href="../assets/icons/icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c1220; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui { pointer-events: none; }
+  #nogl { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; color: #fff; font: 18px system-ui; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="ui"></canvas>
+<div id="nogl">This game needs WebGL 2. Try an up-to-date Chrome, Edge, Firefox or Safari.</div>
+<script src="src/gl.js"></script>
+<script src="src/tex.js"></script>
+<script src="src/models.js"></script>
+<script src="src/models2.js"></script>
+<script src="src/world.js"></script>
+<script src="src/grow.js"></script>
+<script src="src/bedminster-land.js"></script>
+<script src="src/furnish.js"></script>
+<script src="src/chesapeake-land.js"></script>
+<script src="src/condo-in.js"></script>
+<script src="src/chesapeake-more.js"></script>
+<script src="src/lafayette-land.js"></script>
+<script src="src/lafayette-fair-land.js"></script>
+<script src="src/chars.js"></script>
+<script src="src/chars2.js"></script>
+<script src="src/chars3.js"></script>
+<script src="src/chars4.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/play.js"></script>
+<script src="src/bedminster.js"></script>
+<script src="src/chesapeake.js"></script>
+<script src="src/lafayette.js"></script>
+<script src="src/lafayette-fair.js"></script>
+<script>E.order = ['lafayette', 'bedminster', 'chesapeake']; E.boot();</script>
+</body>
+</html>
