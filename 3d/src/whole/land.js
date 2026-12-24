@@ -31,9 +31,9 @@
 
   // ================================================================ light
   const days = () => { const d = E.Cp.times.day; return Object.assign({}, d, { fogR: [44, 170] }); };
-  Lo.lightFor = (w, out) => {
+  Lo.lightFor = (w, out, base) => {
     const f = G.state && G.state.flags || {}, id = w.id; let t;
-    if (!out) t = E.Cm.indoors({ sunC: [0.62, 0.54, 0.42], sun: W.sun(-28, 58), near: 0, expo: 0.86, hor: [0.045, 0.035, 0.07], zen: [0.02, 0.015, 0.04], fog: [0.06, 0.045, 0.09] }); else t = days();
+    if (base) t = base; else if (!out) t = E.Cm.indoors({ sunC: [0.62, 0.54, 0.42], sun: W.sun(-28, 58), near: 0, expo: 0.86, hor: [0.045, 0.035, 0.07], zen: [0.02, 0.015, 0.04], fog: [0.06, 0.045, 0.09] }); else t = days();
     if (/^andover(Mine|Flood|Old|Vault|Deep)$|fairCave/.test(id)) Object.assign(t, { sunC: [0.3, 0.24, 0.2], skyA: [0.34, 0.3, 0.38], gndA: [0.22, 0.17, 0.15], expo: 1.0, bloom: 0.25, lamp: 2 });
     if (/Tunnel$/.test(id)) Object.assign(t, { sunC: [0.42, 0.3, 0.18], skyA: [0.62, 0.48, 0.34], gndA: [0.42, 0.3, 0.2], fog: [0.2, 0.12, 0.07], fogR: [30, 90] });
     // the original's own tint over the picture (sunset, night, winter) colors the light the same way

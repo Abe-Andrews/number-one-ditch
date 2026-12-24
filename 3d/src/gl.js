@@ -306,7 +306,7 @@ uniform vec3 uFlash; uniform vec4 uCut; // uCut: whatever stands between the cam
 ${COMMON}
 ${SHADOW}
 void main(){
-  if(uCut.w>0.){ vec3 ax=uCut.xyz-uEye, r=vP-uEye; float L=length(ax); ax/=L; float q=dot(r,ax); if(q<L-.75){ float k=smoothstep(.62,1.,length(r-ax*q)/max(q,.01)*L/uCut.w); if(k<1.){ float h=fract(52.98*fract(.0671*gl_FragCoord.x+.00584*gl_FragCoord.y)); if(h>=k) discard; } } }
+  if(uCut.w>0.){ vec3 ax=uCut.xyz-uEye, r=vP-uEye; float L=length(ax); ax/=L; float q=dot(r,ax), wd=uCut.w; bool low=vP.y<uCut.y-.93; if(wd>10.) wd=vP.y>uCut.y+.1?7.:wd-10.; if(q<L-.75&&!low){ float k=smoothstep(.62,1.,length(r-ax*q)/max(q,.01)*L/wd); if(k<1.){ float h=fract(52.98*fract(.0671*gl_FragCoord.x+.00584*gl_FragCoord.y)); if(h>=k) discard; } } }
   vec4 t=texture(uTex,vU); vec3 N=normalize(vN); vec3 E=uEye-vP; float dist=length(E); E/=dist;
 #ifdef ALPHA
   float al=(t.a-.42)/max(fwidth(t.a),.08)+.5; if(al<.06) discard; al=clamp(al,0.,1.);
