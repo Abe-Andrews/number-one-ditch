@@ -4,7 +4,7 @@
 
 (function () {
   const { M, V, W, Lo, Ch: C, UI } = E, Fl = E.Flat, sin = Math.sin, cos = Math.cos, TAU = Math.PI * 2, PI = Math.PI, PX = Lo.PX, P = G.play, hyp = Math.hypot;
-  const Vw = E.View = { L: null, yaw: PI, pitch: 0.34, man: 0, dist: 1, pops: [] }; const DIRY = { down: 0, right: PI / 2, up: PI, left: -PI / 2 };
+  const Vw = E.View = { L: null, yaw: PI, pitch: 0.34, man: 0, dist: 1, pops: [], envs: [], extra: [] }; const DIRY = { down: 0, right: PI / 2, up: PI, left: -PI / 2 };
   const cam = Vw.cam = E.cam = { eye: [0, 5, 9], at: [0, 1, 0], fov: 0.95, focus: [0, 0, 0], roll: 0 };
   const list = [], parts = []; let dt = 1 / 60, last = 0, snap = true;
 
@@ -144,7 +144,7 @@
   Vw.world = () => {
     const w = P.world, p = P.player; if (!w || !p) return; place(w); const L = Vw.L; list.length = parts.length = 0; capN = 0; camera(L);
     if (L.skin && L.skin.live) L.skin.live(L, w, { list, parts, dt }); w.glows = []; for (const q of w.props) if (q.draw && !(L.has && L.has(q))) { const bx = q.x != null ? q.x : 0; prop2(q); } for (const e of w.ents.slice()) entity(e); if (!w.ents.includes(p)) entity(p); sparks(w);
-    E.player = [L.X(p.x), L.y(L.X(p.x), L.Z(p.y)), L.Z(p.y)]; W.tick(dt); sc.list = W.items.concat(stat, list); sc.fade = P.whiteout > 0 ? [1, 1, 1, Math.min(1, P.whiteout)] : [0, 0, 0, 0]; if (G.flashback) { sc.fade = [0.5, 0.36, 0.2, 0.18]; E.env = Object.assign({}, E.env, { sat: 0.35 }); } E.render(sc, cam);
+    E.player = [L.X(p.x), L.y(L.X(p.x), L.Z(p.y)), L.Z(p.y)]; W.tick(dt); E.env = W.now; for (const f of Vw.envs) E.env = f(E.env, L); for (const f of Vw.extra) f({ L, w, p, list, parts, dt }); sc.list = W.items.concat(stat, list); sc.fade = P.whiteout > 0 ? [1, 1, 1, Math.min(1, P.whiteout)] : [0, 0, 0, 0]; if (G.flashback) { sc.fade = [0.5, 0.36, 0.2, 0.18]; E.env = Object.assign({}, E.env, { sat: 0.35 }); } E.render(sc, cam);
   };
   // props that draw themselves (lights, screens, bits of machinery)
   const prop2 = (q) => { const L = Vw.L; if (q._r == null) { rec.on = true; q._r = 1; rec.on = false; } const ox = q._ox == null ? (q.x != null ? q.x + (q.img ? q.img.width / 2 : 0) : P.player.x) : q._ox, gy = q.base != null ? q.base : q.y != null ? q.y : P.player.y; if (q.x != null && hyp(L.X(ox) - cam.focus[0], L.Z(gy) - cam.focus[2]) > 40) return; watch(q, ox, q._oy == null ? gy - 30 : q._oy); let i = 0; for (const op of rec.ops) { const w2 = whose(op.img), cxp = op.m[0] * (op.x + op.w / 2) + op.m[2] * (op.y + op.h) + op.m[4], by = op.m[1] * (op.x + op.w / 2) + op.m[3] * (op.y + op.h) + op.m[5]; if (w2 && !op.cut) { person(q, w2, op, cxp, by - 2, Fl.names.get(rec.ops[0].img) === 'bedBack' ? 6 : 0, i++); continue; } if (hyp(L.X(cxp) - cam.focus[0], L.Z(by) - cam.focus[2]) > 40) continue; const e2 = { x: cxp, y: by }; if (Fl.names.get(op.img) && !op.cut && Math.abs(op.m[1]) < 0.01 && op.al > 0.97 && !q.flat) { const fake = q._f || (q._f = new Map()); const key = i + ':' + Fl.names.get(op.img); let it = fake.get(key); if (!it || it.x !== cxp || it.y !== by) { it = { x: cxp, y: by, items: Lo.prop({ img: op.img, x: cxp - op.w / 2, y: by - op.h, base: q.base == null || by < q.base - 40 ? by - 1 : q.base }, L) }; fake.set(key, it); } for (const o of it.items) list.push(o); i++; continue; } thing(e2, op, by, i++, !!q.flat); } vector({ x: ox }, q.flat ? gy : gy, !!q.flat); };

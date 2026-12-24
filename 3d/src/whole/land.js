@@ -31,6 +31,8 @@
 
   // ================================================================ light
   const days = () => { const d = E.Cp.times.day; return Object.assign({}, d, { fogR: [44, 170] }); };
+  // a clear night with a big moon, for outdoors (admin mode, and anywhere that asks for it)
+  Lo.TIMES = { get night() { const d = E.Cp.times.day; return Object.assign({}, d, { sun: W.sun(-34, 40), sunC: [0.34, 0.46, 0.86], skyA: [0.15, 0.2, 0.4], gndA: [0.08, 0.1, 0.17], fog: [0.05, 0.08, 0.19], fogSun: [0.09, 0.12, 0.24], fogR: [34, 130], zen: [0.008, 0.014, 0.05], hor: [0.05, 0.085, 0.2], cloudL: [0.17, 0.2, 0.33], cloudD: [0.04, 0.055, 0.12], sunD: [0.85, 0.92, 1.05], expo: 1.12, bloom: 0.26, bloomT: 1.1, sat: 1.08, rays: 0.05, lamp: 2.4 }); } };
   Lo.lightFor = (w, out, base) => {
     const f = G.state && G.state.flags || {}, id = w.id; let t;
     if (base) t = base; else if (!out) t = E.Cm.indoors({ sunC: [0.62, 0.54, 0.42], sun: W.sun(-28, 58), near: 0, expo: 0.86, hor: [0.045, 0.035, 0.07], zen: [0.02, 0.015, 0.04], fog: [0.06, 0.045, 0.09] }); else t = days();
